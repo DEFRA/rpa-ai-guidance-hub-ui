@@ -15,6 +15,7 @@ const LINK_ID = 'version-1.1'
 const LINK_URL = `/guides/${GUIDE_ID}/links/${LINK_ID}`
 
 describe('a link\'s page', () => {
+  const enforcingRoles = config.get('auth.enforceRoles')
   let server
 
   beforeAll(async () => {
@@ -26,7 +27,7 @@ describe('a link\'s page', () => {
   afterEach(() => {
     nock.cleanAll()
     vi.unstubAllEnvs()
-    config.set('auth.enforceRoles', false)
+    config.set('auth.enforceRoles', enforcingRoles)
   })
 
   afterAll(async () => {

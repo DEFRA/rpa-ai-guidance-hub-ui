@@ -38,6 +38,7 @@ function fallbackOf (page) {
 }
 
 describe('the icon beside a guide\'s link', () => {
+  const enforcingRoles = config.get('auth.enforceRoles')
   let server
 
   beforeAll(async () => {
@@ -49,7 +50,7 @@ describe('the icon beside a guide\'s link', () => {
   afterEach(() => {
     nock.cleanAll()
     vi.unstubAllEnvs()
-    config.set('auth.enforceRoles', false)
+    config.set('auth.enforceRoles', enforcingRoles)
   })
 
   afterAll(async () => {
