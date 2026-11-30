@@ -132,6 +132,17 @@ describe('the icon beside a guide\'s link', () => {
     ])
   })
 
+  test('is beside a link whose words the guide writes with an entity, as the API reads them', async () => {
+    mockGuide(
+      guideLinksResponse({ items: [{ ...guideLinksResponse().items[0], text: 'Terms & conditions' }] }),
+      `# Claiming the SFI payment\n\n## Introduction\n\nRead the [Terms &amp; conditions](${FORM}).`
+    )
+
+    const page = await guidePage()
+
+    expect(within(fallbackOf(page)).getByRole('link', { name: 'Where this link goes: Terms & conditions' })).toBeInTheDocument()
+  })
+
   test('is not there beside a link whose words are not those listed', async () => {
     mockGuide(guideLinksResponse({ items: [{ ...guideLinksResponse().items[0], text: 'the old claim form' }] }))
 

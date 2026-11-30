@@ -17,6 +17,10 @@ const ESCAPED_LESS_THAN = String.raw`\u003c`
 // exact tags, with no attributes, are passed through.
 const FORMATTING_TAG = /(<\/?(?:u|b|strong|em|i|br)\s*\/?>)/gi
 
+// The entities the guides' Markdown writes for characters in words, as a
+// reader of the words (the API, the viewer) has them.
+const ENTITIES = new Map([['&amp;', '&'], ['&lt;', '<'], ['&gt;', '>'], ['&quot;', '"'], ['&#39;', "'"]])
+
 const ESCAPES = {
   '&': '&amp;',
   '<': '&lt;',
@@ -32,6 +36,15 @@ const ESCAPES = {
  */
 function _escape (text) {
   return String(text).replaceAll(/[&<>"']/g, character => ESCAPES[character])
+}
+
+/**
+ * @private
+ * @param {string} text - Words as the Markdown writes them
+ * @returns {string} The words, their entities read as the characters they are
+ */
+function _decoded (text) {
+  return text.replaceAll(/&(?:amp|lt|gt|quot|#39);/g, entity => ENTITIES.get(entity))
 }
 
 /**
@@ -153,7 +166,7 @@ function renderMarkdownFallback (markdown, headingIds = [], headingBookmarks = [
       ...SAFE_RENDERER,
       link (token) {
         const html = SAFE_RENDERER.link.call(this, token)
-        const words = this.parser.parseInline(token.tokens, this.parser.textRenderer)
+        const words = _decoded(this.parser.parseInline(token.tokens, this.parser.textRenderer))
         const picture = token.tokens.find(each => each.type === 'image')?.href
         const linkPage = linkPageOf(token.href, words, picture)
 
