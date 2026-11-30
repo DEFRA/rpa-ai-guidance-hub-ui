@@ -11,6 +11,33 @@ import { backTo } from '../common/relative-href.js'
 const PINNED_SECTION = 'side-nav-pinned'
 
 /**
+ * @private
+ * @param {boolean} pin - Whether the form pins, not unpins
+ * @returns {string} The metric for the change
+ */
+function _pinMetric (pin) {
+  if (pin) {
+    return METRICS.PIN_ADDED
+  }
+
+  return METRICS.PIN_REMOVED
+}
+
+/**
+ * @private
+ * @param {string} [section] - The anchor of the section pinned
+ * @param {string} [sectionId] - The id of the section unpinned
+ * @returns {'section'|'guide'} What the form pins or unpins
+ */
+function _pinTarget (section, sectionId) {
+  if (section || sectionId) {
+    return 'section'
+  }
+
+  return 'guide'
+}
+
+/**
  * Pin a guide, or a section of it, at the top, or unpin it from where the
  * page showed it, then go back to the page, where the form says: to the star,
  * or the section's heading, which is not always at its section's anchor. A page that showed pins which have changed since changes nothing,
@@ -29,9 +56,7 @@ async function postPinToggle (request, h) {
     : await usersService.unpin(request, guideId, position, sectionId ?? null)
 
   if (changed) {
-    countMetric(pin ? METRICS.PIN_ADDED : METRICS.PIN_REMOVED, {
-      Target: section || sectionId ? 'section' : 'guide'
-    })
+    countMetric(_pinMetric(pin), { Target: _pinTarget(section, sectionId) })
   }
 
   return h.redirect(backTo(returnTo, anchor && encodeURIComponent(anchor)))

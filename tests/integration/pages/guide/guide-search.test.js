@@ -184,6 +184,12 @@ describe('Search in a guide', () => {
     expect(contentsOf(page).getByRole('link', { name: 'Close case' })).toHaveAttribute('href', `${GUIDE_URL}?section=close-case&q=pay`)
   })
 
+  test('keeps where the words were searched for in the guide\'s own links, so moving between pages is not taken for a search', async () => {
+    const page = await guidePage({ query: '?q=pay&from=guide', search: [statusCodes.HTTP_STATUS_OK, FOUND], format: 'stepper' })
+
+    expect(contentsOf(page).getByRole('link', { name: 'Close case' })).toHaveAttribute('href', `${GUIDE_URL}?section=close-case&q=pay&from=guide-page`)
+  })
+
   describe('for the page\'s script, which marks the matches and steps between them', () => {
     // "## Claims" is "claims" to the hub, but "claims-1" on the page, which
     // numbers the title's heading too. The heading in the quote starts no

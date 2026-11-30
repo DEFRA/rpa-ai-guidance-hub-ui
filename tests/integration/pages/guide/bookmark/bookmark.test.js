@@ -313,6 +313,7 @@ describe('bookmarking a section of a guide to a case', () => {
 
       expect(statusCode).toBe(statusCodes.HTTP_STATUS_FOUND)
       expect(headers.location).toBe(`${GUIDE_PAGE}?section=1-1-before-you-begin#1-1-before-you-begin`)
+      expect(countMetric).not.toHaveBeenCalledWith(METRICS.CASE_BOOKMARK_ADDED, expect.anything())
     })
 
     test('asks again, saving nothing, when the cases changed while the page was open', async () => {

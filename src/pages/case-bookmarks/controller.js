@@ -55,7 +55,8 @@ function _removing (removal) {
  *
  * @param {import('@hapi/hapi').Request} request
  * @param {{ key: string, guideId?: string, sectionId?: string }} removal
- * @returns {Promise<boolean>} Whether the case went
+ * @returns {Promise<{changed: boolean, caseWent: boolean}>} What the removal
+ *   did, as the services say
  */
 function _removeTarget (request, removal) {
   const { key, guideId, sectionId } = removal
@@ -83,11 +84,11 @@ function _removeTarget (request, removal) {
  */
 async function postRemove (request, h) {
   const { key, returnTo } = request.payload
-  const caseWent = await _removeTarget(request, request.payload)
+  const { changed, caseWent } = await _removeTarget(request, request.payload)
 
-  // Counted as asked: the services say whether the case went, not whether
-  // a guide or section of it did.
-  countMetric(METRICS.CASE_BOOKMARK_REMOVED, { What: _removing(request.payload) })
+  if (changed) {
+    countMetric(METRICS.CASE_BOOKMARK_REMOVED, { What: _removing(request.payload) })
+  }
 
   const back = backTo(returnTo, CASES_SECTION)
 

@@ -623,6 +623,15 @@ describe('Side navigation', () => {
         expect(countMetric).toHaveBeenCalledWith(METRICS.CASE_BOOKMARK_REMOVED, { What: what })
       })
 
+      test('do not count a removal the API refused, nor one of a case that has gone', async () => {
+        nock(GUIDANCE_API_BASE_URL).patch(`/users/${USER_ID}/cases`).reply(statusCodes.HTTP_STATUS_CONFLICT)
+
+        await postAs('/case-bookmarks/remove', { returnTo: '/hub', key: K2 })
+        await postAs('/case-bookmarks/remove', { returnTo: '/hub', key: '6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4c' })
+
+        expect(countMetric).not.toHaveBeenCalledWith(METRICS.CASE_BOOKMARK_REMOVED, expect.anything())
+      })
+
       test('answer a conflict for guides that are not as the page showed them', async () => {
         const { statusCode } = await postAs('/case-bookmarks/guide-order', { key: K1, order: [OTHER, GUIDE], from: '1', to: '0' })
 

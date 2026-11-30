@@ -15,6 +15,7 @@ const guide = {
   title: 'Claiming the SFI payment',
   metadata: { schemes: ['sfi'] },
   versions: [{ id: 'v1' }],
+  latestVersion: { id: 'v1' },
   lastUpdated: '2026-10-06T08:00:00Z'
 }
 
@@ -148,6 +149,26 @@ describe('guide controller', () => {
       await controller.getGuidePage(createRequest({ query: { q: 'pay', from: 'guide' } }), h)
 
       expect(countMetric).toHaveBeenCalledWith(METRICS.SEARCH_PERFORMED, { Where: SEARCHED_WHERE.IN_GUIDE, Results: results })
+    })
+
+    test.each([
+      ['a link between the guide\'s pages after a search in it', 'guide-page', 'false'],
+      ['a link between the guide\'s pages after a hub search', undefined, 'true']
+    ])('counts %s as viewed from search: %s, and not as a search', async (_name, from, fromSearch) => {
+      guideSearchService.matchesInGuide.mockResolvedValue({ versionId: 'v1', sections: [{ anchor: 'two', matches: [{}] }] })
+
+      await controller.getGuidePage(createRequest({ query: { q: 'pay', from } }), h)
+
+      expect(countMetric).toHaveBeenCalledWith(METRICS.GUIDE_VIEWED, expect.objectContaining({ FromSearch: fromSearch }))
+      expect(countMetric).not.toHaveBeenCalledWith(METRICS.SEARCH_PERFORMED, expect.anything())
+    })
+
+    test('counts no search when the answer is of another version of the guide than the one shown', async () => {
+      guideSearchService.matchesInGuide.mockResolvedValue({ versionId: 'v0', sections: [{ anchor: 'two', matches: [{}] }] })
+
+      await controller.getGuidePage(createRequest({ query: { q: 'pay', from: 'guide' } }), h)
+
+      expect(countMetric).not.toHaveBeenCalledWith(METRICS.SEARCH_PERFORMED, expect.anything())
     })
 
     test.each([

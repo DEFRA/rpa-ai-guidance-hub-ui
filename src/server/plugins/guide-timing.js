@@ -1,7 +1,7 @@
 /**
  * @module How long a guide's page took: in all, in reading the guide and the
- * user's settings, and in the rest, the service's own work in making the
- * page. Its view is rendered after the handler returns, so only the finished
+ * user's settings, and in the rest: everything else the service did for the
+ * request, such as signing the user in and making the page. Its view is rendered after the handler returns, so only the finished
  * response knows the whole time.
  */
 

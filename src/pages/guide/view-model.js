@@ -277,13 +277,13 @@ class GuideViewModel {
    *   its title
    * @param {boolean} [data.informationShown] - Whether the user chose to show
    *   it
-   * @param {{q: string, found: Object|null}|null} [data.search] - The words
+   * @param {{q: string, found: Object|null, inGuide?: boolean}|null} [data.search] - The words
    *   searched for in the guide, kept in the address of each of its pages, and
    *   the search's answer (null when it could not answer); null while not
    *   searching
    */
   constructor ({ guide, sections, pageNumber, readingWidth, contentsWidth = CONTENTS_WIDTH.default, returnTo, pin = null, pinnedSections = null, cases = null, bookmarked, format, infoRows = [], informationShown = false, search = null }) {
-    const href = page => GuideViewModel.pageHref(guide.id, sections[page - 1], search?.q)
+    const href = page => GuideViewModel.pageHref(guide.id, sections[page - 1], search?.q, search?.inGuide)
     const isTraditional = format === TRADITIONAL
     const adjacent = (page) => {
       const section = sections[page - 1]
@@ -361,13 +361,17 @@ class GuideViewModel {
    * @param {string} guideId
    * @param {import('../../services/guide-sections.js').GuideSection} [section]
    * @param {string} [words] - Words searched for in the guide, kept as `q`
+   * @param {boolean} [inGuide] - Whether they were searched for in the guide
+   *   itself, kept as `from`, so a page's views are not taken for a hub
+   *   search's
    * @returns {string}
    */
-  static pageHref (guideId, section, words) {
+  static pageHref (guideId, section, words, inGuide = false) {
     const anchor = section?.sectionAnchor ?? section?.slug
     const parts = [
       ...(anchor ? [`section=${encodeURIComponent(anchor)}`] : []),
-      ...(words ? [`q=${encodeURIComponent(words)}`] : [])
+      ...(words ? [`q=${encodeURIComponent(words)}`] : []),
+      ...(words && inGuide ? ['from=guide-page'] : [])
     ]
     const query = parts.length > 0 ? `?${parts.join('&')}` : ''
 

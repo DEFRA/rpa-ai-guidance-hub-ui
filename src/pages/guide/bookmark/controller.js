@@ -94,7 +94,7 @@ async function postBookmark (request, h) {
     return askAgain(chosen.errors, statusCodes.HTTP_STATUS_BAD_REQUEST)
   }
 
-  const saved = await caseBookmarks.bookmark(request, {
+  const { saved, changed } = await caseBookmarks.bookmark(request, {
     ...chosen,
     guideId: guide.id,
     section: heading.anchor,
@@ -106,10 +106,12 @@ async function postBookmark (request, h) {
     return askAgain({ choice: BOOKMARK_MESSAGES.changedSince }, statusCodes.HTTP_STATUS_CONFLICT)
   }
 
-  countMetric(METRICS.CASE_BOOKMARK_ADDED, {
-    Type: chosen.type,
-    NewCase: String(!_hasCase(cases, chosen))
-  })
+  if (changed) {
+    countMetric(METRICS.CASE_BOOKMARK_ADDED, {
+      Type: chosen.type,
+      NewCase: String(!_hasCase(cases, chosen))
+    })
+  }
 
   request.yar.flash(BOOKMARKED, { guideId: guide.id, type: chosen.type, ref: chosen.ref, heading: heading.title })
 
