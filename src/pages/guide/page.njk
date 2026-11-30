@@ -164,6 +164,8 @@
                each contents entry. The API finds them. #}
             <form class="app-guide-keyword-search" role="search" aria-label="Search this guide" method="get" action="{{ searchAction }}" data-guide-search{{ searchData(search) }}>
               {% if searchSection %}<input type="hidden" name="section" value="{{ searchSection }}">{% endif %}
+              {# Tells the guide's own searches from a hub result's link, which brings its words too, to count them. #}
+              <input type="hidden" name="from" value="guide">
               <div class="app-guide-keyword-search__bar">
                 {{ govukInput({
                   id: "guide:search",

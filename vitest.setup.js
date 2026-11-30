@@ -13,6 +13,9 @@ process.env.GUIDANCE_API_BASE_URL = 'http://localhost:3001'
 process.env.SEARCH_API_BASE_URL = 'http://localhost:3002'
 process.env.CDP_UPLOADER_BASE_URL = 'http://cdp-uploader.test'
 process.env.SOURCE_DOCS_S3_BUCKET = 'rpa-ai-guidance-hub-source-docs'
+// Metrics go to stdout, not to a CloudWatch agent. Read once, when the
+// metrics library loads, so it is set here, before anything imports it.
+process.env.AWS_EMF_ENVIRONMENT = 'Local'
 
 import { afterEach, vi } from 'vitest'
 // Matchers that say, when they fail, what an element was expected to have.

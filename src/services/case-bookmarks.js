@@ -20,6 +20,9 @@ const SBI_DIGITS = 9
 // nine digits.
 const LOWEST_SBI = 105000000
 
+// What a removal answers when there was nothing to take out.
+const NOTHING_REMOVED = Object.freeze({ changed: false, caseWent: false })
+
 /**
  * @private
  * @param {string} text
@@ -98,28 +101,32 @@ function _asShown (cases, shown) {
  * @param {string} place.heading - The section's heading, as it reads now
  * @param {string[]} place.shown - The keys of the cases the page offered, in
  *   its order
- * @returns {Promise<boolean>} Whether it is bookmarked there now: not when the
- *   cases changed since the page offered them, nor when they cannot be read
+ * @returns {Promise<{saved: boolean, changed: boolean}>} Whether it is
+ *   bookmarked there now: not when the cases changed since the page offered
+ *   them, nor when they cannot be read; and whether that changed anything: not
+ *   when it was bookmarked there already
  */
 async function bookmark (request, { type, ref, guideId, section, heading, shown }) {
   const cases = await casesOf(request)
 
   if (!cases || !_asShown(cases, shown)) {
-    return false
+    return { saved: false, changed: false }
   }
 
   const position = cases.findIndex(each => each.type === type && each.ref === ref)
   const entry = { guideId, section, heading }
 
   if (position !== -1 && _holds(cases[position], guideId, section)) {
-    return true
+    return { saved: true, changed: false }
   }
 
   const adding = position === -1
     ? { op: 'add', path: '/0', value: { type, ref, bookmarks: [entry] } }
     : { op: 'add', path: `/${position}/bookmarks/-`, value: entry }
 
-  return _patchCases(request, [...shown.map((key, at) => _caseStill(at, key)), adding])
+  const saved = await _patchCases(request, [...shown.map((key, at) => _caseStill(at, key)), adding])
+
+  return { saved, changed: saved }
 }
 
 /**
@@ -179,13 +186,19 @@ function _removeCaseAt (request, { position, found }) {
  *
  * @param {import('@hapi/hapi').Request} request - Signed in
  * @param {string} key - The case's
- * @returns {Promise<boolean>} Whether the case went: not when it has gone, or
- *   changed, since
+ * @returns {Promise<{changed: boolean, caseWent: boolean}>} Whether the case
+ *   went: not when it has gone, or changed, since
  */
 async function removeCase (request, key) {
   const now = await _caseNow(request, key)
 
-  return now !== null && _removeCaseAt(request, now)
+  if (now === null) {
+    return NOTHING_REMOVED
+  }
+
+  const removed = await _removeCaseAt(request, now)
+
+  return { changed: removed, caseWent: removed }
 }
 
 /**
@@ -215,15 +228,16 @@ function _takingOut ({ position, found }, removals, emptied) {
  *
  * @param {import('@hapi/hapi').Request} request - Signed in
  * @param {{key: string, guideId: string}} place
- * @returns {Promise<boolean>} Whether the case went with it: not while it has
- *   other guides, nor when the case, or the guide in it, has gone since
+ * @returns {Promise<{changed: boolean, caseWent: boolean}>} Whether the guide
+ *   went, and the case with it: not while it has other guides, nor when the
+ *   case, or the guide in it, has gone since
  */
 async function removeGuide (request, { key, guideId }) {
   const now = await _caseNow(request, key)
   const guide = now?.found.guides.find(each => each.id === guideId)
 
   if (!guide) {
-    return false
+    return NOTHING_REMOVED
   }
 
   const positions = guide.bookmarks.map(each => each.position).sort((a, b) => b - a)
@@ -233,7 +247,7 @@ async function removeGuide (request, { key, guideId }) {
     ...positions.map(at => ({ op: 'remove', path: `/${now.position}/bookmarks/${at}` }))
   ], emptied))
 
-  return removed && emptied
+  return { changed: removed, caseWent: removed && emptied }
 }
 
 /**
@@ -242,8 +256,9 @@ async function removeGuide (request, { key, guideId }) {
  *
  * @param {import('@hapi/hapi').Request} request - Signed in
  * @param {{key: string, guideId: string, sectionId: string}} place
- * @returns {Promise<boolean>} Whether the case went with it: not while it has
- *   other bookmarks, nor when it has changed since
+ * @returns {Promise<{changed: boolean, caseWent: boolean}>} Whether the
+ *   section went, and the case with it: not while it has other bookmarks, nor
+ *   when it has changed since
  */
 async function removeSection (request, { key, guideId, sectionId }) {
   const now = await _caseNow(request, key)
@@ -251,7 +266,7 @@ async function removeSection (request, { key, guideId, sectionId }) {
   const placed = guide?.bookmarks.find(each => each.sectionId === sectionId)
 
   if (!placed) {
-    return false
+    return NOTHING_REMOVED
   }
 
   const path = `/${now.position}/bookmarks/${placed.position}`
@@ -261,7 +276,7 @@ async function removeSection (request, { key, guideId, sectionId }) {
     { op: 'remove', path }
   ], emptied))
 
-  return removed && emptied
+  return { changed: removed, caseWent: removed && emptied }
 }
 
 /**

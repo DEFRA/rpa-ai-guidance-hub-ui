@@ -1,6 +1,8 @@
 import Boom from '@hapi/boom'
 
+import { METRICS, SEARCH_RESULTS, SEARCHED_WHERE } from '../../constants/metrics.js'
 import { statusCodes } from '../../constants/status-codes.js'
+import { countMetric } from '../../infra/metrics.js'
 import { relativeHref } from '../common/relative-href.js'
 import * as guideSearchService from '../../services/guide-search.js'
 import { findHeading, resolveAnchors, resolveImages, splitIntoSections } from '../../services/guide-sections.js'
@@ -17,6 +19,13 @@ import { buildInfoRows, GuideViewModel } from './view-model.js'
 const GUIDE_VIEW = 'guide/page.njk'
 const FALLBACK_RETURN_URL = '/hub'
 const ONE_YEAR_IN_SECONDS = 31536000
+
+// The `from` the guide's own search box sends, so its searches can be told
+// from a hub result's link, which brings its words too (page.njk); and the
+// `from` of the guide's links after one, which keep it from being counted as
+// a search again, and from being taken for a hub result's (`pageHref`).
+const FROM_GUIDE_SEARCH = 'guide'
+const FROM_GUIDE_PAGE = 'guide-page'
 const ALLOWED_ASSET_CONTENT_TYPES = new Set([
   'image/png',
   'image/jpeg',
@@ -68,6 +77,72 @@ function _currentUrl (request) {
  */
 function _ofVersionShown (found, guide) {
   return found?.versionId === guide.latestVersion?.id ? found : null
+}
+
+/**
+ * @private
+ * @param {import('@hapi/hapi').Request} request
+ * @returns {boolean} Whether the words came from the guide's own search box,
+ *   not a hub result's link
+ */
+function _searchedHere (request) {
+  return request.query.from === FROM_GUIDE_SEARCH
+}
+
+/**
+ * @private
+ * @param {import('@hapi/hapi').Request} request
+ * @returns {boolean} Whether the words were searched for in the guide itself,
+ *   at this page or one before it
+ */
+function _searchedInGuide (request) {
+  return _searchedHere(request) || request.query.from === FROM_GUIDE_PAGE
+}
+
+/**
+ * @private
+ * Counts the guide's being read: in the format and at the width it was shown
+ * in, and whether it was reached with a hub search's words.
+ *
+ * @param {import('@hapi/hapi').Request} request
+ * @param {Object} options
+ * @param {string} options.format
+ * @param {string} options.readingWidth
+ * @param {string} options.words
+ */
+function _countView (request, options) {
+  countMetric(METRICS.GUIDE_VIEWED, {
+    Format: options.format,
+    Width: options.readingWidth,
+    FromSearch: String(Boolean(options.words) && !_searchedInGuide(request))
+  })
+}
+
+/**
+ * @private
+ * Counts a search made in the guide's own search box, and whether it found
+ * anything. One the search could not answer is not counted, as in the hub.
+ *
+ * @param {import('@hapi/hapi').Request} request
+ * @param {string} words
+ * @param {{sections: Array<{matches: Array<Object>}>}|null} found - Of the
+ *   version shown (`_ofVersionShown`)
+ */
+function _countGuideSearch (request, words, found) {
+  if (!words || !_searchedHere(request)) {
+    return
+  }
+
+  if (!found) {
+    return
+  }
+
+  const matched = found.sections.some(section => section.matches.length > 0)
+
+  countMetric(METRICS.SEARCH_PERFORMED, {
+    Where: SEARCHED_WHERE.IN_GUIDE,
+    Results: matched ? SEARCH_RESULTS.SOME : SEARCH_RESULTS.NONE
+  })
 }
 
 /**
@@ -131,6 +206,7 @@ function _pinnedSectionsOf (pinned, guideId) {
 async function getGuidePage (request, h) {
   const { guideId } = request.params
   const words = _wordsOf(request.query.q)
+  const fetchStarted = performance.now()
 
   const [
     guide,
@@ -153,6 +229,7 @@ async function getGuidePage (request, h) {
     isInformationShown(request),
     words ? guideSearchService.matchesInGuide(guideId, words) : null
   ])
+  const fetchMs = performance.now() - fetchStarted
 
   const split = content ? splitIntoSections(content.markdown) : []
 
@@ -164,10 +241,18 @@ async function getGuidePage (request, h) {
   // so its address doesn't tell an opening from moving between its parts.
   await usersService.recordOpened(request, guide.id)
 
+  _countView(request, { format, readingWidth, words })
+  const foundHere = _ofVersionShown(found, guide)
+
+  _countGuideSearch(request, words, foundHere)
+
+  // The page's times are recorded once it has been sent (guide-timing.js).
+  request.app.guideTiming = { fetchMs, format }
+
   // In the traditional view every heading is on the page, so the guide's
   // links to them work as they are.
   const linked = format === 'stepper'
-    ? resolveAnchors(split, page => GuideViewModel.pageHref(guideId, split[page - 1], words))
+    ? resolveAnchors(split, page => GuideViewModel.pageHref(guideId, split[page - 1], words, _searchedInGuide(request)))
     : split
   const sections = resolveImages(linked, href => guideAssetHref(href, guideId))
 
@@ -185,7 +270,7 @@ async function getGuidePage (request, h) {
     format,
     infoRows: buildInfoRows(guide),
     informationShown,
-    search: words ? { q: words, found: _ofVersionShown(found, guide) } : null
+    search: words ? { q: words, found: foundHere, inGuide: _searchedInGuide(request) } : null
   })
 
   return h
