@@ -1,8 +1,10 @@
 /**
  * @module How long a guide's page took: in all, in reading the guide and the
  * user's settings, and in the rest: everything else the service did for the
- * request, such as signing the user in and making the page. Its view is rendered after the handler returns, so only the finished
- * response knows the whole time.
+ * request, such as checking the user's session and making the page. Signing
+ * in is not part of it: an expired session is redirected before the handler
+ * runs, so that response is not timed. Its view is rendered after the handler
+ * returns, so only the finished response knows the whole time.
  */
 
 import { statusCodes } from '../../constants/status-codes.js'
