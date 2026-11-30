@@ -1,0 +1,68 @@
+// @vitest-environment jsdom
+import { Editor } from '@tiptap/core'
+
+import { EXTENSIONS } from '../../../../../src/client/javascripts/tiptap/extensions.js'
+import { linkPagesExtension } from '../../../../../src/client/javascripts/tiptap/link-pages.js'
+
+const FORM = 'https://example.sharepoint.com/:w:/r/teams/Team1234/Claims/The%20Claim%20Form.docx?d=w1'
+const FORM_PAGE = { href: FORM, text: 'the claim form', picture: null, page: '/guides/guide-1/links/version-1.1' }
+
+function viewerOf (markdown, linkPages) {
+  const element = document.createElement('div')
+  const editor = new Editor({
+    element,
+    extensions: [...EXTENSIONS, linkPagesExtension(linkPages)],
+    content: markdown,
+    contentType: 'markdown',
+    editable: false
+  })
+
+  return editor.view.dom
+}
+
+function iconsIn (dom) {
+  return [...dom.querySelectorAll('a.app-link-page')]
+}
+
+describe('the icon beside a link in the viewer', () => {
+  test('follows a link listed by its address and words, naming it, and goes to its page', () => {
+    const dom = viewerOf(`Fill in [the claim form](${FORM}), then read [the rules](https://www.gov.uk/rules).`, [FORM_PAGE])
+
+    const [icon, ...others] = iconsIn(dom)
+
+    expect(others).toEqual([])
+    expect(icon).toHaveAttribute('href', FORM_PAGE.page)
+    expect(icon).toHaveTextContent('Where this link goes: the claim form')
+    expect(icon.previousElementSibling).toHaveAttribute('href', FORM)
+  })
+
+  test('follows a link whose words have marks of their own once, after all its words', () => {
+    const dom = viewerOf(`Fill in [the **claim** form](${FORM}).`, [FORM_PAGE])
+
+    const icons = iconsIn(dom)
+
+    expect(icons).toHaveLength(1)
+    expect(icons[0].previousElementSibling).toHaveTextContent('form')
+  })
+
+  test('is not beside a link whose words are not those listed', () => {
+    const dom = viewerOf(`Fill in [the old claim form](${FORM}).`, [FORM_PAGE])
+
+    expect(iconsIn(dom)).toEqual([])
+  })
+})
+
+describe('the viewer mounted on a guide\'s section', () => {
+  test('draws the icons the page lists for it', async () => {
+    const { mount } = await import('../../../../../src/client/javascripts/tiptap/viewer.js')
+    const element = document.createElement('div')
+    element.dataset.tiptapMarkdown = ''
+    element.dataset.linkPages = JSON.stringify([FORM_PAGE])
+    element.innerHTML = `<script type="application/json">${JSON.stringify(`Fill in [the claim form](${FORM}).`)}</script>`
+    document.body.append(element)
+
+    mount(element)
+
+    expect(iconsIn(element).map(icon => icon.getAttribute('href'))).toEqual([FORM_PAGE.page])
+  })
+})

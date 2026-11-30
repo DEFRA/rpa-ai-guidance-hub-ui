@@ -1,0 +1,95 @@
+/**
+ * @module The icon after each of a guide's links to a Word document or a
+ * folder in the viewer, as the server-drawn guide has it: a decoration, as the
+ * viewer owns its DOM and would undo an element added to it.
+ */
+
+import { Extension } from '@tiptap/core'
+import { Plugin, PluginKey } from '@tiptap/pm/state'
+import { Decoration, DecorationSet } from '@tiptap/pm/view'
+
+import { linkPageFinder, linkPageIconHtml } from '../../../constants/link-pages.js'
+
+/**
+ * @private
+ * @param {import('@tiptap/pm/model').Node} doc
+ * @returns {Array<{href: string, from: number, to: number}>} Each link in the
+ *   document, in order, as one run however many marks its words have
+ */
+function _linkRuns (doc) {
+  const runs = []
+
+  doc.descendants((node, position) => {
+    const mark = node.isText ? node.marks.find(each => each.type.name === 'link') : undefined
+    const last = runs.at(-1)
+
+    if (!mark) {
+      return
+    }
+
+    if (last?.to === position && last.mark.eq(mark)) {
+      last.to = position + node.nodeSize
+    } else {
+      runs.push({ mark, href: mark.attrs.href, from: position, to: position + node.nodeSize })
+    }
+  })
+
+  return runs
+}
+
+/**
+ * @private
+ * @param {import('../../../constants/link-pages.js').LinkPage} linkPage
+ * @returns {Element} The icon, built from the HTML the server draws too
+ */
+function _icon (linkPage) {
+  const template = document.createElement('template')
+  template.innerHTML = linkPageIconHtml(linkPage)
+
+  return template.content.firstElementChild
+}
+
+/**
+ * @private
+ * @param {import('@tiptap/pm/model').Node} doc
+ * @param {Array<import('../../../constants/link-pages.js').LinkPage>} linkPages
+ * @returns {DecorationSet}
+ */
+function _decorations (doc, linkPages) {
+  const linkPageOf = linkPageFinder(linkPages)
+
+  return DecorationSet.create(doc, _linkRuns(doc).flatMap((run) => {
+    const linkPage = linkPageOf(run.href, doc.textBetween(run.from, run.to))
+
+    return linkPage ? [Decoration.widget(run.to, () => _icon(linkPage), { side: 1, key: linkPage.page })] : []
+  }))
+}
+
+/**
+ * @param {Array<import('../../../constants/link-pages.js').LinkPage>} linkPages
+ *   - The links that have the icon to their page beside them
+ * @returns {Extension} The viewer's icons beside those links
+ */
+function linkPagesExtension (linkPages) {
+  const key = new PluginKey('linkPages')
+
+  return Extension.create({
+    name: 'linkPages',
+    addProseMirrorPlugins () {
+      return [new Plugin({
+        key,
+        state: {
+          init: (_config, { doc }) => _decorations(doc, linkPages),
+          apply: (transaction, decorations) => decorations.map(transaction.mapping, transaction.doc)
+        },
+        props: {
+          decorations: state => key.getState(state)
+        }
+      })]
+    }
+  })
+}
+
+export {
+  linkPagesExtension
+}

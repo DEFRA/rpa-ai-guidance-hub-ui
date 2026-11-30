@@ -74,6 +74,20 @@ describe('the icon beside a guide\'s link', () => {
     expect(icon.previousElementSibling).toHaveTextContent('the claim form')
   })
 
+  test('is given to the viewer for the same links', async () => {
+    mockGuide()
+
+    const page = await guidePage()
+
+    const viewer = page.document.querySelector('[data-tiptap-markdown]')
+    expect(JSON.parse(viewer.dataset.linkPages)).toEqual([{
+      href: FORM,
+      text: 'the claim form',
+      picture: null,
+      page: `/guides/${GUIDE_ID}/links/version-1.1`
+    }])
+  })
+
   test('is beside no other link', async () => {
     mockGuide()
 
