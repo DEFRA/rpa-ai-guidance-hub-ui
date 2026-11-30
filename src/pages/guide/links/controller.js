@@ -41,11 +41,11 @@ async function _linkOf (request) {
  * @private
  * @param {import('@hapi/hapi').Request} request
  * @param {Object} link
- * @param {{q?: string, error?: string}} [choosing] - The words searched for,
- *   the link's own at first, and why a choice was refused
+ * @param {{q: string, error?: string}} choosing - The words searched for, and
+ *   why a choice was refused
  * @returns {Promise<LinkViewModel>}
  */
-async function _page (request, link, { q = link.text, error } = {}) {
+async function _page (request, link, { q, error }) {
   const viewModel = new LinkViewModel(request.params, link, { q, error })
 
   return viewModel.canChoose ? viewModel.withGuides(await guidesTitledLike(q)) : viewModel

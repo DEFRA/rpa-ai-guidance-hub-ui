@@ -33,7 +33,7 @@
       ] %}
       {% if withoutChoice %}
         {% set withoutHtml %}<a class="govuk-link" href="{{ withoutChoice.href }}">{{ withoutChoice.text }}</a>, as {{ withoutChoice.why }}{% endset %}
-        {% set rows = (rows.push({ key: { text: "Without this choice" }, value: { html: withoutHtml } }), rows) %}
+        {% set rows = rows.concat([{ key: { text: "Without this choice" }, value: { html: withoutHtml } }]) %}
       {% endif %}
       {{ govukSummaryList({ rows: rows }) }}
 
