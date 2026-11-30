@@ -1,0 +1,26 @@
+{# Google Consent Mode and Tag Manager, only when a container ID is configured.
+   Every page sets all four consent types to denied before anything else, as
+   Defra's analytics onboarding asks. Once the user has accepted, only
+   analytics_storage is granted and Tag Manager loads. Until then Tag Manager
+   is not loaded at all (Consent Mode's "basic" form), so Google receives
+   nothing before consent. cookie-consent.js does the same mid-page when the
+   user accepts from the banner. #}
+{% if gtmContainerId %}
+<script nonce="{{ cspNonce.script }}">
+  window.dataLayer = window.dataLayer || []
+  window.gtag = function () { window.dataLayer.push(arguments) }
+  window.gtag('consent', 'default', {
+    analytics_storage: 'denied',
+    ad_storage: 'denied',
+    ad_user_data: 'denied',
+    ad_personalization: 'denied'
+  })
+{% if cookieConsent %}
+  window.gtag('consent', 'update', { analytics_storage: 'granted' })
+  window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' })
+{% endif %}
+</script>
+{% if cookieConsent %}
+<script async nonce="{{ cspNonce.script }}" src="https://www.googletagmanager.com/gtm.js?id={{ gtmContainerId }}"></script>
+{% endif %}
+{% endif %}

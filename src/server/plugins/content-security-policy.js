@@ -4,21 +4,25 @@ import { config } from '../../config/config.js'
 
 // When a Google Tag Manager container ID is configured, analytics runs client
 // side through Google, so the content security policy must permit scripts,
-// navigation and images from Google and Tag Manager. The container ID is null
-// outside analytics-enabled environments, leaving the policy untouched.
+// requests and images from Tag Manager and Google Analytics: the hosts in
+// Google's CSP guide for GA4 through Tag Manager. A wildcard does not match
+// the apex host, so analytics.google.com is listed as well. The container ID
+// is null outside analytics-enabled environments, leaving the policy
+// untouched.
 const gtmContainerId = config.get('googleTagManager.containerId')
-const GA_DOMAIN = 'https://www.google-analytics.com'
-const GTM_DOMAIN = 'https://www.googletagmanager.com'
+const GTM_HOSTS = 'https://*.googletagmanager.com'
+const GA_HOSTS = 'https://*.google-analytics.com'
 
-const gtmScriptSrc = gtmContainerId ? [GTM_DOMAIN, GA_DOMAIN] : []
+const gtmScriptSrc = gtmContainerId ? [GTM_HOSTS] : []
 const gtmConnectSrc = gtmContainerId
   ? [
-      GA_DOMAIN,
+      GA_HOSTS,
       'https://analytics.google.com',
-      'https://region1.google-analytics.com'
+      'https://*.analytics.google.com',
+      GTM_HOSTS
     ]
   : []
-const gtmImgSrc = gtmContainerId ? [GA_DOMAIN, GTM_DOMAIN] : []
+const gtmImgSrc = gtmContainerId ? [GA_HOSTS, GTM_HOSTS] : []
 
 /**
  * Manage content security policies.

@@ -10,7 +10,8 @@ import {
   initCookiesPage,
   loadGoogleTagManager,
   removeAnalyticsCookies,
-  setCookieConsent
+  setCookieConsent,
+  updateAnalyticsConsent
 } from '../../../../src/client/javascripts/cookie-consent.js'
 
 const GTM_SCRIPT = 'script[src*="googletagmanager.com/gtm.js"]'
@@ -51,7 +52,15 @@ beforeEach(() => {
   document.head.innerHTML = ''
   document.body.innerHTML = ''
   delete globalThis.dataLayer
+  delete globalThis.gtag
 })
+
+// What the layout defines when a container ID is configured.
+function stubGtag () {
+  globalThis.gtag = vi.fn()
+
+  return globalThis.gtag
+}
 
 describe('cookie consent storage', () => {
   test('a saved choice reads back', () => {
@@ -95,6 +104,30 @@ describe('loadGoogleTagManager', () => {
   })
 })
 
+describe('updateAnalyticsConsent', () => {
+  test('grants analytics storage', () => {
+    const gtag = stubGtag()
+
+    updateAnalyticsConsent(true)
+
+    expect(gtag).toHaveBeenCalledWith(
+      'consent', 'update', { analytics_storage: 'granted' })
+  })
+
+  test('denies analytics storage', () => {
+    const gtag = stubGtag()
+
+    updateAnalyticsConsent(false)
+
+    expect(gtag).toHaveBeenCalledWith(
+      'consent', 'update', { analytics_storage: 'denied' })
+  })
+
+  test('does nothing without gtag', () => {
+    expect(() => updateAnalyticsConsent(true)).not.toThrow()
+  })
+})
+
 describe('removeAnalyticsCookies', () => {
   test('removes Google Analytics cookies and leaves the rest', () => {
     document.cookie = '_ga=1; path=/'
@@ -113,7 +146,10 @@ describe('initCookieBanner', () => {
   })
 
   describe('when no choice has been made', () => {
+    let gtag
+
     beforeEach(() => {
+      gtag = stubGtag()
       document.body.innerHTML = bannerHtml()
       initCookieBanner()
     })
@@ -123,6 +159,8 @@ describe('initCookieBanner', () => {
 
       const [main, accepted] = messagesOf()
       expect(getCookieConsent()).toEqual({ analytics: true })
+      expect(gtag).toHaveBeenCalledWith(
+        'consent', 'update', { analytics_storage: 'granted' })
       expect(document.querySelector(GTM_SCRIPT)).not.toBeNull()
       expect(main).toHaveAttribute('hidden')
       expect(accepted).not.toHaveAttribute('hidden')
@@ -135,6 +173,8 @@ describe('initCookieBanner', () => {
 
       const [main, , rejected] = messagesOf()
       expect(getCookieConsent()).toEqual({ analytics: false })
+      expect(gtag).toHaveBeenCalledWith(
+        'consent', 'update', { analytics_storage: 'denied' })
       expect(document.cookie).not.toContain('_ga=')
       expect(document.querySelector(GTM_SCRIPT)).toBeNull()
       expect(main).toHaveAttribute('hidden')
@@ -149,8 +189,8 @@ describe('initCookieBanner', () => {
     })
   })
 
-  describe('when analytics was accepted earlier', () => {
-    test('hides the banner and loads analytics', () => {
+  describe('when a choice was made earlier', () => {
+    test('hides the banner and adds nothing', () => {
       setCookieConsent({ analytics: true })
       document.body.innerHTML = bannerHtml({ hidden: true })
 
@@ -158,31 +198,20 @@ describe('initCookieBanner', () => {
 
       expect(document.querySelector('.govuk-cookie-banner'))
         .toHaveAttribute('hidden')
-      expect(document.querySelector(GTM_SCRIPT)).not.toBeNull()
-    })
-  })
-
-  describe('when analytics was rejected earlier', () => {
-    test('hides the banner and loads nothing', () => {
-      setCookieConsent({ analytics: false })
-      document.body.innerHTML = bannerHtml({ hidden: true })
-
-      initCookieBanner()
-
       expect(document.querySelector(GTM_SCRIPT)).toBeNull()
     })
   })
 
-  describe('when the server has just accepted without JavaScript', () => {
-    test('loads analytics and keeps the accepted message', () => {
+  describe('when accepted without JavaScript', () => {
+    test('keeps the accepted message', () => {
       setCookieConsent({ analytics: true })
       document.body.innerHTML = bannerHtml({ accepted: true })
 
       initCookieBanner()
 
-      expect(document.querySelector(GTM_SCRIPT)).not.toBeNull()
       expect(document.querySelector('.govuk-cookie-banner'))
         .not.toHaveAttribute('hidden')
+      expect(document.querySelector(GTM_SCRIPT)).toBeNull()
     })
   })
 })
@@ -202,16 +231,20 @@ describe('initCookiesPage', () => {
   })
 
   test('saving Yes stores the choice and loads analytics', () => {
+    const gtag = stubGtag()
     document.body.innerHTML = pageHtml('yes')
     initCookiesPage()
 
     submit(document.getElementById('cookies-form'))
 
     expect(getCookieConsent()).toEqual({ analytics: true })
+    expect(gtag).toHaveBeenCalledWith(
+      'consent', 'update', { analytics_storage: 'granted' })
     expect(document.querySelector(GTM_SCRIPT)).not.toBeNull()
   })
 
   test('saving No stores the choice and removes Google Analytics cookies', () => {
+    const gtag = stubGtag()
     document.cookie = '_ga=1; path=/'
     document.body.innerHTML = pageHtml('no')
     initCookiesPage()
@@ -219,6 +252,8 @@ describe('initCookiesPage', () => {
     submit(document.getElementById('cookies-form'))
 
     expect(getCookieConsent()).toEqual({ analytics: false })
+    expect(gtag).toHaveBeenCalledWith(
+      'consent', 'update', { analytics_storage: 'denied' })
     expect(document.cookie).not.toContain('_ga=')
     expect(document.querySelector(GTM_SCRIPT)).toBeNull()
   })

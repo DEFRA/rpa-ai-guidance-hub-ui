@@ -1,7 +1,9 @@
 // Google Tag Manager consent handling. The banner's forms post to
 // /cookies/accept and /cookies/reject so consent persists without
-// JavaScript; with it, this script intercepts the submission and loads
-// analytics once the user has accepted.
+// JavaScript; with it, this script intercepts the submission and applies the
+// choice without a reload. The layout (google-tag-manager.njk) sets Consent
+// Mode's defaults on every page and, once accepted, grants analytics and
+// loads Tag Manager itself, so a later page needs nothing from here.
 
 const COOKIE_NAME = 'defra_cookies_policy'
 const COOKIE_SET_NAME = 'defra_cookies_policy_set'
@@ -50,6 +52,22 @@ function hasConsentBeenSet () {
 }
 
 /**
+ * Sends a Consent Mode update for analytics_storage. Does nothing without the
+ * layout's gtag, which is only there when a container ID is configured.
+ *
+ * @param {boolean} granted - Whether analytics storage is granted
+ */
+function updateAnalyticsConsent (granted) {
+  if (typeof globalThis.gtag !== 'function') {
+    return
+  }
+
+  globalThis.gtag('consent', 'update', {
+    analytics_storage: granted ? 'granted' : 'denied'
+  })
+}
+
+/**
  * Loads Google Tag Manager once; later calls do nothing.
  *
  * @param {string | undefined} containerId - The GTM container ID
@@ -69,6 +87,26 @@ function loadGoogleTagManager (containerId) {
   script.src = `https://www.googletagmanager.com/gtm.js?id=${containerId}`
   script.async = true
   document.head.appendChild(script)
+}
+
+/**
+ * Grants analytics, then loads Tag Manager so its tags see the grant.
+ *
+ * @param {string | undefined} containerId - The GTM container ID
+ */
+function acceptAnalytics (containerId) {
+  updateAnalyticsConsent(true)
+
+  loadGoogleTagManager(containerId)
+}
+
+/**
+ * Denies analytics and removes any cookies Google Analytics already set.
+ */
+function rejectAnalytics () {
+  updateAnalyticsConsent(false)
+
+  removeAnalyticsCookies()
 }
 
 /**
@@ -100,7 +138,7 @@ function handleBannerConsent (banner, messages, containerId) {
 
       if (choice === 'accept') {
         setCookieConsent({ analytics: true })
-        loadGoogleTagManager(containerId)
+        acceptAnalytics(containerId)
         mainMessage.hidden = true
         acceptedMessage.hidden = false
         acceptedMessage.focus()
@@ -108,7 +146,7 @@ function handleBannerConsent (banner, messages, containerId) {
 
       if (choice === 'reject') {
         setCookieConsent({ analytics: false })
-        removeAnalyticsCookies()
+        rejectAnalytics()
         mainMessage.hidden = true
         rejectedMessage.hidden = false
         rejectedMessage.focus()
@@ -145,16 +183,7 @@ function initCookieBanner () {
     !banner.querySelector('[role="alert"]:not([hidden])')
   ) {
     banner.hidden = true
-
-    if (getCookieConsent()?.analytics) {
-      loadGoogleTagManager(containerId)
-    }
     return
-  }
-
-  // Back from the no-JavaScript accept: the accepted message is showing.
-  if (!messages[1].hidden) {
-    loadGoogleTagManager(containerId)
   }
 
   handleBannerConsent(banner, messages, containerId)
@@ -162,7 +191,7 @@ function initCookieBanner () {
 
 /**
  * Wires up the form on the cookies page, so a saved choice also takes effect
- * in the browser: loading analytics when accepted, removing it when not.
+ * in the browser: granting analytics when accepted, denying it when not.
  */
 function initCookiesPage () {
   const form = document.getElementById('cookies-form')
@@ -183,10 +212,11 @@ function initCookiesPage () {
 
     if (analytics) {
       const banner = document.querySelector('.govuk-cookie-banner')
-      loadGoogleTagManager(banner?.dataset?.gtmContainerId)
-    } else {
-      removeAnalyticsCookies()
+      acceptAnalytics(banner?.dataset?.gtmContainerId)
+      return
     }
+
+    rejectAnalytics()
   })
 }
 
@@ -197,5 +227,6 @@ export {
   initCookiesPage,
   loadGoogleTagManager,
   removeAnalyticsCookies,
-  setCookieConsent
+  setCookieConsent,
+  updateAnalyticsConsent
 }
