@@ -6,7 +6,7 @@ import nunjucks from 'nunjucks'
 
 import { config } from '../../config/config.js'
 import { ROLES, roleDisplayNames } from '../../constants/roles.js'
-import { roleEnforcementEnabled } from '../access-control/hub-access.js'
+import { isEditor, roleEnforcementEnabled } from '../access-control/hub-access.js'
 import { getConsent, isConsentSet } from '../cookie-consent.js'
 import { bookmarkedToHtml, headingControlsHtml } from '../../constants/heading-bookmarks.js'
 import { jsonScript, renderMarkdownFallback } from '../../pages/guide/markdown.js'
@@ -30,7 +30,7 @@ const nunjucksEnvironment = nunjucks.configure(
 // Both filters return markup that is already safe, so mark it as such rather
 // than have autoescape mangle it.
 nunjucksEnvironment.addFilter('jsonScript', value => nunjucks.runtime.markSafe(jsonScript(value)))
-nunjucksEnvironment.addFilter('markdownFallback', (markdown, headingIds, headingBookmarks) => nunjucks.runtime.markSafe(renderMarkdownFallback(markdown, headingIds, headingBookmarks)))
+nunjucksEnvironment.addFilter('markdownFallback', (markdown, headingIds, headingBookmarks, linkPages) => nunjucks.runtime.markSafe(renderMarkdownFallback(markdown, headingIds, headingBookmarks, linkPages)))
 nunjucksEnvironment.addFilter('headingControls', (controls, heading) => nunjucks.runtime.markSafe(headingControlsHtml(controls, heading)))
 nunjucksEnvironment.addFilter('bookmarkedTo', bookmark => nunjucks.runtime.markSafe(bookmarkedToHtml(bookmark)))
 
@@ -129,7 +129,7 @@ const viewPlugin = {
         isAuthenticated: Boolean(request?.auth?.isAuthenticated),
         // The editor's functions are not rendered at all for anyone else, unless
         // roles are not enforced, when everyone gets them.
-        isEditor: !roleEnforcementEnabled() || roles.includes(ROLES.EDITOR),
+        isEditor: isEditor({ roles }),
         // The same goes for the administrator's.
         isAdmin: !roleEnforcementEnabled() || roles.includes(ROLES.ADMIN),
         roles,

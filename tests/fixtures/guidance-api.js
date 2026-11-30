@@ -156,6 +156,33 @@ function versionResponse (overrides = {}) {
 }
 
 /**
+ * Body of `GET /guides/{id}/links` on 200: the guide's links to Word documents
+ * and folders, in its latest version whose links are kept (`versionId`, null
+ * when there are none), each with the address the guide's content gives it.
+ *
+ * Verified against the guidance API's `GuideLinks` schema on 2026-11-30, at
+ * API #92's `ddfb067`: versionId, items as `ListedLink` (id, href, kind as
+ * 'word-document' | 'document-id' | 'folder', text, picture: the address of
+ * the picture a link holds, null for none).
+ *
+ * @param {Object} [overrides]
+ * @returns {{versionId: string|null, items: Array<{id: string, href: string, kind: string, text: string, picture: string|null}>}}
+ */
+function guideLinksResponse (overrides = {}) {
+  return {
+    versionId: 'version-1',
+    items: [{
+      id: 'version-1.1',
+      href: 'https://example.sharepoint.com/:w:/r/teams/Team1234/Claims/The%20Claim%20Form.docx?d=w1',
+      kind: 'word-document',
+      text: 'the claim form',
+      picture: null
+    }],
+    ...overrides
+  }
+}
+
+/**
  * Body of `GET /guides/{id}` on 200: a guide with its versions, newest
  * first.
  *
@@ -451,6 +478,7 @@ function searchIndexDeletedResponse (overrides = {}) {
 }
 
 export {
+  guideLinksResponse,
   bookmarkedGuidesResponse,
   caseResponse,
   checkedSourceLinkResponse,

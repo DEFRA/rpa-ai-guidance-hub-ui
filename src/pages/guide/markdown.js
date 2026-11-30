@@ -3,6 +3,7 @@ import { Marked } from 'marked'
 // The palette is shared with the client-side editor, so the server-rendered
 // viewer colours the same spans the same way.
 import { bookmarkedToHtml, headingControlsHtml } from '../../constants/heading-bookmarks.js'
+import { linkPageFinder, linkPageIconHtml } from '../../constants/link-pages.js'
 import { NEW_TAB_TEXT, opensInNewTab } from '../../constants/new-tab-links.js'
 import { COLOURED_SPAN, colourClass } from '../../constants/text-colours.js'
 import { relativeHref } from '../common/relative-href.js'
@@ -138,15 +139,26 @@ const COLOURED_SPAN_EXTENSION = {
  *   the guide's links to them work without the client viewer
  * @param {Array<import('../../constants/heading-bookmarks.js').HeadingBookmark>} [headingBookmarks]
  *   - Each heading's controls, in order; a heading without them has none
+ * @param {Array<import('../../constants/link-pages.js').LinkPage>} [linkPages]
+ *   - The links that have the icon to their page beside them
  * @returns {string} HTML that is safe to output unescaped
  */
-function renderMarkdownFallback (markdown, headingIds = [], headingBookmarks = []) {
+function renderMarkdownFallback (markdown, headingIds = [], headingBookmarks = [], linkPages = []) {
   let headings = 0
+  const linkPageOf = linkPageFinder(linkPages)
 
   const renderer = new Marked({
     extensions: [COLOURED_SPAN_EXTENSION],
     renderer: {
       ...SAFE_RENDERER,
+      link (token) {
+        const html = SAFE_RENDERER.link.call(this, token)
+        const words = this.parser.parseInline(token.tokens, this.parser.textRenderer)
+        const picture = token.tokens.find(each => each.type === 'image')?.href
+        const linkPage = linkPageOf(token.href, words, picture)
+
+        return linkPage ? `${html}${linkPageIconHtml(linkPage)}` : html
+      },
       heading ({ tokens, depth }) {
         const id = headingIds[headings]
         const bookmark = headingBookmarks[headings]
