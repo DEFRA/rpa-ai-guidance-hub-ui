@@ -66,6 +66,21 @@ describe('views plugin', () => {
       )
     })
 
+    test('hides the guide purpose by default', async () => {
+      const { viewPlugin } = await import('../../../../src/server/plugins/views.js')
+
+      expect(viewPlugin.options.context().featureFlags).toEqual({ guidePurpose: false })
+    })
+
+    test('shows the guide purpose when switched on', async () => {
+      const { viewPlugin } = await import('../../../../src/server/plugins/views.js')
+      const { config } = await import('../../../../src/config/config.js')
+
+      config.set('featureFlags.guidePurpose', true)
+
+      expect(viewPlugin.options.context().featureFlags).toEqual({ guidePurpose: true })
+    })
+
     test('Should provide correct assetPath in context', async () => {
       const { viewPlugin } = await import('../../../../src/server/plugins/views.js')
 
