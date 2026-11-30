@@ -63,7 +63,7 @@ describe('a link\'s page', () => {
       ['Link', 'the claim form'],
       ['Word document', 'The Claim Form.docx'],
       ['Goes to', 'The Claim Form.docx (opens in new tab)'],
-      ['Why', 'No guide in the hub came from this Word document']
+      ['Why', 'Nothing sends it to a guide in the hub']
     ])
     expect(page.getByRole('link', { name: 'The Claim Form.docx (opens in new tab)' })).toHaveAttribute('href', linkNowResponse().link)
   })
@@ -80,6 +80,14 @@ describe('a link\'s page', () => {
     expect(page.getByRole('link', { name: 'Fill in the claim form' })).toHaveAttribute('href', '/guides/guide-2')
   })
 
+  test('says in lower case that a guide came from a document known by its ID', async () => {
+    mockLink(linkNowResponse({ kind: 'document-id', fileName: null, goesTo: { guideId: 'guide-2', title: 'Fill in the claim form', because: 'source-link' } }))
+
+    const { page } = await linkPage()
+
+    expect(rowsOf(page)[3]).toEqual(['Why', 'A version of that guide came from this document'])
+  })
+
   test('says what a choice for it would change', async () => {
     mockLink()
 
@@ -93,7 +101,12 @@ describe('a link\'s page', () => {
 
     const { page } = await linkPage()
 
-    expect(rowsOf(page)[1]).toEqual(['Folder', 'General'])
+    expect(rowsOf(page)).toEqual([
+      ['Link', 'the claim form'],
+      ['Folder', 'General'],
+      ['Goes to', 'General (opens in new tab)'],
+      ['Why', 'Nothing sends it to a guide in the hub']
+    ])
     expect(page.getByText('A choice for this link would change 1 link in 1 guide.')).toBeInTheDocument()
   })
 

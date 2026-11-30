@@ -1,8 +1,8 @@
-/** What each kind of link names, as the page calls it. */
+/** What each kind of link names, as the page calls it: as a label, and in a sentence. */
 const TARGETS = new Map([
-  ['word-document', 'Word document'],
-  ['document-id', 'Document'],
-  ['folder', 'Folder']
+  ['word-document', { label: 'Word document', noun: 'Word document' }],
+  ['document-id', { label: 'Document', noun: 'document' }],
+  ['folder', { label: 'Folder', noun: 'folder' }]
 ])
 
 /**
@@ -25,20 +25,20 @@ class LinkViewModel {
    *   - The guidance API's answer
    */
   constructor (guideId, link) {
-    const target = TARGETS.get(link.kind) ?? 'Document'
+    const target = TARGETS.get(link.kind) ?? TARGETS.get('document-id')
     const name = link.fileName ?? link.link
 
     this.pageTitle = 'Where this link goes'
     this.backHref = `/guides/${encodeURIComponent(guideId)}`
     this.text = link.text
-    this.target = target
+    this.target = target.label
     this.name = name
     this.goesTo = link.goesTo
       ? { text: link.goesTo.title ?? 'A guide in the hub', href: `/guides/${encodeURIComponent(link.goesTo.guideId)}`, newTab: false }
       : { text: name, href: link.link, newTab: true }
     this.why = link.goesTo
-      ? `A version of that guide came from this ${target}`
-      : `No guide in the hub came from this ${target}`
+      ? `A version of that guide came from this ${target.noun}`
+      : 'Nothing sends it to a guide in the hub'
     this.reach = `A choice for this link would change ${_counting(link.reach.links, 'link')} in ${_counting(link.reach.guides, 'guide')}.`
   }
 }
