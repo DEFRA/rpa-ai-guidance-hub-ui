@@ -33,7 +33,9 @@ async function listedLinksOf (request, guideId) {
  *   version's links just after the version itself
  */
 function linkPagesOf (listed, guide, pictureHref) {
-  if (!listed || listed.versionId !== guide.latestVersion?.id) {
+  const shown = guide.latestVersion?.id
+
+  if (!shown || listed?.versionId !== shown) {
     return []
   }
 
