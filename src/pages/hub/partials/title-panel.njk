@@ -15,7 +15,7 @@
     <a class="govuk-link" href="{{ panel.href }}">{{ marked(panel.titleSnippet, panel.title) }}</a>
   </h3>
 
-  {% if panel.purpose %}
+  {% if featureFlags.guidePurpose and panel.purpose %}
     <p class="govuk-body app-title-match__purpose">{{ panel.purpose }}</p>
   {% endif %}
 

@@ -125,11 +125,16 @@
 
           <div class="app-guide-info" id="guide:information" data-guide-info{% if not informationShown %} hidden{% endif %}>
             <dl class="govuk-summary-list govuk-summary-list--no-border app-guide-info__list">
+              {# Purpose and required knowledge are placeholders until the
+                 guide purpose feature is switched on. #}
+              {% set purposeLabels = ['Purpose of guidance', 'Required knowledge and training'] %}
               {% for row in infoRows %}
-                <div class="govuk-summary-list__row">
-                  <dt class="govuk-summary-list__key">{{ row.label }}</dt>
-                  <dd class="govuk-summary-list__value">{% if row.href %}<a class="govuk-link" href="{{ row.href }}">{{ row.text }}</a>{% else %}{{ row.text }}{% endif %}</dd>
-                </div>
+                {% if featureFlags.guidePurpose or not (row.label in purposeLabels) %}
+                  <div class="govuk-summary-list__row">
+                    <dt class="govuk-summary-list__key">{{ row.label }}</dt>
+                    <dd class="govuk-summary-list__value">{% if row.href %}<a class="govuk-link" href="{{ row.href }}">{{ row.text }}</a>{% else %}{{ row.text }}{% endif %}</dd>
+                  </div>
+                {% endif %}
               {% endfor %}
             </dl>
           </div>

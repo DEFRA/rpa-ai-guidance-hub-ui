@@ -339,6 +339,12 @@ const config = convict({
       format: Boolean,
       default: false,
       env: 'FEATURE_SBI_BOOKMARKS'
+    },
+    guidePurpose: {
+      doc: 'Whether readers are shown a guide\'s purpose and required knowledge and training. When false (the default), they are hidden everywhere outside the upload journey, which still asks for them.',
+      format: Boolean,
+      default: false,
+      env: 'FEATURE_GUIDE_PURPOSE'
     }
   },
   googleTagManager: {

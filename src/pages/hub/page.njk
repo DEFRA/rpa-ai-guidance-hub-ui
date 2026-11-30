@@ -2,7 +2,8 @@
 
 {% from "govuk/components/phase-banner/macro.njk" import govukPhaseBanner %}
 {% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
-{% from "common/guide-list.njk" import guideList %}
+{# With context, so the list can see the feature flags. #}
+{% from "common/guide-list.njk" import guideList with context %}
 
 {% set pageTitle = ('Error: ' if searchUnavailable or wordsTooLong else '') + 'RPA Guidance Hub' %}
 {% set page = 'hub' %}

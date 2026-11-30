@@ -157,7 +157,11 @@ const viewPlugin = {
         cookieConsent: getConsent(request),
         cookieConsentSet: isConsentSet(request),
         // Set by the accept/reject redirect, e.g. 'accept' or 'reject'.
-        cookieAction: request?.query?.cookieAction || null
+        cookieAction: request?.query?.cookieAction || null,
+        // Read on each render, not once, so a test can switch one on.
+        featureFlags: {
+          guidePurpose: config.get('featureFlags.guidePurpose')
+        }
       }
     }
   }
