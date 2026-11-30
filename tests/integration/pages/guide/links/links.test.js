@@ -162,11 +162,12 @@ describe('a link\'s page', () => {
 
     test('searches for the words searched for', async () => {
       mockLink()
-      mockTitles('claims')
+      mockTitles('claims', guideTitlesResponse({ items: [{ guideId: '0199b8a2-4c1e-7b3a-9d2f-6a1e3c5b7d91', title: 'Claims in brief' }] }))
 
       const { page } = await linkPage(`${LINK_URL}?q=claims`)
 
       expect(page.getByRole('searchbox', { name: 'Search for the guide it should go to' })).toHaveValue('claims')
+      expect(page.getByRole('radio', { name: 'Claims in brief' })).toBeInTheDocument()
     })
 
     test('is not offered for a link a guide came from, with no choice made', async () => {
@@ -177,7 +178,8 @@ describe('a link\'s page', () => {
 
       const { page } = await linkPage()
 
-      expect(page.queryByRole('button', { name: 'Choose this guide' })).toBeNull()
+      expect(page.queryByRole('heading', { name: 'Choose the guide it should go to' })).toBeNull()
+      expect(page.queryByRole('searchbox')).toBeNull()
     })
 
     test('sends the link to the guide chosen, then goes back to the guide', async () => {
