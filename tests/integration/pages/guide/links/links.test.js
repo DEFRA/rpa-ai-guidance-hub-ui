@@ -5,7 +5,7 @@ import nock from 'nock'
 
 import { config } from '../../../../../src/config/config.js'
 import { createServer } from '../../../../../src/server/server.js'
-import { linkNowResponse } from '../../../../fixtures/guidance-api.js'
+import { linkNowResponse, refusalResponse } from '../../../../fixtures/guidance-api.js'
 import { loginAsDevUser } from '../../../helpers/login.js'
 import { pageOf } from '../../../helpers/page.js'
 
@@ -106,7 +106,7 @@ describe('a link\'s page', () => {
   })
 
   test('is not found for a link the guide does not have', async () => {
-    const asked = nock(GUIDANCE_API_BASE_URL).get(`/guides/${GUIDE_ID}/links/${LINK_ID}`).reply(statusCodes.HTTP_STATUS_NOT_FOUND, { detail: 'No link' })
+    const asked = nock(GUIDANCE_API_BASE_URL).get(`/guides/${GUIDE_ID}/links/${LINK_ID}`).reply(statusCodes.HTTP_STATUS_NOT_FOUND, refusalResponse({ detail: 'No link' }))
 
     const { response } = await linkPage()
 
