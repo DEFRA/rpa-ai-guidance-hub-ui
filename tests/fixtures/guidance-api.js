@@ -183,6 +183,32 @@ function guideLinksResponse (overrides = {}) {
 }
 
 /**
+ * Body of `GET /guides/{id}/links/{linkId}` on 200: one of a guide's links,
+ * where it goes now, and how far a choice for it would reach.
+ *
+ * Verified against the guidance API's `LinkNow` schema on 2026-11-30, at API
+ * #92's `ddfb067`: id, kind, text, link (as written), fileName (the file or
+ * folder it names, null for a Document ID link naming none), goesTo (null, or
+ * the guide whose source link it is: guideId, title, because 'source-link'),
+ * reach (links, guides).
+ *
+ * @param {Object} [overrides]
+ * @returns {{id: string, kind: string, text: string, link: string, fileName: string|null, goesTo: Object|null, reach: {links: number, guides: number}}}
+ */
+function linkNowResponse (overrides = {}) {
+  return {
+    id: 'version-1.1',
+    kind: 'word-document',
+    text: 'the claim form',
+    link: 'https://example.sharepoint.com/:w:/r/teams/Team1234/Claims/The%20Claim%20Form.docx?d=w1',
+    fileName: 'The Claim Form.docx',
+    goesTo: null,
+    reach: { links: 3, guides: 2 },
+    ...overrides
+  }
+}
+
+/**
  * Body of `GET /guides/{id}` on 200: a guide with its versions, newest
  * first.
  *
@@ -479,6 +505,7 @@ function searchIndexDeletedResponse (overrides = {}) {
 
 export {
   guideLinksResponse,
+  linkNowResponse,
   bookmarkedGuidesResponse,
   caseResponse,
   checkedSourceLinkResponse,

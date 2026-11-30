@@ -28,7 +28,7 @@ async function loadRouteModules (routeFiles) {
 const ROLE_PATHS = [
   {
     role: ROLES.EDITOR,
-    matches: (routePath) => routePath.startsWith('/create-guidance/')
+    matches: (routePath) => routePath.startsWith('/create-guidance/') || routePath.startsWith('/guides/{guideId}/links/')
   },
   {
     role: ROLES.ADMIN,

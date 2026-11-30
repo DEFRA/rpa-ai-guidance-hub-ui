@@ -1,0 +1,32 @@
+{% extends "common/layout.njk" %}
+{% from "govuk/components/back-link/macro.njk" import govukBackLink %}
+{% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
+
+{% block beforeContent %}
+  {{ govukBackLink({ text: "Back", href: backHref }) }}
+{% endblock %}
+
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds app-content">
+      <h1 class="govuk-heading-l">{{ pageTitle }}</h1>
+
+      {% if goesTo.newTab %}
+        {% set goesToHtml %}<a class="govuk-link" href="{{ goesTo.href }}" target="_blank" rel="noopener noreferrer">{{ goesTo.text }} <span class="govuk-visually-hidden">(opens in new tab)</span></a>{% endset %}
+      {% else %}
+        {% set goesToHtml %}<a class="govuk-link" href="{{ goesTo.href }}">{{ goesTo.text }}</a>{% endset %}
+      {% endif %}
+
+      {{ govukSummaryList({
+        rows: [
+          { key: { text: "Link" }, value: { text: text } },
+          { key: { text: target }, value: { text: name } },
+          { key: { text: "Goes to" }, value: { html: goesToHtml } },
+          { key: { text: "Why" }, value: { text: why } }
+        ]
+      }) }}
+
+      <p class="govuk-body">{{ reach }}</p>
+    </div>
+  </div>
+{% endblock %}
