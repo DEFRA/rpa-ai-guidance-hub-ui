@@ -1,7 +1,9 @@
 import Boom from '@hapi/boom'
 
 import { config } from '../../../config/config.js'
+import { METRICS } from '../../../constants/metrics.js'
 import { statusCodes } from '../../../constants/status-codes.js'
+import { countMetric } from '../../../infra/metrics.js'
 import * as caseBookmarks from '../../../services/case-bookmarks.js'
 import { findHeading, splitIntoSections } from '../../../services/guide-sections.js'
 import * as guidesService from '../../../services/guides.js'
@@ -12,6 +14,16 @@ const BOOKMARK_VIEW = 'guide/bookmark/page.njk'
 
 // Where the guide's page finds what was just bookmarked, to say so once.
 const BOOKMARKED = 'guideBookmarked'
+
+/**
+ * @private
+ * @param {Array<{type: string, ref: string}>} cases - The user's, before
+ * @param {{type: string, ref: string}} chosen
+ * @returns {boolean} Whether the user had the chosen case already
+ */
+function _hasCase (cases, chosen) {
+  return cases.some(each => each.type === chosen.type && each.ref === chosen.ref)
+}
 
 /**
  * @private
@@ -93,6 +105,11 @@ async function postBookmark (request, h) {
   if (!saved) {
     return askAgain({ choice: BOOKMARK_MESSAGES.changedSince }, statusCodes.HTTP_STATUS_CONFLICT)
   }
+
+  countMetric(METRICS.CASE_BOOKMARK_ADDED, {
+    Type: chosen.type,
+    NewCase: String(!_hasCase(cases, chosen))
+  })
 
   request.yar.flash(BOOKMARKED, { guideId: guide.id, type: chosen.type, ref: chosen.ref, heading: heading.title })
 

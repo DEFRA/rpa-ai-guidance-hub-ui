@@ -4,6 +4,8 @@ import { getNodeText, within } from '@testing-library/dom'
 import nock from 'nock'
 
 import { config } from '../../../../src/config/config.js'
+import { METRICS } from '../../../../src/constants/metrics.js'
+import { countMetric } from '../../../../src/infra/metrics.js'
 import { createServer } from '../../../../src/server/server.js'
 import { initiateUploadResponse } from '../../../fixtures/cdp-uploader.js'
 import {
@@ -19,6 +21,9 @@ import { loginAsDevUser } from '../../helpers/login.js'
 import { pageOf, sideNavOf } from '../../helpers/page.js'
 import { keepPreferencesInTheApi } from '../../helpers/preferences-api.js'
 import { SIDE_NAV_MESSAGES } from '../../../fixtures/messages.js'
+
+// seam: metrics leave the process, so assert what is asked for
+vi.mock('../../../../src/infra/metrics.js')
 
 const GUIDANCE_API_BASE_URL = config.get('guidanceApi.baseUrl')
 const CDP_UPLOADER_URL = config.get('cdpUploader.baseUrl')
@@ -604,6 +609,18 @@ describe('Side navigation', () => {
 
         expect(statusCode).toBe(statusCodes.HTTP_STATUS_FOUND)
         expect(headers.location).toBe('/hub#side-nav-bookmarks')
+      })
+
+      test.each([
+        ['a case', { key: K2 }, 'case'],
+        ['a guide from a case', { key: K1, guideId: GUIDE }, 'guide'],
+        ['a section from a case', { key: K1, guideId: GUIDE, sectionId: ASSIGN.sectionId }, 'section']
+      ])('count removing %s', async (_what, form, what) => {
+        nock(GUIDANCE_API_BASE_URL).patch(`/users/${USER_ID}/cases`).reply(statusCodes.HTTP_STATUS_NO_CONTENT)
+
+        await postAs('/case-bookmarks/remove', { returnTo: '/hub', ...form })
+
+        expect(countMetric).toHaveBeenCalledWith(METRICS.CASE_BOOKMARK_REMOVED, { What: what })
       })
 
       test('answer a conflict for guides that are not as the page showed them', async () => {

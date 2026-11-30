@@ -1,5 +1,7 @@
+import { METRICS, SEARCH_RESULTS, SEARCHED_WHERE } from '../../../../src/constants/metrics.js'
 import { statusCodes } from '../../../../src/constants/status-codes.js'
 import { GuidanceApiError } from '../../../../src/infra/guidance-api/client.js'
+import { countMetric } from '../../../../src/infra/metrics.js'
 
 import { getHubListPage, getHubPage } from '../../../../src/pages/hub/controller.js'
 import * as guidesService from '../../../../src/services/guides.js'
@@ -11,6 +13,9 @@ const mockLoggerWarn = vi.fn()
 vi.mock('../../../../src/infra/logging/logger.js', () => ({
   createLogger: () => ({ warn: (...args) => mockLoggerWarn(...args) })
 }))
+
+// seam: metrics leave the process, so assert what is asked for
+vi.mock('../../../../src/infra/metrics.js')
 
 const COUNTS = {
   audience: [{ label: 'Processor', shortLabel: null, count: 2 }],
@@ -233,6 +238,46 @@ describe('#hubController', () => {
         await getHubPage({ query: { q: 'CS MA Claim', page: '2' } }, h)
 
         expect(guidesService.getGuideById).not.toHaveBeenCalled()
+      })
+
+      test('counts a search of every guide as made in the hub', async () => {
+        await getHubPage({ query: { q: 'claim rules' } }, h)
+
+        expect(countMetric).toHaveBeenCalledWith(METRICS.SEARCH_PERFORMED, { Where: SEARCHED_WHERE.HUB, Results: SEARCH_RESULTS.SOME })
+      })
+
+      test.each([
+        ['nothing has the words', { documentTotal: 0, total: 0, results: [] }, SEARCH_RESULTS.NONE],
+        ['only a title has them', { documentTotal: 1, total: 0, results: [] }, SEARCH_RESULTS.SOME],
+        ['there are too many matches to count', { documentTotal: 0, total: 0, results: [], tooManyMatches: true }, SEARCH_RESULTS.SOME]
+      ])('counts whether a search of every guide found anything, as the page says it, when %s', async (_name, answer, results) => {
+        searchService.searchGuides.mockResolvedValue({ ...found, ...answer })
+
+        await getHubPage({ query: { q: 'claim rules' } }, h)
+
+        expect(countMetric).toHaveBeenCalledWith(METRICS.SEARCH_PERFORMED, { Where: SEARCHED_WHERE.HUB, Results: results })
+      })
+
+      test('counts a search inside one guide as scoped to it', async () => {
+        await getHubPage({ query: { q: 'claim', guide: GUIDE } }, h)
+
+        expect(countMetric).toHaveBeenCalledWith(METRICS.SEARCH_PERFORMED, { Where: SEARCHED_WHERE.GUIDE_SCOPED, Results: SEARCH_RESULTS.SOME })
+      })
+
+      test('counts a search inside one guide that found no sections as finding none', async () => {
+        searchService.searchGuide.mockResolvedValue({ unavailable: false, total: 0, tooManyMatches: false, results: [] })
+
+        await getHubPage({ query: { q: 'claim', guide: GUIDE } }, h)
+
+        expect(countMetric).toHaveBeenCalledWith(METRICS.SEARCH_PERFORMED, { Where: SEARCHED_WHERE.GUIDE_SCOPED, Results: SEARCH_RESULTS.NONE })
+      })
+
+      test('counts no search when search can\'t answer', async () => {
+        searchService.searchGuides.mockResolvedValue({ ...found, unavailable: true })
+
+        await getHubPage({ query: { q: 'claim rules' } }, h)
+
+        expect(countMetric).not.toHaveBeenCalled()
       })
 
       test('Should list every guide the filters let through, saying search is not available, when search can\'t answer', async () => {

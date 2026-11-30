@@ -17,6 +17,7 @@ import { options as loggerOptions } from '../infra/logging/options.js'
 import { cookieConsent } from './cookie-consent.js'
 import { auth } from './plugins/auth/auth.js'
 import { contentSecurityPolicy } from './plugins/content-security-policy.js'
+import { guideTiming } from './plugins/guide-timing.js'
 import { requestTracing } from './plugins/request-tracing.js'
 import { router } from './plugins/router.js'
 import { serveStaticFiles } from './plugins/serve-static-files.js'
@@ -81,6 +82,7 @@ async function createServer () {
     proxyAgents,
     requestTracing,
     metrics,
+    guideTiming,
     secureContext,
     pulse,
     sessionCache,

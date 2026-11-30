@@ -1,6 +1,8 @@
 import Boom from '@hapi/boom'
 
+import { METRICS } from '../../constants/metrics.js'
 import { statusCodes } from '../../constants/status-codes.js'
+import { countMetric } from '../../infra/metrics.js'
 import * as guidesService from '../../services/guides.js'
 import * as usersService from '../../services/users.js'
 import { backTo } from '../common/relative-href.js'
@@ -22,10 +24,14 @@ const PINNED_SECTION = 'side-nav-pinned'
 async function postPinToggle (request, h) {
   const { guideId, pin, position, sectionId, section, returnTo, anchor } = request.payload
 
-  if (pin) {
-    await usersService.pin(request, guideId, section ? await _sectionOf(guideId, section) : null)
-  } else {
-    await usersService.unpin(request, guideId, position, sectionId ?? null)
+  const changed = pin
+    ? await usersService.pin(request, guideId, section ? await _sectionOf(guideId, section) : null)
+    : await usersService.unpin(request, guideId, position, sectionId ?? null)
+
+  if (changed) {
+    countMetric(pin ? METRICS.PIN_ADDED : METRICS.PIN_REMOVED, {
+      Target: section || sectionId ? 'section' : 'guide'
+    })
   }
 
   return h.redirect(backTo(returnTo, anchor && encodeURIComponent(anchor)))

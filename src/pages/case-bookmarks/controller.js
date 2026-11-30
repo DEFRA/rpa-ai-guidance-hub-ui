@@ -1,4 +1,6 @@
+import { METRICS } from '../../constants/metrics.js'
 import { statusCodes } from '../../constants/status-codes.js'
+import { countMetric } from '../../infra/metrics.js'
 import * as caseBookmarks from '../../services/case-bookmarks.js'
 import { withoutCase } from '../common/case-guides-href.js'
 import { backTo } from '../common/relative-href.js'
@@ -24,6 +26,26 @@ function _answer (h, returnTo, moved) {
   }
 
   return h.response().code(moved ? statusCodes.HTTP_STATUS_NO_CONTENT : statusCodes.HTTP_STATUS_CONFLICT)
+}
+
+/**
+ * @private
+ * What the form removes: its section if it names one, else its guide if it
+ * names one, else the whole case, as `_removeTarget` takes it.
+ *
+ * @param {{ guideId?: string, sectionId?: string }} removal
+ * @returns {'section'|'guide'|'case'}
+ */
+function _removing (removal) {
+  if (removal.sectionId) {
+    return 'section'
+  }
+
+  if (removal.guideId) {
+    return 'guide'
+  }
+
+  return 'case'
 }
 
 /**
@@ -62,6 +84,11 @@ function _removeTarget (request, removal) {
 async function postRemove (request, h) {
   const { key, returnTo } = request.payload
   const caseWent = await _removeTarget(request, request.payload)
+
+  // Counted as asked: the services say whether the case went, not whether
+  // a guide or section of it did.
+  countMetric(METRICS.CASE_BOOKMARK_REMOVED, { What: _removing(request.payload) })
+
   const back = backTo(returnTo, CASES_SECTION)
 
   return h.redirect(caseWent ? withoutCase(back, key) : back)

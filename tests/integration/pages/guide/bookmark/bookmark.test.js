@@ -4,12 +4,17 @@ import { within } from '@testing-library/dom'
 import nock from 'nock'
 
 import { config } from '../../../../../src/config/config.js'
+import { METRICS } from '../../../../../src/constants/metrics.js'
+import { countMetric } from '../../../../../src/infra/metrics.js'
 import { createServer } from '../../../../../src/server/server.js'
 import { caseResponse, guideResponse, refusalResponse, userResponse } from '../../../../fixtures/guidance-api.js'
 import { mergeCookies } from '../../../helpers/cookies.js'
 import { loginAsDevUser } from '../../../helpers/login.js'
 import { errorSummaryOf, pageOf } from '../../../helpers/page.js'
 import { BOOKMARK_MESSAGES, HEADING_BOOKMARK_MESSAGES } from '../../../../fixtures/messages.js'
+
+// seam: metrics leave the process, so assert what is asked for
+vi.mock('../../../../../src/infra/metrics.js')
 
 const GUIDANCE_API_BASE_URL = config.get('guidanceApi.baseUrl')
 const GUIDE_ID = '0199b8a2-4c1e-7b3a-9d2f-6a1e3c5b7d90'
@@ -272,6 +277,33 @@ describe('bookmarking a section of a guide to a case', () => {
 
       expect(patching.isDone()).toBe(true)
       expect(headers.location).toBe(`${GUIDE_PAGE}?section=1-1-before-you-begin#1-1-before-you-begin`)
+    })
+
+    test('counts a bookmark to a case the user did not have as one to a new case', async () => {
+      mockGuideAndUser([caseResponse()])
+      nock(GUIDANCE_API_BASE_URL).patch(`/users/${USER_ID}/cases`).reply(statusCodes.HTTP_STATUS_NO_CONTENT)
+
+      await post({ section: '2-assign-case', choice: 'new-case', newCase: 'W7654321', shown: [caseResponse().key] })
+
+      expect(countMetric).toHaveBeenCalledWith(METRICS.CASE_BOOKMARK_ADDED, { Type: 'case', NewCase: 'true' })
+    })
+
+    test('counts a bookmark to a case the user had as one to an existing case', async () => {
+      mockGuideAndUser([caseResponse()])
+      nock(GUIDANCE_API_BASE_URL).patch(`/users/${USER_ID}/cases`).reply(statusCodes.HTTP_STATUS_NO_CONTENT)
+
+      await post({ section: '2-assign-case', choice: 'existing-case', existingCase: 'W1234567', shown: [caseResponse().key] })
+
+      expect(countMetric).toHaveBeenCalledWith(METRICS.CASE_BOOKMARK_ADDED, { Type: 'case', NewCase: 'false' })
+    })
+
+    test('does not count a bookmark refused because the cases changed while the page was open', async () => {
+      mockGuideAndUser([caseResponse()])
+      nock(GUIDANCE_API_BASE_URL).patch(`/users/${USER_ID}/cases`).reply(statusCodes.HTTP_STATUS_CONFLICT)
+
+      await post({ section: '2-assign-case', choice: 'existing-case', existingCase: 'W1234567', shown: [caseResponse().key] })
+
+      expect(countMetric).not.toHaveBeenCalledWith(METRICS.CASE_BOOKMARK_ADDED, expect.anything())
     })
 
     test('does not bookmark a section to a case twice', async () => {

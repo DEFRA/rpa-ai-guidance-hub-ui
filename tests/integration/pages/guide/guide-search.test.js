@@ -161,8 +161,14 @@ describe('Search in a guide', () => {
     const page = await guidePage({ query: '?section=archive&q=pay', search: [statusCodes.HTTP_STATUS_OK, FOUND], format: 'stepper' })
     const sent = Array.from(searchBoxOf(page).form.elements, field => [field.name, field.value]).filter(([name]) => name)
 
-    expect(sent).toEqual([['section', 'archive'], ['q', 'pay']])
+    expect(sent).toEqual([['section', 'archive'], ['from', 'guide'], ['q', 'pay']])
     expect(page.getByRole('link', { name: 'Clear search' })).toHaveAttribute('href', `${GUIDE_URL}?section=archive`)
+  })
+
+  test('says its searches come from the guide, which a hub result\'s link does not, so they can be counted apart', async () => {
+    const page = await guidePage({ query: '?q=pay', search: [statusCodes.HTTP_STATUS_OK, FOUND] })
+
+    expect(searchBoxOf(page).form).toHaveFormValues({ from: 'guide', q: 'pay' })
   })
 
   test('keeps the words in a link from one page of the stepper to another', async () => {

@@ -1,8 +1,14 @@
+import { METRICS, SEARCH_RESULTS, SEARCHED_WHERE } from '../../../../src/constants/metrics.js'
 import { statusCodes } from '../../../../src/constants/status-codes.js'
+import { countMetric } from '../../../../src/infra/metrics.js'
 import * as controller from '../../../../src/pages/guide/controller.js'
+import * as guideSearchService from '../../../../src/services/guide-search.js'
 import * as guidesService from '../../../../src/services/guides.js'
 import * as preferencesService from '../../../../src/services/preferences.js'
 import * as usersService from '../../../../src/services/users.js'
+
+// seam: metrics leave the process, so assert what is asked for
+vi.mock('../../../../src/infra/metrics.js')
 
 const guide = {
   id: 'guide-1',
@@ -23,7 +29,8 @@ function createRequest (options = {}) {
     query: options.query ?? {},
     payload: options.payload,
     url: { pathname: '/guides/guide-1', search: '?section=two' },
-    yar: { flash: () => [] }
+    yar: { flash: () => [] },
+    app: {}
   }
 }
 
@@ -56,6 +63,7 @@ describe('guide controller', () => {
     vi.spyOn(usersService, 'recordOpened').mockResolvedValue()
     vi.spyOn(preferencesService, 'preferencesOf').mockResolvedValue({})
     vi.spyOn(preferencesService, 'keepPreferences').mockResolvedValue()
+    vi.spyOn(guideSearchService, 'matchesInGuide').mockResolvedValue(null)
   })
 
   describe('getGuidePage', () => {
@@ -102,6 +110,63 @@ describe('guide controller', () => {
 
       await expect(controller.getGuidePage(createRequest(), h)).rejects.toMatchObject({ isBoom: true })
       expect(usersService.recordOpened).not.toHaveBeenCalled()
+    })
+
+    test.each([
+      [{}, { Format: 'traditional', Width: 'standard', FromSearch: 'false' }],
+      [{ guideFormat: 'stepper', readingWidth: 'full' }, { Format: 'stepper', Width: 'full', FromSearch: 'false' }]
+    ])('counts the guide as viewed, in the format and at the width it is shown in (%j)', async (kept, dimensions) => {
+      givenPreferences(kept)
+
+      await controller.getGuidePage(createRequest(), h)
+
+      expect(countMetric).toHaveBeenCalledWith(METRICS.GUIDE_VIEWED, dimensions)
+    })
+
+    test('counts nothing for a guide there is not', async () => {
+      guidesService.getGuideById.mockResolvedValue(null)
+
+      await expect(controller.getGuidePage(createRequest(), h)).rejects.toMatchObject({ isBoom: true })
+      expect(countMetric).not.toHaveBeenCalled()
+    })
+
+    test.each([
+      ['reached with a hub search\'s words', { q: 'pay' }, 'true'],
+      ['searched in its own search box', { q: 'pay', from: 'guide' }, 'false']
+    ])('counts a guide %s as viewed from search: %s', async (_name, query, fromSearch) => {
+      await controller.getGuidePage(createRequest({ query }), h)
+
+      expect(countMetric).toHaveBeenCalledWith(METRICS.GUIDE_VIEWED, expect.objectContaining({ FromSearch: fromSearch }))
+    })
+
+    test.each([
+      ['some', [{ anchor: 'two', matches: [{}] }], SEARCH_RESULTS.SOME],
+      ['none', [{ anchor: 'two', matches: [] }], SEARCH_RESULTS.NONE]
+    ])('counts a search made in the guide\'s own search box, finding %s', async (_name, sections, results) => {
+      guideSearchService.matchesInGuide.mockResolvedValue({ versionId: 'v1', sections })
+
+      await controller.getGuidePage(createRequest({ query: { q: 'pay', from: 'guide' } }), h)
+
+      expect(countMetric).toHaveBeenCalledWith(METRICS.SEARCH_PERFORMED, { Where: SEARCHED_WHERE.IN_GUIDE, Results: results })
+    })
+
+    test.each([
+      ['the words a hub result\'s link brings', { q: 'pay' }],
+      ['an empty search box', { q: ' ', from: 'guide' }],
+      ['a search the search could not answer', { q: 'pay', from: 'guide' }]
+    ])('does not count %s as a search', async (_name, query) => {
+      await controller.getGuidePage(createRequest({ query }), h)
+
+      expect(countMetric).not.toHaveBeenCalledWith(METRICS.SEARCH_PERFORMED, expect.anything())
+    })
+
+    test('leaves how long reading the guide took, and its format, for the page\'s timing', async () => {
+      const request = createRequest()
+
+      await controller.getGuidePage(request, h)
+
+      expect(request.app.guideTiming).toEqual({ fetchMs: expect.any(Number), format: 'traditional' })
+      expect(request.app.guideTiming.fetchMs).toBeGreaterThanOrEqual(0)
     })
 
     test('renders the section asked for, and the chosen width', async () => {
