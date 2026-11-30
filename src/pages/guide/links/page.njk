@@ -39,7 +39,7 @@
 
       {% if chosen %}
         <form method="post" action="{{ pageHref }}/remove" novalidate>
-          {{ govukButton({ text: "Remove this choice", classes: "govuk-button--warning" }) }}
+          {{ govukButton({ text: "Remove this choice", classes: "govuk-button--warning", preventDoubleClick: true }) }}
         </form>
       {% endif %}
 

@@ -271,7 +271,10 @@ describe('a link\'s page', () => {
 
       const { page } = await linkPage()
 
-      expect(page.getByRole('button', { name: 'Remove this choice' }).closest('form')).toHaveAttribute('action', `${LINK_URL}/remove`)
+      const remove = page.getByRole('button', { name: 'Remove this choice' })
+      expect(remove.closest('form')).toHaveAttribute('action', `${LINK_URL}/remove`)
+      // A second click would find no choice to remove, and show Page not found.
+      expect(remove).toHaveAttribute('data-prevent-double-click', 'true')
     })
 
     test('is not there to remove when none is made', async () => {
