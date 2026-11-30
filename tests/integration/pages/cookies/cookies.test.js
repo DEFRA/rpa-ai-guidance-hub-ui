@@ -120,6 +120,78 @@ describe('cookies', () => {
     })
   })
 
+  describe('consent mode', () => {
+    function consentScriptOf (page) {
+      return [...page.document.head.querySelectorAll('script:not([src])')]
+        .find((script) => script.textContent.includes("'consent'"))
+    }
+
+    function gtmScriptOf (page) {
+      return page.document.head
+        .querySelector('script[src*="googletagmanager.com/gtm.js"]')
+    }
+
+    async function pageWith (cookie) {
+      const { payload } = await server.inject({
+        method: 'GET',
+        url: '/',
+        headers: cookie ? { cookie } : {}
+      })
+
+      return pageOf(payload)
+    }
+
+    test('denies all consent by default', async () => {
+      const script = consentScriptOf(await pageWith())
+
+      expect(script.textContent).toContain("'consent', 'default'")
+      for (const type of [
+        'analytics_storage', 'ad_storage', 'ad_user_data', 'ad_personalization'
+      ]) {
+        expect(script.textContent).toContain(`${type}: 'denied'`)
+      }
+    })
+
+    test('carries the CSP nonce', async () => {
+      const { headers, payload } = await server.inject({
+        method: 'GET',
+        url: '/'
+      })
+      const nonce = consentScriptOf(pageOf(payload)).getAttribute('nonce')
+
+      expect(nonce).toBeTruthy()
+      expect(headers['content-security-policy'])
+        .toContain(`'nonce-${nonce}'`)
+    })
+
+    test('loads nothing before a choice', async () => {
+      const page = await pageWith()
+
+      expect(consentScriptOf(page).textContent).not.toContain("'update'")
+      expect(gtmScriptOf(page)).toBeNull()
+    })
+
+    test('loads nothing once rejected', async () => {
+      const page = await pageWith(
+        'defra_cookies_policy=%7B%22analytics%22%3Afalse%7D')
+
+      expect(consentScriptOf(page).textContent).not.toContain("'update'")
+      expect(gtmScriptOf(page)).toBeNull()
+    })
+
+    test('grants analytics only once accepted', async () => {
+      const page = await pageWith(
+        'defra_cookies_policy=%7B%22analytics%22%3Atrue%7D')
+      const script = consentScriptOf(page).textContent
+
+      expect(script).toContain(
+        "'consent', 'update', { analytics_storage: 'granted' }")
+      expect(script).not.toContain("ad_storage: 'granted'")
+      expect(gtmScriptOf(page)).toHaveAttribute(
+        'src', 'https://www.googletagmanager.com/gtm.js?id=GTM-TEST123')
+    })
+  })
+
   describe('when signed in', () => {
     afterEach(() => {
       vi.unstubAllEnvs()
@@ -291,6 +363,13 @@ describe('when no GTM container is configured', () => {
     const { payload } = await server.inject({ method: 'GET', url: '/' })
 
     expect(pageOf(payload).document.querySelector('.govuk-cookie-banner'))
+      .toBeNull()
+  })
+
+  test('the page has no consent mode', async () => {
+    const { payload } = await server.inject({ method: 'GET', url: '/' })
+
+    expect(pageOf(payload).document.head.querySelector('script:not([src])'))
       .toBeNull()
   })
 

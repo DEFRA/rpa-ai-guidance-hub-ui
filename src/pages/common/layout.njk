@@ -7,6 +7,7 @@
 {% endif %}
 
 {% block head %}
+  {% include "common/google-tag-manager.njk" %}
   <link href="{{ getAssetPath('src/client/stylesheets/application.scss') }}" rel="stylesheet">
   {# The width the user left the side navigation at; the CSP does not allow a
      style attribute. #}
