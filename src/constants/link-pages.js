@@ -48,8 +48,9 @@ function _escape (text) {
  */
 function _key (href, words, picture) {
   const collapsed = words.split(/\s+/).filter(Boolean).join(' ')
+  const meaning = collapsed || `picture ${picture ?? ''}`
 
-  return `${href}\n${collapsed || `picture ${picture ?? ''}`}`
+  return `${href}\n${meaning}`
 }
 
 /**
