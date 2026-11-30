@@ -49,17 +49,36 @@ function _pinTarget (section, sectionId) {
  * @throws {Boom.Boom} 404 when pinning a section the guide does not have
  */
 async function postPinToggle (request, h) {
-  const { guideId, pin, position, sectionId, section, returnTo, anchor } = request.payload
+  const { pin, sectionId, section, returnTo, anchor } = request.payload
 
-  const changed = pin
-    ? await usersService.pin(request, guideId, section ? await _sectionOf(guideId, section) : null)
-    : await usersService.unpin(request, guideId, position, sectionId ?? null)
+  const changed = await _applyPinChange(request, request.payload)
 
   if (changed) {
     countMetric(_pinMetric(pin), { Target: _pinTarget(section, sectionId) })
   }
 
   return h.redirect(backTo(returnTo, anchor && encodeURIComponent(anchor)))
+}
+
+/**
+ * @private
+ * @param {import('@hapi/hapi').Request} request
+ * @param {object} options - The form's payload
+ * @returns {Promise<boolean>} Whether the pins changed
+ * @throws {Boom.Boom} 404 when pinning a section the guide does not have
+ */
+async function _applyPinChange (request, options) {
+  const { guideId, pin, position, sectionId, section } = options
+
+  if (!pin) {
+    return usersService.unpin(request, guideId, position, sectionId ?? null)
+  }
+
+  if (!section) {
+    return usersService.pin(request, guideId, null)
+  }
+
+  return usersService.pin(request, guideId, await _sectionOf(guideId, section))
 }
 
 /**
