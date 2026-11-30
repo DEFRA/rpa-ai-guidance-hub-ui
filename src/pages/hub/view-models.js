@@ -238,7 +238,7 @@ function _titleBlock (search) {
  * @private
  * The heading over the guides that have the words, under a title block, to
  * say how they differ from it; none without one. A guide the block names is
- * among them too when its sections have the words, as the search service
+ * among them too when its sections have the words, as the guidance API
  * gives it in both.
  *
  * @param {Object|null} titleBlock

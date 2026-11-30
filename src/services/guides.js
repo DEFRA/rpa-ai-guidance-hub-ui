@@ -2,6 +2,7 @@ import { SCHEME_YEAR } from '../constants/scheme-year.js'
 import { statusCodes } from '../constants/status-codes.js'
 
 import * as guidesApi from '../infra/guidance-api/guides.js'
+import * as searchApi from '../infra/guidance-api/search.js'
 import { createLogger } from '../infra/logging/logger.js'
 import { buildErrorLog } from '../infra/logging/utils/build-error-log.js'
 import { findHeading, splitIntoSections } from './guide-sections.js'
@@ -446,7 +447,7 @@ async function guidesTitledLike (words) {
   }
 
   try {
-    const res = await guidesApi.findGuidesByTitle(words)
+    const res = await searchApi.findGuidesByTitle(words)
 
     return res.data.items
   } catch (err) {

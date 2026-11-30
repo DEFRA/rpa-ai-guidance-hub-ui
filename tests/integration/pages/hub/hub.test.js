@@ -6,14 +6,13 @@ import nock from 'nock'
 import { config } from '../../../../src/config/config.js'
 import { createServer } from '../../../../src/server/server.js'
 import { HubViewModel } from '../../../../src/pages/hub/view-models.js'
-import * as searchApi from '../../../fixtures/search-api.js'
+import * as guidanceApiSearch from '../../../fixtures/guidance-api-search.js'
 import { bookmarkedGuidesResponse, caseResponse, guidePageResponse, guideResponse, guideSummaryResponse, pinnedGuidesResponse, pinnedSummaryResponse, pinResponse, recentlyOpenedResponse, refusalResponse, userResponse, versionResponse } from '../../../fixtures/guidance-api.js'
 import { loginAsDevUser } from '../../helpers/login.js'
 import { errorSummaryOf, filterGroupOf, filtersToggleOf, pageOf, sideNavOf, textOf } from '../../helpers/page.js'
 import { BOOKMARK_MESSAGES, HUB_MESSAGES } from '../../../fixtures/messages.js'
 
 const GUIDANCE_API_BASE_URL = config.get('guidanceApi.baseUrl')
-const SEARCH_API_BASE_URL = config.get('searchApi.baseUrl')
 
 /** The text of each element, its spacing collapsed, as a reader sees it. */
 function textsOf (elements) {
@@ -269,7 +268,7 @@ describe('#hubController', () => {
     })
 
     test('keeps the words searched for in the box', async () => {
-      nock(SEARCH_API_BASE_URL).get('/v1/search').query(true).reply(statusCodes.HTTP_STATUS_OK, searchApi.documentSearchResponse())
+      nock(GUIDANCE_API_BASE_URL).get('/search/guides').query(true).reply(statusCodes.HTTP_STATUS_OK, guidanceApiSearch.guideSearchResponse())
 
       const { page, search } = await hubAt('/hub?q=claim+rules')
 
@@ -278,7 +277,7 @@ describe('#hubController', () => {
     })
 
     test('escapes the words searched for', async () => {
-      nock(SEARCH_API_BASE_URL).get('/v1/search').query(true).reply(statusCodes.HTTP_STATUS_OK, searchApi.documentSearchResponse({ results: [], total: 0 }))
+      nock(GUIDANCE_API_BASE_URL).get('/search/guides').query(true).reply(statusCodes.HTTP_STATUS_OK, guidanceApiSearch.guideSearchResponse({ results: [], total: 0 }))
 
       const { page, search } = await hubAt('/hub?q=%22%3E%3Cscript%3Ealert(1)%3C%2Fscript%3E')
 
@@ -299,11 +298,11 @@ describe('#hubController', () => {
 
     const GUIDE = '7c9e6679-7425-40de-944b-e07fc1f90ae7'
 
-    test('asks the search service for the first page of guides with the words, each with its best sections', async () => {
-      const search = nock(SEARCH_API_BASE_URL)
-        .get('/v1/search')
-        .query({ q: 'claim rules', group: 'document', sections: '3', limit: '10', offset: '0' })
-        .reply(statusCodes.HTTP_STATUS_OK, searchApi.documentSearchResponse())
+    test('asks the guidance API for the first page of guides with the words, each with its best sections', async () => {
+      const search = nock(GUIDANCE_API_BASE_URL)
+        .get('/search/guides')
+        .query({ q: 'claim rules', sections: '3', limit: '10', offset: '0' })
+        .reply(statusCodes.HTTP_STATUS_OK, guidanceApiSearch.guideSearchResponse())
 
       const { page } = await searchAt('/hub?q=claim+rules')
 
@@ -312,10 +311,10 @@ describe('#hubController', () => {
     })
 
     test('asks for the page of guides the address asks for', async () => {
-      const search = nock(SEARCH_API_BASE_URL)
-        .get('/v1/search')
-        .query({ q: 'claim', group: 'document', sections: '3', limit: '10', offset: '20' })
-        .reply(statusCodes.HTTP_STATUS_OK, searchApi.documentSearchResponse({ total: 35 }))
+      const search = nock(GUIDANCE_API_BASE_URL)
+        .get('/search/guides')
+        .query({ q: 'claim', sections: '3', limit: '10', offset: '20' })
+        .reply(statusCodes.HTTP_STATUS_OK, guidanceApiSearch.guideSearchResponse({ total: 35 }))
 
       const { page } = await searchAt('/hub?q=claim&page=3')
 
@@ -324,7 +323,7 @@ describe('#hubController', () => {
     })
 
     test('shows each guide found with its sections, linked to them, their words marked, instead of the list and filters', async () => {
-      nock(SEARCH_API_BASE_URL).get('/v1/search').query(true).reply(statusCodes.HTTP_STATUS_OK, searchApi.documentSearchResponse())
+      nock(GUIDANCE_API_BASE_URL).get('/search/guides').query(true).reply(statusCodes.HTTP_STATUS_OK, guidanceApiSearch.guideSearchResponse())
 
       const { statusCode, page } = await searchAt('/hub?q=claim')
 
@@ -342,8 +341,8 @@ describe('#hubController', () => {
     })
 
     test('links to every section of a guide that has more than it shows', async () => {
-      const document = searchApi.documentResult({ sectionTotal: 25 })
-      nock(SEARCH_API_BASE_URL).get('/v1/search').query(true).reply(statusCodes.HTTP_STATUS_OK, searchApi.documentSearchResponse({ results: [document] }))
+      const document = guidanceApiSearch.guideResult({ sectionTotal: 25 })
+      nock(GUIDANCE_API_BASE_URL).get('/search/guides').query(true).reply(statusCodes.HTTP_STATUS_OK, guidanceApiSearch.guideSearchResponse({ results: [document] }))
 
       const { page } = await searchAt('/hub?q=claim+rules')
 
@@ -351,10 +350,10 @@ describe('#hubController', () => {
     })
 
     test('searches inside one guide, a page of its sections at a time, with a way back to every guide', async () => {
-      const search = nock(SEARCH_API_BASE_URL)
-        .get('/v1/search')
-        .query({ q: 'claim rules', tag: GUIDE, limit: '10', offset: '10' })
-        .reply(statusCodes.HTTP_STATUS_OK, searchApi.searchResponse({ total: 25 }))
+      const search = nock(GUIDANCE_API_BASE_URL)
+        .get('/search/sections')
+        .query({ q: 'claim rules', guide: GUIDE, limit: '10', offset: '10' })
+        .reply(statusCodes.HTTP_STATUS_OK, guidanceApiSearch.sectionSearchResponse({ total: 25 }))
 
       const { page } = await searchAt(`/hub?q=claim+rules&guide=${GUIDE}&page=2`)
 
@@ -366,10 +365,10 @@ describe('#hubController', () => {
       expect(page.getByRole('link', { name: 'Page 3' })).toHaveAttribute('href', `/hub?q=claim+rules&guide=${GUIDE}&page=3`)
     })
 
-    test('escapes what the search service sends', async () => {
-      const section = searchApi.sectionResult({ heading: '<img src=x onerror=alert(1)>', snippet: [{ text: '<script>alert(1)</script>', match: true }] })
-      const document = searchApi.documentResult({ documentTitle: '<b>bold</b>', sections: [section] })
-      nock(SEARCH_API_BASE_URL).get('/v1/search').query(true).reply(statusCodes.HTTP_STATUS_OK, searchApi.documentSearchResponse({ results: [document] }))
+    test('escapes what the guidance API\'s search sends', async () => {
+      const section = guidanceApiSearch.sectionResult({ heading: '<img src=x onerror=alert(1)>', snippet: [{ text: '<script>alert(1)</script>', match: true }] })
+      const document = guidanceApiSearch.guideResult({ title: '<b>bold</b>', sections: [section] })
+      nock(GUIDANCE_API_BASE_URL).get('/search/guides').query(true).reply(statusCodes.HTTP_STATUS_OK, guidanceApiSearch.guideSearchResponse({ results: [document] }))
 
       const { page } = await searchAt('/hub?q=claim')
 
@@ -380,22 +379,21 @@ describe('#hubController', () => {
     })
 
     describe('guides whose title the words cover', () => {
-      const PROMOTED = searchApi.titleResult().documentId
-      const PROMOTED_TITLE = searchApi.titleResult().documentTitle
+      const PROMOTED = guidanceApiSearch.titleResult().guideId
+      const PROMOTED_TITLE = guidanceApiSearch.titleResult().title
 
       /** One of several guides titled "CS MA Claim - ...", its own id. */
       function caseTitle (number, overrides = {}) {
-        return searchApi.titleResult({
-          documentId: `00000000-0000-4000-8000-00000000000${number}`,
-          documentTitle: `CS MA Claim - Case ${number}`,
-          url: `/guides/00000000-0000-4000-8000-00000000000${number}`,
+        return guidanceApiSearch.titleResult({
+          guideId: `00000000-0000-4000-8000-00000000000${number}`,
+          title: `CS MA Claim - Case ${number}`,
           ...overrides
         })
       }
 
       test('promotes the one guide, with a way to open it, and lists it with the others whose sections have the words', async () => {
-        const promoted = searchApi.titleResult({ sections: [searchApi.sectionResult({ documentId: PROMOTED, anchor: 'introduction', sectionNumber: '1', heading: 'Introduction' })], sectionTotal: 1 })
-        nock(SEARCH_API_BASE_URL).get('/v1/search').query(true).reply(statusCodes.HTTP_STATUS_OK, searchApi.documentSearchResponse({ results: [promoted, searchApi.documentResult()], titles: [promoted] }))
+        const promoted = guidanceApiSearch.titleResult({ sections: [guidanceApiSearch.sectionResult({ guideId: PROMOTED, anchor: 'introduction', sectionNumber: '1', heading: 'Introduction' })], sectionTotal: 1 })
+        nock(GUIDANCE_API_BASE_URL).get('/search/guides').query(true).reply(statusCodes.HTTP_STATUS_OK, guidanceApiSearch.guideSearchResponse({ results: [promoted, guidanceApiSearch.guideResult()], titles: [promoted] }))
         nock(GUIDANCE_API_BASE_URL).get(`/guides/${PROMOTED}`).reply(statusCodes.HTTP_STATUS_OK, guideResponse({ id: PROMOTED, metadata: { ...guideResponse().metadata, goal: 'Decide a claim over the maximum eligible weight.' } }))
 
         const { page } = await searchAt('/hub?q=CS+MA+Claim+AB12+maximum+eligible+weight')
@@ -417,7 +415,7 @@ describe('#hubController', () => {
       })
 
       test('shows the promoted guide\'s purpose with guide purpose on', async () => {
-        nock(SEARCH_API_BASE_URL).get('/v1/search').query(true).reply(statusCodes.HTTP_STATUS_OK, searchApi.documentSearchResponse({ titles: [searchApi.titleResult()] }))
+        nock(GUIDANCE_API_BASE_URL).get('/search/guides').query(true).reply(statusCodes.HTTP_STATUS_OK, guidanceApiSearch.guideSearchResponse({ titles: [guidanceApiSearch.titleResult()] }))
         nock(GUIDANCE_API_BASE_URL).get(`/guides/${PROMOTED}`).reply(statusCodes.HTTP_STATUS_OK, guideResponse({ id: PROMOTED, metadata: { ...guideResponse().metadata, goal: 'Decide a claim over the maximum eligible weight.' } }))
         config.set('featureFlags.guidePurpose', true)
 
@@ -427,7 +425,7 @@ describe('#hubController', () => {
       })
 
       test('promotes the guide without what it is for when it can\'t be read, saying no sections mention the words', async () => {
-        nock(SEARCH_API_BASE_URL).get('/v1/search').query(true).reply(statusCodes.HTTP_STATUS_OK, searchApi.documentSearchResponse({ results: [], total: 0, titles: [searchApi.titleResult()] }))
+        nock(GUIDANCE_API_BASE_URL).get('/search/guides').query(true).reply(statusCodes.HTTP_STATUS_OK, guidanceApiSearch.guideSearchResponse({ results: [], total: 0, titles: [guidanceApiSearch.titleResult()] }))
         nock(GUIDANCE_API_BASE_URL).get(`/guides/${PROMOTED}`).reply(statusCodes.HTTP_STATUS_INTERNAL_SERVER_ERROR)
 
         const { statusCode, page } = await searchAt('/hub?q=CS+MA+Claim+AB12+maximum+eligible+weight')
@@ -444,8 +442,8 @@ describe('#hubController', () => {
 
       test('lists several above the sections that have the words, the first five with a link to every one', async () => {
         const titles = [1, 2, 3, 4, 5, 6].map((number) => caseTitle(number))
-        const alsoInSections = caseTitle(1, { sections: [searchApi.sectionResult()], sectionTotal: 2 })
-        nock(SEARCH_API_BASE_URL).get('/v1/search').query(true).reply(statusCodes.HTTP_STATUS_OK, searchApi.documentSearchResponse({ titles: [alsoInSections, ...titles.slice(1)], results: [alsoInSections, searchApi.documentResult()] }))
+        const alsoInSections = caseTitle(1, { sections: [guidanceApiSearch.sectionResult()], sectionTotal: 2 })
+        nock(GUIDANCE_API_BASE_URL).get('/search/guides').query(true).reply(statusCodes.HTTP_STATUS_OK, guidanceApiSearch.guideSearchResponse({ titles: [alsoInSections, ...titles.slice(1)], results: [alsoInSections, guidanceApiSearch.guideResult()] }))
 
         const { page } = await searchAt('/hub?q=CS+MA+Claim')
         const region = page.getByRole('region', { name: '6 guides have ‘CS MA Claim’ in their title' })
@@ -466,7 +464,7 @@ describe('#hubController', () => {
       })
 
       test('lists several, saying under the heading over sections that none mention the words when only titles have them', async () => {
-        nock(SEARCH_API_BASE_URL).get('/v1/search').query(true).reply(statusCodes.HTTP_STATUS_OK, searchApi.documentSearchResponse({ titles: [caseTitle(1), caseTitle(2)], results: [], total: 0 }))
+        nock(GUIDANCE_API_BASE_URL).get('/search/guides').query(true).reply(statusCodes.HTTP_STATUS_OK, guidanceApiSearch.guideSearchResponse({ titles: [caseTitle(1), caseTitle(2)], results: [], total: 0 }))
 
         const { page } = await searchAt('/hub?q=CS+MA+Claim')
 
@@ -477,7 +475,7 @@ describe('#hubController', () => {
 
       test('lists every one, with no link to show all, when the address asks for every one', async () => {
         const titles = [1, 2, 3, 4, 5, 6].map(caseTitle)
-        nock(SEARCH_API_BASE_URL).get('/v1/search').query(true).reply(statusCodes.HTTP_STATUS_OK, searchApi.documentSearchResponse({ titles, results: [] }))
+        nock(GUIDANCE_API_BASE_URL).get('/search/guides').query(true).reply(statusCodes.HTTP_STATUS_OK, guidanceApiSearch.guideSearchResponse({ titles, results: [] }))
 
         const { page } = await searchAt('/hub?q=CS+MA+Claim&titles=all')
         const list = within(page.getByRole('region', { name: '6 guides have ‘CS MA Claim’ in their title' }))
@@ -487,7 +485,7 @@ describe('#hubController', () => {
       })
 
       test('shows no title block, as before, when the words cover no title', async () => {
-        nock(SEARCH_API_BASE_URL).get('/v1/search').query(true).reply(statusCodes.HTTP_STATUS_OK, searchApi.documentSearchResponse())
+        nock(GUIDANCE_API_BASE_URL).get('/search/guides').query(true).reply(statusCodes.HTTP_STATUS_OK, guidanceApiSearch.guideSearchResponse())
 
         const { page } = await searchAt('/hub?q=weight')
 
@@ -497,7 +495,7 @@ describe('#hubController', () => {
       })
 
       test('shows no title block past the first page', async () => {
-        nock(SEARCH_API_BASE_URL).get('/v1/search').query(true).reply(statusCodes.HTTP_STATUS_OK, searchApi.documentSearchResponse({ total: 25, titles: [searchApi.titleResult()] }))
+        nock(GUIDANCE_API_BASE_URL).get('/search/guides').query(true).reply(statusCodes.HTTP_STATUS_OK, guidanceApiSearch.guideSearchResponse({ total: 25, titles: [guidanceApiSearch.titleResult()] }))
 
         const { page } = await searchAt('/hub?q=CS+MA+Claim&page=2')
 
@@ -505,9 +503,9 @@ describe('#hubController', () => {
         expect(page.queryByText('Is this the guide you’re looking for?')).not.toBeInTheDocument()
       })
 
-      test('escapes the titles the search service sends', async () => {
-        const title = searchApi.titleResult({ documentTitle: '<b>bold</b>', titleMatch: { snippet: [{ text: '<script>x</script>', match: true }] } })
-        nock(SEARCH_API_BASE_URL).get('/v1/search').query(true).reply(statusCodes.HTTP_STATUS_OK, searchApi.documentSearchResponse({ titles: [title, caseTitle(2)] }))
+      test('escapes the titles the guidance API\'s search sends', async () => {
+        const title = guidanceApiSearch.titleResult({ title: '<b>bold</b>', titleSnippet: [{ text: '<script>x</script>', match: true }] })
+        nock(GUIDANCE_API_BASE_URL).get('/search/guides').query(true).reply(statusCodes.HTTP_STATUS_OK, guidanceApiSearch.guideSearchResponse({ titles: [title, caseTitle(2)] }))
 
         const { page } = await searchAt('/hub?q=CS+MA+Claim')
 
@@ -517,7 +515,7 @@ describe('#hubController', () => {
     })
 
     test('says when nothing has the words, with what to try next', async () => {
-      nock(SEARCH_API_BASE_URL).get('/v1/search').query(true).reply(statusCodes.HTTP_STATUS_OK, searchApi.documentSearchResponse({ results: [], total: 0 }))
+      nock(GUIDANCE_API_BASE_URL).get('/search/guides').query(true).reply(statusCodes.HTTP_STATUS_OK, guidanceApiSearch.guideSearchResponse({ results: [], total: 0 }))
 
       const { page } = await searchAt('/hub?q=zebra')
       const suggestions = within(page.getByText('check the spelling').closest('ul'))
@@ -538,7 +536,7 @@ describe('#hubController', () => {
     })
 
     test('escapes the words in what it says when nothing has them', async () => {
-      nock(SEARCH_API_BASE_URL).get('/v1/search').query(true).reply(statusCodes.HTTP_STATUS_OK, searchApi.documentSearchResponse({ results: [], total: 0 }))
+      nock(GUIDANCE_API_BASE_URL).get('/search/guides').query(true).reply(statusCodes.HTTP_STATUS_OK, guidanceApiSearch.guideSearchResponse({ results: [], total: 0 }))
 
       const { page } = await searchAt('/hub?q=%3Cscript%3Ex%3C%2Fscript%3E')
 
@@ -547,7 +545,7 @@ describe('#hubController', () => {
     })
 
     test('says when there are too many matches to show', async () => {
-      nock(SEARCH_API_BASE_URL).get('/v1/search').query(true).reply(statusCodes.HTTP_STATUS_OK, searchApi.tooManyDocumentsResponse(1500))
+      nock(GUIDANCE_API_BASE_URL).get('/search/guides').query(true).reply(statusCodes.HTTP_STATUS_OK, guidanceApiSearch.tooManyGuidesResponse(1500))
 
       const { page } = await searchAt('/hub?q=the')
 
@@ -556,7 +554,7 @@ describe('#hubController', () => {
     })
 
     test('pages between the guides, keeping the words', async () => {
-      nock(SEARCH_API_BASE_URL).get('/v1/search').query(true).reply(statusCodes.HTTP_STATUS_OK, searchApi.documentSearchResponse({ total: 25 }))
+      nock(GUIDANCE_API_BASE_URL).get('/search/guides').query(true).reply(statusCodes.HTTP_STATUS_OK, guidanceApiSearch.guideSearchResponse({ total: 25 }))
 
       const { page } = await searchAt('/hub?q=claim+rules&page=2')
       const pagination = within(page.getByRole('navigation', { name: 'Pagination' }))
@@ -569,8 +567,8 @@ describe('#hubController', () => {
     test.each([
       ['fails', (scope) => scope.reply(statusCodes.HTTP_STATUS_INTERNAL_SERVER_ERROR)],
       ['can\'t be reached', (scope) => scope.replyWithError('connect ECONNREFUSED')]
-    ])('lists every guide, with the filters keeping the words, saying search is not available, when the search service %s', async (_, respond) => {
-      respond(nock(SEARCH_API_BASE_URL).get('/v1/search').query(true))
+    ])('lists every guide, with the filters keeping the words, saying search is not available, when the guidance API\'s search %s', async (_, respond) => {
+      respond(nock(GUIDANCE_API_BASE_URL).get('/search/guides').query(true))
 
       const { statusCode, page } = await searchAt('/hub?q=claim+rules')
       const errorSummary = errorSummaryOf(page)
@@ -583,7 +581,7 @@ describe('#hubController', () => {
     })
 
     test('says there is an error in the page title when search is not available', async () => {
-      nock(SEARCH_API_BASE_URL).get('/v1/search').query(true).reply(statusCodes.HTTP_STATUS_INTERNAL_SERVER_ERROR)
+      nock(GUIDANCE_API_BASE_URL).get('/search/guides').query(true).reply(statusCodes.HTTP_STATUS_INTERNAL_SERVER_ERROR)
 
       const { page } = await searchAt('/hub?q=claim')
 
@@ -591,7 +589,7 @@ describe('#hubController', () => {
     })
 
     test('does not say there is an error when search answers', async () => {
-      nock(SEARCH_API_BASE_URL).get('/v1/search').query(true).reply(statusCodes.HTTP_STATUS_OK, searchApi.documentSearchResponse())
+      nock(GUIDANCE_API_BASE_URL).get('/search/guides').query(true).reply(statusCodes.HTTP_STATUS_OK, guidanceApiSearch.guideSearchResponse())
 
       const { page } = await searchAt('/hub?q=claim')
 
@@ -599,8 +597,8 @@ describe('#hubController', () => {
       expect(page.document.title).toMatch(/^RPA Guidance Hub/)
     })
 
-    test('lists every guide, saying the words must be shorter, rather than searching for more than the search service takes', async () => {
-      const search = nock(SEARCH_API_BASE_URL).get('/v1/search').query(true).reply(statusCodes.HTTP_STATUS_OK, searchApi.documentSearchResponse())
+    test('lists every guide, saying the words must be shorter, rather than searching for more than the guidance API takes', async () => {
+      const search = nock(GUIDANCE_API_BASE_URL).get('/search/guides').query(true).reply(statusCodes.HTTP_STATUS_OK, guidanceApiSearch.guideSearchResponse())
 
       const { statusCode, page } = await searchAt(`/hub?q=${'a'.repeat(501)}`)
 
@@ -613,7 +611,7 @@ describe('#hubController', () => {
     })
 
     test('does not search without words', async () => {
-      const search = nock(SEARCH_API_BASE_URL).get('/v1/search').query(true).reply(statusCodes.HTTP_STATUS_OK, searchApi.searchResponse())
+      const search = nock(GUIDANCE_API_BASE_URL).get('/search/guides').query(true).reply(statusCodes.HTTP_STATUS_OK, guidanceApiSearch.guideSearchResponse())
 
       const { page } = await searchAt('/hub?q=+')
 
