@@ -8,6 +8,7 @@ import * as guideSearchService from '../../services/guide-search.js'
 import { findHeading, resolveAnchors, resolveImages, splitIntoSections } from '../../services/guide-sections.js'
 import * as guidesService from '../../services/guides.js'
 import * as linkPagesService from '../../services/link-pages.js'
+import { LINK_CHOSEN } from './links/controller.js'
 import * as usersService from '../../services/users.js'
 import { guideAssetHref } from './asset-href.js'
 import { BOOKMARKED } from './bookmark/controller.js'
@@ -270,6 +271,7 @@ async function getGuidePage (request, h) {
     pinnedSections: _pinnedSectionsOf(pinned, guide.id),
     cases,
     bookmarked: request.yar.flash(BOOKMARKED)[0],
+    linkChosen: request.yar.flash(LINK_CHOSEN)[0],
     format,
     infoRows: buildInfoRows(guide),
     informationShown,

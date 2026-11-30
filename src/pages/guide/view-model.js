@@ -283,8 +283,10 @@ class GuideViewModel {
    *   searching
    * @param {Array<import('../../constants/link-pages.js').LinkPage>} [data.linkPages] -
    *   The links that have the icon to their page beside them: a maintainer's
+   * @param {{guideId: string, text: string}|null} [data.linkChosen] - Where a
+   *   link goes now, just after a maintainer chose a guide for it
    */
-  constructor ({ guide, sections, pageNumber, readingWidth, contentsWidth = CONTENTS_WIDTH.default, returnTo, pin = null, pinnedSections = null, cases = null, bookmarked, format, infoRows = [], informationShown = false, search = null, linkPages = [] }) {
+  constructor ({ guide, sections, pageNumber, readingWidth, contentsWidth = CONTENTS_WIDTH.default, returnTo, pin = null, pinnedSections = null, cases = null, bookmarked, format, infoRows = [], informationShown = false, search = null, linkPages = [], linkChosen = null }) {
     const href = page => GuideViewModel.pageHref(guide.id, sections[page - 1], search?.q, search?.inGuide)
     const isTraditional = format === TRADITIONAL
     const adjacent = (page) => {
@@ -346,6 +348,7 @@ class GuideViewModel {
     this.infoRows = infoRows
     this.informationShown = informationShown
     this.linkPages = linkPages
+    this.linkChosen = linkChosen?.guideId === guide.id ? linkChosen.text : null
     this.format = format
     this.formats = GUIDE_FORMATS.map(option => ({ ...option, isChosen: option.value === format }))
     // Where changing the format takes the reader: the page the address names,

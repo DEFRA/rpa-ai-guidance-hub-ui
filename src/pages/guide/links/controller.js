@@ -7,6 +7,9 @@ import { LinkViewModel } from './view-model.js'
 
 const LINK_VIEW = 'guide/links/page.njk'
 
+/** The flash that carries, to the guide's page, where a link goes now. */
+const LINK_CHOSEN = 'guideLinkChosen'
+
 const NOT_CHOSEN = 'Select the guide this link should go to'
 const MATCHED = 'A guide in the hub came from this link\'s Word document, so it goes there'
 const GONE = 'The guide you chose is no longer in the hub. Choose another.'
@@ -87,7 +90,7 @@ async function postChoice (request, h) {
       .code(statusCodes.HTTP_STATUS_BAD_REQUEST)
   }
 
-  const { ok, status } = await chooseGuideForLink(guideId, linkId, chosen)
+  const { ok, status, data } = await chooseGuideForLink(guideId, linkId, chosen)
 
   if (status === statusCodes.HTTP_STATUS_NOT_FOUND) {
     throw Boom.notFound()
@@ -100,6 +103,8 @@ async function postChoice (request, h) {
       .view(LINK_VIEW, await _page(request, link, { q, error: REFUSALS.get(status) }))
       .code(status)
   }
+
+  request.yar.flash(LINK_CHOSEN, { guideId, text: `‘${data.text}’ now goes to ‘${data.goesTo?.title ?? 'a guide in the hub'}’` })
 
   return h.redirect(`/guides/${encodeURIComponent(guideId)}`)
 }
@@ -125,6 +130,7 @@ async function postRemoveChoice (request, h) {
 }
 
 export {
+  LINK_CHOSEN,
   getLinkPage,
   postChoice,
   postRemoveChoice

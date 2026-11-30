@@ -61,6 +61,12 @@
              page the contents pane is laid out on. #}
           {{ govukBackLink({ text: "Back", href: "/hub" }) }}
 
+          {% if linkChosen %}
+            {% call govukNotificationBanner({ type: "success" }) %}
+              <h3 class="govuk-notification-banner__heading">{{ linkChosen }}</h3>
+            {% endcall %}
+          {% endif %}
+
           {% if bookmarkAdded %}
             {% call govukNotificationBanner({ type: "success" }) %}
               <h3 class="govuk-notification-banner__heading">{{ bookmarkAdded.text }}</h3>
