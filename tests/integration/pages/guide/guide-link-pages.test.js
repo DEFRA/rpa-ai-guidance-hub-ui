@@ -119,7 +119,7 @@ describe('the icon beside a guide\'s link', () => {
   test('is beside each link that holds only a picture, by its picture', async () => {
     const checks = '../assets/0a1b2c.png'
     const reductions = '../assets/9f8e7d.png'
-    const listed = (id, picture) => ({ id, href: FOLDER, kind: 'folder', text: '', picture })
+    const listed = (id, picture) => ({ ...guideLinksResponse().items[0], id, href: FOLDER, kind: 'folder', text: '', picture })
     mockGuide(
       guideLinksResponse({ items: [listed('version-1.2', reductions), listed('version-1.1', checks)] }),
       `# Claiming the SFI payment\n\n## Introduction\n\nSee [![](${checks})](${FOLDER}) and [![](${reductions})](${FOLDER}).`
