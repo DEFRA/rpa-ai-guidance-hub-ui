@@ -1,13 +1,23 @@
-import { getLinkPage } from './controller.js'
+import { getLinkPage, postChoice } from './controller.js'
+
+const LINK_PAGE = '/guides/{guideId}/links/{linkId}'
 
 const routes = [
   {
     method: 'GET',
-    path: '/guides/{guideId}/links/{linkId}',
+    path: LINK_PAGE,
     options: {
       app: { roleRequiredReason: 'see where a guide\'s links go' }
     },
     handler: getLinkPage
+  },
+  {
+    method: 'POST',
+    path: LINK_PAGE,
+    options: {
+      app: { roleRequiredReason: 'choose where a guide\'s links go' }
+    },
+    handler: postChoice
   }
 ]
 

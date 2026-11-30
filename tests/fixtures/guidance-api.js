@@ -187,13 +187,14 @@ function guideLinksResponse (overrides = {}) {
  * where it goes now, and how far a choice for it would reach.
  *
  * Verified against the guidance API's `LinkNow` schema on 2026-11-30, at API
- * #92's `ddfb067`: id, kind, text, link (as written), fileName (the file or
- * folder it names, null for a Document ID link naming none), goesTo (null, or
- * the guide whose source link it is: guideId, title, because 'source-link'),
- * reach (links, guides).
+ * branch `rai-341-choose-where-a-link-goes` `0c19851`: id, kind, text, link (as
+ * written), fileName (the file or folder it names, null for a Document ID link
+ * naming none), goesTo (null, or the guide it goes to: guideId, title, because
+ * 'choice' | 'source-link'), matched (null, or the guide whose source link it is,
+ * whatever the choice), reach (links, guides).
  *
  * @param {Object} [overrides]
- * @returns {{id: string, kind: string, text: string, link: string, fileName: string|null, goesTo: Object|null, reach: {links: number, guides: number}}}
+ * @returns {{id: string, kind: string, text: string, link: string, fileName: string|null, goesTo: Object|null, matched: Object|null, reach: {links: number, guides: number}}}
  */
 function linkNowResponse (overrides = {}) {
   return {
@@ -203,6 +204,7 @@ function linkNowResponse (overrides = {}) {
     link: 'https://example.sharepoint.com/:w:/r/teams/Team1234/Claims/The%20Claim%20Form.docx?d=w1',
     fileName: 'The Claim Form.docx',
     goesTo: null,
+    matched: null,
     reach: { links: 3, guides: 2 },
     ...overrides
   }

@@ -5,6 +5,9 @@ const TARGETS = new Map([
   ['folder', { label: 'Folder', noun: 'folder' }]
 ])
 
+/** Where a choice is made on the page, for its error to link to. */
+const CHOICE_FIELD = 'guideId'
+
 /**
  * @private
  * @param {number} count
@@ -20,16 +23,19 @@ function _counting (count, one) {
  */
 class LinkViewModel {
   /**
-   * @param {string} guideId - The guide the link is in
-   * @param {{kind: string, text: string, link: string, fileName: string|null, goesTo: {guideId: string, title: string|null}|null, reach: {links: number, guides: number}}} link
+   * @param {{guideId: string, linkId: string}} params - The page's own
+   * @param {{kind: string, text: string, link: string, fileName: string|null, goesTo: {guideId: string, title: string|null, because: string}|null, reach: {links: number, guides: number}}} link
    *   - The guidance API's answer
+   * @param {{q: string, error?: string}} choosing - The words searched for, and
+   *   why a choice was refused
    */
-  constructor (guideId, link) {
+  constructor ({ guideId, linkId }, link, { q, error }) {
     const target = TARGETS.get(link.kind) ?? TARGETS.get('document-id')
     const name = link.fileName ?? link.link
 
     this.pageTitle = 'Where this link goes'
     this.backHref = `/guides/${encodeURIComponent(guideId)}`
+    this.pageHref = `/guides/${encodeURIComponent(guideId)}/links/${encodeURIComponent(linkId)}`
     this.text = link.text
     this.target = target.label
     this.name = name
@@ -40,6 +46,26 @@ class LinkViewModel {
       ? `A version of that guide came from this ${target.noun}`
       : 'Nothing sends it to a guide in the hub'
     this.reach = `A choice for this link would change ${_counting(link.reach.links, 'link')} in ${_counting(link.reach.guides, 'guide')}.`
+    // A guide that came from the link's document cannot be overridden.
+    this.canChoose = link.goesTo?.because !== 'source-link'
+    this.q = q
+    this.choiceField = CHOICE_FIELD
+    this.errorList = error ? [{ text: error, href: `#${CHOICE_FIELD}` }] : []
+    this.error = error ?? null
+    this.guides = []
+    this.searchUnavailable = false
+  }
+
+  /**
+   * @param {Array<{guideId: string, title: string}>|null} found - The guides
+   *   with titles like the words searched for; null when search cannot answer
+   * @returns {LinkViewModel} This page, offering them
+   */
+  withGuides (found) {
+    this.searchUnavailable = found === null
+    this.guides = (found ?? []).map(guide => ({ value: guide.guideId, text: guide.title }))
+
+    return this
   }
 }
 

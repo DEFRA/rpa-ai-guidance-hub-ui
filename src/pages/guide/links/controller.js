@@ -1,21 +1,29 @@
 import Boom from '@hapi/boom'
 
 import { statusCodes } from '../../../constants/status-codes.js'
-import { getLink } from '../../../infra/guidance-api/links.js'
+import { chooseGuideForLink, getLink } from '../../../infra/guidance-api/links.js'
+import { guidesTitledLike } from '../../../services/guides.js'
 import { LinkViewModel } from './view-model.js'
 
 const LINK_VIEW = 'guide/links/page.njk'
 
+const NOT_CHOSEN = 'Select the guide this link should go to'
+const MATCHED = 'A guide in the hub came from this link\'s Word document, so it goes there'
+const GONE = 'The guide you chose is no longer in the hub. Choose another.'
+
+// The API's refusals of a choice, as the page says them.
+const REFUSALS = new Map([
+  [statusCodes.HTTP_STATUS_CONFLICT, MATCHED],
+  [statusCodes.HTTP_STATUS_UNPROCESSABLE_ENTITY, GONE]
+])
+
 /**
- * A link's own page: what it is, where it goes now and why, and how far a
- * choice for it would reach.
- *
+ * @private
  * @param {import('@hapi/hapi').Request} request
- * @param {import('@hapi/hapi').ResponseToolkit} h
- * @returns {Promise<import('@hapi/hapi').ResponseObject>}
+ * @returns {Promise<Object>} The link, as the API answers it
  * @throws {Boom.Boom} 404 when the guide's latest version has no such link
  */
-async function getLinkPage (request, h) {
+async function _linkOf (request) {
   const { guideId, linkId } = request.params
   const { ok, data } = await getLink(guideId, linkId)
 
@@ -23,11 +31,80 @@ async function getLinkPage (request, h) {
     throw Boom.notFound()
   }
 
+  return data
+}
+
+/**
+ * @private
+ * @param {import('@hapi/hapi').Request} request
+ * @param {Object} link
+ * @param {{q?: string, error?: string}} [choosing] - The words searched for,
+ *   the link's own at first, and why a choice was refused
+ * @returns {Promise<LinkViewModel>}
+ */
+async function _page (request, link, { q = link.text, error } = {}) {
+  const viewModel = new LinkViewModel(request.params, link, { q, error })
+
+  return viewModel.canChoose ? viewModel.withGuides(await guidesTitledLike(q)) : viewModel
+}
+
+/**
+ * A link's own page: what it is, where it goes now and why, how far a choice
+ * for it would reach, and the guides it could be sent to, found by title.
+ *
+ * @param {import('@hapi/hapi').Request} request
+ * @param {import('@hapi/hapi').ResponseToolkit} h
+ * @returns {Promise<import('@hapi/hapi').ResponseObject>}
+ * @throws {Boom.Boom} 404 when the guide's latest version has no such link
+ */
+async function getLinkPage (request, h) {
+  const link = await _linkOf(request)
+  const q = typeof request.query.q === 'string' ? request.query.q : link.text
+
   return h
-    .view(LINK_VIEW, new LinkViewModel(guideId, data))
+    .view(LINK_VIEW, await _page(request, link, { q }))
     .code(statusCodes.HTTP_STATUS_OK)
 }
 
+/**
+ * Send the link, and every other its choice reaches, to the guide chosen, then
+ * go back to the guide.
+ *
+ * @param {import('@hapi/hapi').Request} request
+ * @param {import('@hapi/hapi').ResponseToolkit} h
+ * @returns {Promise<import('@hapi/hapi').ResponseObject>}
+ * @throws {Boom.Boom} 404 when the guide's latest version has no such link
+ */
+async function postChoice (request, h) {
+  const { guideId, linkId } = request.params
+  const { guideId: chosen, q = '' } = request.payload ?? {}
+
+  if (!chosen) {
+    const link = await _linkOf(request)
+
+    return h
+      .view(LINK_VIEW, await _page(request, link, { q, error: NOT_CHOSEN }))
+      .code(statusCodes.HTTP_STATUS_BAD_REQUEST)
+  }
+
+  const { ok, status } = await chooseGuideForLink(guideId, linkId, chosen)
+
+  if (status === statusCodes.HTTP_STATUS_NOT_FOUND) {
+    throw Boom.notFound()
+  }
+
+  if (!ok) {
+    const link = await _linkOf(request)
+
+    return h
+      .view(LINK_VIEW, await _page(request, link, { q, error: REFUSALS.get(status) }))
+      .code(status)
+  }
+
+  return h.redirect(`/guides/${encodeURIComponent(guideId)}`)
+}
+
 export {
-  getLinkPage
+  getLinkPage,
+  postChoice
 }

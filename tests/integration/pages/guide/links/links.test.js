@@ -5,7 +5,7 @@ import nock from 'nock'
 
 import { config } from '../../../../../src/config/config.js'
 import { createServer } from '../../../../../src/server/server.js'
-import { linkNowResponse, refusalResponse } from '../../../../fixtures/guidance-api.js'
+import { guideTitlesResponse, linkNowResponse, refusalResponse } from '../../../../fixtures/guidance-api.js'
 import { loginAsDevUser } from '../../../helpers/login.js'
 import { pageOf } from '../../../helpers/page.js'
 
@@ -39,11 +39,22 @@ describe('a link\'s page', () => {
     return nock(GUIDANCE_API_BASE_URL).get(`/guides/${GUIDE_ID}/links/${LINK_ID}`).reply(statusCodes.HTTP_STATUS_OK, link)
   }
 
-  async function linkPage () {
+  async function linkPage (url = LINK_URL) {
     const cookie = await loginAsDevUser(server)
-    const response = await server.inject({ method: 'GET', url: LINK_URL, headers: { cookie } })
+    const response = await server.inject({ method: 'GET', url, headers: { cookie } })
 
     return { response, page: pageOf(response.payload) }
+  }
+
+  async function choose (payload) {
+    const cookie = await loginAsDevUser(server)
+    const response = await server.inject({ method: 'POST', url: LINK_URL, payload, headers: { cookie } })
+
+    return { response, page: pageOf(response.payload) }
+  }
+
+  function mockTitles (words = 'the claim form', titles = guideTitlesResponse()) {
+    return nock(GUIDANCE_API_BASE_URL).get('/search/titles').query({ q: words }).reply(statusCodes.HTTP_STATUS_OK, titles)
   }
 
   /** The page's facts, as each row's key and value. */
@@ -136,5 +147,83 @@ describe('a link\'s page', () => {
 
     expect([response.statusCode, response.headers.location]).toEqual([statusCodes.HTTP_STATUS_FOUND, '/access-denied/role-required'])
     expect(link.isDone()).toBe(false)
+  })
+
+  describe('choosing a guide for it', () => {
+    test('searches the guides\' titles for the link\'s own words at first', async () => {
+      mockLink()
+      mockTitles()
+
+      const { page } = await linkPage()
+
+      expect(page.getByRole('searchbox', { name: 'Search for the guide it should go to' })).toHaveValue('the claim form')
+      expect(page.getByRole('radio', { name: 'Claiming the SFI payment' })).toHaveAttribute('value', '0199b8a2-4c1e-7b3a-9d2f-6a1e3c5b7d90')
+    })
+
+    test('searches for the words searched for', async () => {
+      mockLink()
+      mockTitles('claims')
+
+      const { page } = await linkPage(`${LINK_URL}?q=claims`)
+
+      expect(page.getByRole('searchbox', { name: 'Search for the guide it should go to' })).toHaveValue('claims')
+    })
+
+    test('is not offered for a link a guide came from, with no choice made', async () => {
+      mockLink(linkNowResponse({
+        goesTo: { guideId: 'guide-2', title: 'Fill in the claim form', because: 'source-link' },
+        matched: { guideId: 'guide-2', title: 'Fill in the claim form', because: 'source-link' }
+      }))
+
+      const { page } = await linkPage()
+
+      expect(page.queryByRole('button', { name: 'Choose this guide' })).toBeNull()
+    })
+
+    test('sends the link to the guide chosen, then goes back to the guide', async () => {
+      const chosen = nock(GUIDANCE_API_BASE_URL)
+        .put(`/guides/${GUIDE_ID}/links/${LINK_ID}/choice`, { guideId: 'guide-2' })
+        .reply(statusCodes.HTTP_STATUS_OK, linkNowResponse({ goesTo: { guideId: 'guide-2', title: 'Fill in the claim form', because: 'choice' } }))
+
+      const { response } = await choose({ guideId: 'guide-2', q: 'claim' })
+
+      expect([response.statusCode, response.headers.location, chosen.isDone()]).toEqual([statusCodes.HTTP_STATUS_FOUND, `/guides/${GUIDE_ID}`, true])
+    })
+
+    test('asks for a guide when none is chosen', async () => {
+      mockLink()
+      mockTitles('claim')
+
+      const { response, page } = await choose({ q: 'claim' })
+
+      expect(response.statusCode).toBe(statusCodes.HTTP_STATUS_BAD_REQUEST)
+      expect(page.getByRole('link', { name: 'Select the guide this link should go to' })).toBeInTheDocument()
+    })
+
+    test('says why it is refused for a link a guide came from', async () => {
+      nock(GUIDANCE_API_BASE_URL)
+        .put(`/guides/${GUIDE_ID}/links/${LINK_ID}/choice`)
+        .reply(statusCodes.HTTP_STATUS_CONFLICT, refusalResponse({ detail: 'A guide in the hub came from this link\'s document' }))
+      mockLink()
+      mockTitles('claim')
+
+      const { response, page } = await choose({ guideId: 'guide-2', q: 'claim' })
+
+      expect(response.statusCode).toBe(statusCodes.HTTP_STATUS_CONFLICT)
+      expect(page.getByRole('link', { name: 'A guide in the hub came from this link\'s Word document, so it goes there' })).toBeInTheDocument()
+    })
+
+    test('asks for another guide when the one chosen is no longer in the hub', async () => {
+      nock(GUIDANCE_API_BASE_URL)
+        .put(`/guides/${GUIDE_ID}/links/${LINK_ID}/choice`)
+        .reply(statusCodes.HTTP_STATUS_UNPROCESSABLE_ENTITY, refusalResponse({ detail: 'No guide guide-2' }))
+      mockLink()
+      mockTitles('claim')
+
+      const { response, page } = await choose({ guideId: 'guide-2', q: 'claim' })
+
+      expect(response.statusCode).toBe(statusCodes.HTTP_STATUS_UNPROCESSABLE_ENTITY)
+      expect(page.getByRole('link', { name: 'The guide you chose is no longer in the hub. Choose another.' })).toBeInTheDocument()
+    })
   })
 })

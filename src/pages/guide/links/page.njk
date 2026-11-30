@@ -1,5 +1,9 @@
 {% extends "common/layout.njk" %}
 {% from "govuk/components/back-link/macro.njk" import govukBackLink %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
+{% from "govuk/components/input/macro.njk" import govukInput %}
+{% from "govuk/components/radios/macro.njk" import govukRadios %}
 {% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
 
 {% block beforeContent %}
@@ -9,6 +13,10 @@
 {% block content %}
   <div class="govuk-grid-row">
     <div class="govuk-grid-column-two-thirds app-content">
+      {% if errorList.length %}
+        {{ govukErrorSummary({ titleText: "There is a problem", errorList: errorList }) }}
+      {% endif %}
+
       <h1 class="govuk-heading-l">{{ pageTitle }}</h1>
 
       {% if goesTo.newTab %}
@@ -27,6 +35,43 @@
       }) }}
 
       <p class="govuk-body">{{ reach }}</p>
+
+      {% if canChoose %}
+        <h2 class="govuk-heading-m">Choose the guide it should go to</h2>
+
+        {#- The search is the form's Search button, which asks for this page
+            again (a GET) with the words, so it works without JavaScript. #}
+        <form method="post" action="{{ pageHref }}" novalidate>
+          {{ govukInput({
+            id: "link-guide-search",
+            name: "q",
+            type: "search",
+            value: q,
+            label: { text: "Search for the guide it should go to" },
+            attributes: { autocomplete: "off" }
+          }) }}
+          {{ govukButton({
+            text: "Search",
+            classes: "govuk-button--secondary",
+            attributes: { formmethod: "get", formaction: pageHref, formnovalidate: true }
+          }) }}
+
+          {% if searchUnavailable %}
+            <p class="govuk-body">Search is not available at the moment. Try again later.</p>
+          {% elif guides.length %}
+            {{ govukRadios({
+              idPrefix: choiceField,
+              name: choiceField,
+              fieldset: { legend: { text: "Guides like ‘" + q + "’", classes: "govuk-fieldset__legend--s" } },
+              items: guides,
+              errorMessage: { text: error } if error
+            }) }}
+            {{ govukButton({ text: "Choose this guide" }) }}
+          {% elif q %}
+            <p class="govuk-body">No guides found for ‘{{ q }}’</p>
+          {% endif %}
+        </form>
+      {% endif %}
     </div>
   </div>
 {% endblock %}
