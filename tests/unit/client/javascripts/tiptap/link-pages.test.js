@@ -55,9 +55,13 @@ describe('the icon beside a link in the viewer', () => {
 describe('the viewer mounted on a guide\'s section', () => {
   test('draws the icons the page lists for it', async () => {
     const { mount } = await import('../../../../../src/client/javascripts/tiptap/viewer.js')
+    const list = document.createElement('script')
+    list.type = 'application/json'
+    list.id = 'guide:link-pages'
+    list.textContent = JSON.stringify([FORM_PAGE])
     const element = document.createElement('div')
     element.dataset.tiptapMarkdown = ''
-    element.dataset.linkPages = JSON.stringify([FORM_PAGE])
+    document.body.append(list)
     element.innerHTML = `<script type="application/json">${JSON.stringify(`Fill in [the claim form](${FORM}).`)}</script>`
     document.body.append(element)
 

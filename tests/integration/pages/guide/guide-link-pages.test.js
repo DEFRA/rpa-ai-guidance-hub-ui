@@ -74,13 +74,14 @@ describe('the icon beside a guide\'s link', () => {
     expect(icon.previousElementSibling).toHaveTextContent('the claim form')
   })
 
-  test('is given to the viewer for the same links', async () => {
+  test('is given to the viewer for the same links, once for the whole page', async () => {
     mockGuide()
 
     const page = await guidePage()
 
-    const viewer = page.document.querySelector('[data-tiptap-markdown]')
-    expect(JSON.parse(viewer.dataset.linkPages)).toEqual([{
+    const lists = page.document.querySelectorAll('script[id="guide:link-pages"]')
+    expect(lists).toHaveLength(1)
+    expect(JSON.parse(lists[0].textContent)).toEqual([{
       href: FORM,
       text: 'the claim form',
       picture: null,

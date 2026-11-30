@@ -27,7 +27,7 @@ function mount (element) {
 
   const editable = element.dataset.tiptapEditable === 'true'
   const bookmarks = element.dataset.headingBookmarks ? JSON.parse(element.dataset.headingBookmarks) : []
-  const linkPages = element.dataset.linkPages ? JSON.parse(element.dataset.linkPages) : []
+  const linkPages = _linkPages()
 
   const editor = new Editor({
     element: target,
@@ -47,6 +47,17 @@ function mount (element) {
   anchorHeadings(editor.view.dom, element.dataset.headingIds)
 
   return editor
+}
+
+/**
+ * @private
+ * @returns {Array<import('../../../constants/link-pages.js').LinkPage>} The
+ *   links the page lists for the icon to their page, once for every section
+ */
+function _linkPages () {
+  const list = document.getElementById('guide:link-pages')
+
+  return list ? JSON.parse(list.textContent) : []
 }
 
 /**

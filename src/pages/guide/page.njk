@@ -221,6 +221,8 @@
             aria-valuenow="{{ contentsWidth }}" aria-valuetext="{{ contentsWidth }} pixels wide"
             data-guide-contents-resize data-default-width="{{ contentsWidthLimits.default }}" tabindex="0" hidden></div>
 
+          {# The links with the icon to their page, once for every section the viewer draws. #}
+          <script type="application/json" id="guide:link-pages">{{ linkPages | jsonScript }}</script>
           {# Every section is here. In the stepper that is so the browser's
              find-in-page can search them all; the ones not being read are
              hidden until it finds a match in one. Only the sections shown are
@@ -250,7 +252,7 @@
               {% endif %}
 
               {% if item.isShown %}
-                <div class="app-guide-markdown app-guide-body-text" data-tiptap-markdown data-heading-ids="{{ item.section.headingIds | dump }}" data-heading-bookmarks="{{ item.headingBookmarks | dump }}" data-link-pages="{{ linkPages | dump }}">
+                <div class="app-guide-markdown app-guide-body-text" data-tiptap-markdown data-heading-ids="{{ item.section.headingIds | dump }}" data-heading-bookmarks="{{ item.headingBookmarks | dump }}">
                   <script type="application/json">{{ item.section.markdown | jsonScript }}</script>
                   <div class="app-guide-markdown__fallback">{{ item.section.markdown | markdownFallback(item.section.headingIds, item.headingBookmarks, linkPages) }}</div>
                 </div>
