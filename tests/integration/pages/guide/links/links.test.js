@@ -5,7 +5,7 @@ import nock from 'nock'
 
 import { config } from '../../../../../src/config/config.js'
 import { createServer } from '../../../../../src/server/server.js'
-import { guideTitlesResponse, linkNowResponse, refusalResponse } from '../../../../fixtures/guidance-api.js'
+import { guideTitlesResponse, linkNowResponse, linkedGuideResponse, refusalResponse } from '../../../../fixtures/guidance-api.js'
 import { loginAsDevUser } from '../../../helpers/login.js'
 import { pageOf } from '../../../helpers/page.js'
 
@@ -81,7 +81,7 @@ describe('a link\'s page', () => {
   })
 
   test('says that it goes to the guide that came from its Word document', async () => {
-    mockLink(linkNowResponse({ goesTo: { guideId: 'guide-2', title: 'Fill in the claim form', because: 'source-link' } }))
+    mockLink(linkNowResponse({ goesTo: linkedGuideResponse({ because: 'source-link' }) }))
 
     const { page } = await linkPage()
 
@@ -89,11 +89,11 @@ describe('a link\'s page', () => {
       ['Goes to', 'Fill in the claim form'],
       ['Why', 'A version of that guide came from this Word document']
     ])
-    expect(page.getByRole('link', { name: 'Fill in the claim form' })).toHaveAttribute('href', '/guides/guide-2')
+    expect(page.getByRole('link', { name: 'Fill in the claim form' })).toHaveAttribute('href', `/guides/${linkedGuideResponse().guideId}`)
   })
 
   test('says in lower case that a guide came from a document known by its ID', async () => {
-    mockLink(linkNowResponse({ kind: 'document-id', fileName: null, goesTo: { guideId: 'guide-2', title: 'Fill in the claim form', because: 'source-link' } }))
+    mockLink(linkNowResponse({ kind: 'document-id', fileName: null, goesTo: linkedGuideResponse({ because: 'source-link' }) }))
 
     const { page } = await linkPage()
 
@@ -172,8 +172,8 @@ describe('a link\'s page', () => {
 
     test('is not offered for a link a guide came from, with no choice made', async () => {
       mockLink(linkNowResponse({
-        goesTo: { guideId: 'guide-2', title: 'Fill in the claim form', because: 'source-link' },
-        matched: { guideId: 'guide-2', title: 'Fill in the claim form', because: 'source-link' }
+        goesTo: linkedGuideResponse({ because: 'source-link' }),
+        matched: linkedGuideResponse({ because: 'source-link' })
       }))
 
       const { page } = await linkPage()
@@ -185,7 +185,7 @@ describe('a link\'s page', () => {
     test('sends the link to the guide chosen, then goes back to the guide', async () => {
       const chosen = nock(GUIDANCE_API_BASE_URL)
         .put(`/guides/${GUIDE_ID}/links/${LINK_ID}/choice`, { guideId: 'guide-2' })
-        .reply(statusCodes.HTTP_STATUS_OK, linkNowResponse({ goesTo: { guideId: 'guide-2', title: 'Fill in the claim form', because: 'choice' } }))
+        .reply(statusCodes.HTTP_STATUS_OK, linkNowResponse({ goesTo: linkedGuideResponse() }))
 
       const { response } = await choose({ guideId: 'guide-2', q: 'claim' })
 
@@ -230,8 +230,8 @@ describe('a link\'s page', () => {
   })
 
   describe('a choice made for it', () => {
-    const CHOSEN = { guideId: 'guide-2', title: 'Fill in the claim form', because: 'choice' }
-    const MATCHED = { guideId: 'guide-3', title: 'The form\'s own guide', because: 'source-link' }
+    const CHOSEN = linkedGuideResponse()
+    const MATCHED = linkedGuideResponse({ guideId: '0199b8a2-4c1e-7b3a-9d2f-6a1e3c5b7d93', title: 'The form\'s own guide', because: 'source-link' })
 
     test('says that a maintainer chose the guide it goes to', async () => {
       mockLink(linkNowResponse({ goesTo: CHOSEN }))
