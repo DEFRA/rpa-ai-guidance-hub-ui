@@ -1,4 +1,4 @@
-import { statusCodes } from '../../../../src/constants/status-codes.js'
+import { constants as statusCodes } from 'node:http2'
 
 import { guidanceApiClient } from '../../../../src/infra/guidance-api/client.js'
 import * as linksApi from '../../../../src/infra/guidance-api/links.js'
