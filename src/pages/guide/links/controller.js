@@ -1,7 +1,7 @@
 import Boom from '@hapi/boom'
 
 import { statusCodes } from '../../../constants/status-codes.js'
-import { chooseGuideForLink, getLink } from '../../../infra/guidance-api/links.js'
+import { chooseGuideForLink, getLink, removeChoiceForLink } from '../../../infra/guidance-api/links.js'
 import { guidesTitledLike } from '../../../services/guides.js'
 import { LinkViewModel } from './view-model.js'
 
@@ -104,7 +104,28 @@ async function postChoice (request, h) {
   return h.redirect(`/guides/${encodeURIComponent(guideId)}`)
 }
 
+/**
+ * Send the link, and every other its choice reached, where it went before the
+ * choice, then show it again.
+ *
+ * @param {import('@hapi/hapi').Request} request
+ * @param {import('@hapi/hapi').ResponseToolkit} h
+ * @returns {Promise<import('@hapi/hapi').ResponseObject>}
+ * @throws {Boom.Boom} 404 when the link has no choice, or the guide no such link
+ */
+async function postRemoveChoice (request, h) {
+  const { guideId, linkId } = request.params
+  const { ok } = await removeChoiceForLink(guideId, linkId)
+
+  if (!ok) {
+    throw Boom.notFound()
+  }
+
+  return h.redirect(`/guides/${encodeURIComponent(guideId)}/links/${encodeURIComponent(linkId)}`)
+}
+
 export {
   getLinkPage,
-  postChoice
+  postChoice,
+  postRemoveChoice
 }

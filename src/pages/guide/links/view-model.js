@@ -19,6 +19,30 @@ function _counting (count, one) {
 }
 
 /**
+ * @private
+ * @param {{because: string}|null} goesTo - The guide a link goes to, if any
+ * @param {{noun: string}} target - What the link names
+ * @returns {string} Why it goes there
+ */
+function _why (goesTo, target) {
+  if (!goesTo) {
+    return 'Nothing sends it to a guide in the hub'
+  }
+
+  return goesTo.because === 'choice' ? 'A maintainer chose this guide' : `A version of that guide came from this ${target.noun}`
+}
+
+/**
+ * @private
+ * @param {string} sentence
+ * @returns {string} The sentence, to follow other words: its first letter in
+ *   lower case, and no other
+ */
+function _inSentence (sentence) {
+  return `${sentence.charAt(0).toLowerCase()}${sentence.slice(1)}`
+}
+
+/**
  * A link's page.
  */
 class LinkViewModel {
@@ -42,9 +66,11 @@ class LinkViewModel {
     this.goesTo = link.goesTo
       ? { text: link.goesTo.title ?? 'A guide in the hub', href: `/guides/${encodeURIComponent(link.goesTo.guideId)}`, newTab: false }
       : { text: name, href: link.link, newTab: true }
-    this.why = link.goesTo
-      ? `A version of that guide came from this ${target.noun}`
-      : 'Nothing sends it to a guide in the hub'
+    this.why = _why(link.goesTo, target)
+    this.chosen = link.goesTo?.because === 'choice'
+    this.withoutChoice = this.chosen && link.matched
+      ? { text: link.matched.title ?? 'A guide in the hub', href: `/guides/${encodeURIComponent(link.matched.guideId)}`, why: _inSentence(_why(link.matched, target)) }
+      : null
     this.reach = `A choice for this link would change ${_counting(link.reach.links, 'link')} in ${_counting(link.reach.guides, 'guide')}.`
     // A guide that came from the link's document cannot be overridden.
     this.canChoose = link.goesTo?.because !== 'source-link'

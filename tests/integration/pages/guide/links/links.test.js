@@ -226,4 +226,59 @@ describe('a link\'s page', () => {
       expect(page.getByRole('link', { name: 'The guide you chose is no longer in the hub. Choose another.' })).toBeInTheDocument()
     })
   })
+
+  describe('a choice made for it', () => {
+    const CHOSEN = { guideId: 'guide-2', title: 'Fill in the claim form', because: 'choice' }
+    const MATCHED = { guideId: 'guide-3', title: 'The form\'s own guide', because: 'source-link' }
+
+    test('says that a maintainer chose the guide it goes to', async () => {
+      mockLink(linkNowResponse({ goesTo: CHOSEN }))
+      mockTitles()
+
+      const { page } = await linkPage()
+
+      expect(rowsOf(page).slice(2)).toEqual([
+        ['Goes to', 'Fill in the claim form'],
+        ['Why', 'A maintainer chose this guide']
+      ])
+    })
+
+    test('says where the link would go without it, and why', async () => {
+      mockLink(linkNowResponse({ goesTo: CHOSEN, matched: MATCHED }))
+      mockTitles()
+
+      const { page } = await linkPage()
+
+      expect(rowsOf(page).at(-1)).toEqual(['Without this choice', 'The form\'s own guide, as a version of that guide came from this Word document'])
+    })
+
+    test('can be removed, sending the link where it went without it', async () => {
+      const removed = nock(GUIDANCE_API_BASE_URL)
+        .delete(`/guides/${GUIDE_ID}/links/${LINK_ID}/choice`)
+        .reply(statusCodes.HTTP_STATUS_OK, linkNowResponse())
+      const cookie = await loginAsDevUser(server)
+
+      const response = await server.inject({ method: 'POST', url: `${LINK_URL}/remove`, headers: { cookie } })
+
+      expect([response.statusCode, response.headers.location, removed.isDone()]).toEqual([statusCodes.HTTP_STATUS_FOUND, LINK_URL, true])
+    })
+
+    test('has a button to remove it', async () => {
+      mockLink(linkNowResponse({ goesTo: CHOSEN }))
+      mockTitles()
+
+      const { page } = await linkPage()
+
+      expect(page.getByRole('button', { name: 'Remove this choice' }).closest('form')).toHaveAttribute('action', `${LINK_URL}/remove`)
+    })
+
+    test('is not there to remove when none is made', async () => {
+      mockLink()
+      mockTitles()
+
+      const { page } = await linkPage()
+
+      expect(page.queryByRole('button', { name: 'Remove this choice' })).toBeNull()
+    })
+  })
 })

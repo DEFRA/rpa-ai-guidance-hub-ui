@@ -25,14 +25,23 @@
         {% set goesToHtml %}<a class="govuk-link" href="{{ goesTo.href }}">{{ goesTo.text }}</a>{% endset %}
       {% endif %}
 
-      {{ govukSummaryList({
-        rows: [
-          { key: { text: "Link" }, value: { text: text } },
-          { key: { text: target }, value: { text: name } },
-          { key: { text: "Goes to" }, value: { html: goesToHtml } },
-          { key: { text: "Why" }, value: { text: why } }
-        ]
-      }) }}
+      {% set rows = [
+        { key: { text: "Link" }, value: { text: text } },
+        { key: { text: target }, value: { text: name } },
+        { key: { text: "Goes to" }, value: { html: goesToHtml } },
+        { key: { text: "Why" }, value: { text: why } }
+      ] %}
+      {% if withoutChoice %}
+        {% set withoutHtml %}<a class="govuk-link" href="{{ withoutChoice.href }}">{{ withoutChoice.text }}</a>, as {{ withoutChoice.why }}{% endset %}
+        {% set rows = (rows.push({ key: { text: "Without this choice" }, value: { html: withoutHtml } }), rows) %}
+      {% endif %}
+      {{ govukSummaryList({ rows: rows }) }}
+
+      {% if chosen %}
+        <form method="post" action="{{ pageHref }}/remove" novalidate>
+          {{ govukButton({ text: "Remove this choice", classes: "govuk-button--warning" }) }}
+        </form>
+      {% endif %}
 
       <p class="govuk-body">{{ reach }}</p>
 
