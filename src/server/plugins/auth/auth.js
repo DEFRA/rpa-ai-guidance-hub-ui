@@ -4,6 +4,7 @@ import { config } from '../../../config/config.js'
 import { ROLES, knownRoles } from '../../../constants/roles.js'
 import { roleEnforcementEnabled } from '../../access-control/hub-access.js'
 import { profileFromClaims, refreshTokens, GRANT_TYPES, verifyIdToken } from './oidc.js'
+import { perfTestSignInEnabled } from './perf-test-sign-in.js'
 import { createLogger } from '../../../infra/logging/logger.js'
 
 const logger = createLogger()
@@ -44,10 +45,32 @@ const auth = {
         )
 
         server.state(OIDC_STATE_COOKIE, _getOidcStateCookieOptions())
+
+        _logPerfTestSignIn()
       } else {
         logger.info('Using dev authentication strategy (no external identity provider)')
       }
     }
+  }
+}
+
+/**
+ * @private
+ * Says at startup whether the perf test suite can sign in, and warns when
+ * the secret is set somewhere it is ignored.
+ */
+function _logPerfTestSignIn () {
+  if (perfTestSignInEnabled()) {
+    logger.info('Perf test sign-in is enabled')
+
+    return
+  }
+
+  if (config.get('auth.perfTest.secret')) {
+    logger.warn(
+      { cdpEnvironment: config.get('cdpEnvironment') },
+      'PERF_TEST_SIGN_IN_SECRET is set but ignored outside perf-test'
+    )
   }
 }
 

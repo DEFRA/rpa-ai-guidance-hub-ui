@@ -6,14 +6,15 @@ import nock from 'nock'
 
 import { ENTRA_TEST_KID, generateEntraJwt, getJwks } from '../../../utils/oidc.js'
 
-const { mockLoggerWarn, mockLoggerError } = vi.hoisted(() => ({
+const { mockLoggerInfo, mockLoggerWarn, mockLoggerError } = vi.hoisted(() => ({
+  mockLoggerInfo: vi.fn(),
   mockLoggerWarn: vi.fn(),
   mockLoggerError: vi.fn()
 }))
 
 vi.mock('../../../../src/infra/logging/logger.js', () => ({
   createLogger: () => ({
-    info: vi.fn(),
+    info: mockLoggerInfo,
     warn: mockLoggerWarn,
     error: mockLoggerError
   })
@@ -26,6 +27,9 @@ const USER_OID = '00000000-0000-0000-0000-000000000123'
 const USER_TID = '00000000-0000-0000-0000-000000000456'
 const HUB_USER_ID = '01a18d45-0000-7000-8000-000000000001'
 const GUIDANCE_API = 'http://localhost:3001'
+
+const PERF_TEST_SECRET = 'perf-test-secret-at-least-32-characters'
+const PERF_TEST_HEADER = 'x-perf-test-sign-in-secret'
 
 /**
  * Boots a Hapi server with the real auth plugin and login routes, plus a
@@ -516,6 +520,92 @@ describe('#loginController', () => {
       expect(result.profile.roles).toEqual([])
 
       await localServer.stop({ timeout: 0 })
+    })
+  })
+
+  describe('#startLogin perf test sign-in', () => {
+    let perfServer
+
+    async function buildPerfServer (environment) {
+      vi.stubEnv('CDP_ENVIRONMENT', environment)
+      vi.stubEnv('PERF_TEST_SIGN_IN_SECRET', PERF_TEST_SECRET)
+      vi.resetModules()
+
+      perfServer = await buildServer()
+    }
+
+    function login (secret) {
+      return perfServer.inject({
+        method: 'GET',
+        url: '/login',
+        headers: secret ? { [PERF_TEST_HEADER]: secret } : {}
+      })
+    }
+
+    function mockPerfUserEndpoint () {
+      return nock(GUIDANCE_API)
+        .post('/users', {
+          tenantId: 'perf-test',
+          objectId: 'perf-test-user',
+          displayName: 'Perf Test User'
+        })
+        .reply(201, { id: HUB_USER_ID })
+    }
+
+    afterEach(async () => {
+      await perfServer?.stop({ timeout: 0 })
+    })
+
+    test('signs in the perf user', async () => {
+      await buildPerfServer('perf-test')
+      const usersScope = mockPerfUserEndpoint()
+
+      const response = await login(PERF_TEST_SECRET)
+
+      expect(response.statusCode).toBe(302)
+      expect(response.headers.location).toBe('/hub')
+      expect(usersScope.isDone()).toBe(true)
+
+      const { result } = await perfServer.inject({
+        method: 'GET',
+        url: '/protected',
+        headers: { cookie: cookieHeader(response) }
+      })
+
+      expect(result.profile.id).toBe('perf-test-user')
+      expect(result.roles).toEqual(['Hub.Viewer', 'Hub.Editor', 'Hub.Admin'])
+      expect(result.userId).toBe(HUB_USER_ID)
+    })
+
+    test('wrong secret goes to Entra', async () => {
+      await buildPerfServer('perf-test')
+
+      const response = await login('a-wrong-secret')
+
+      expect(new URL(response.headers.location).origin).toBe(ENTRA_HOST)
+      expect(mockLoggerWarn).toHaveBeenCalledWith(
+        { type: 'perf_test_sign_in_rejected' },
+        expect.any(String)
+      )
+      expect(JSON.stringify(mockLoggerWarn.mock.calls))
+        .not.toContain('a-wrong-secret')
+    })
+
+    test('no secret goes to Entra', async () => {
+      await buildPerfServer('perf-test')
+
+      const response = await login()
+
+      expect(new URL(response.headers.location).origin).toBe(ENTRA_HOST)
+      expect(mockLoggerWarn).not.toHaveBeenCalled()
+    })
+
+    test('ignored outside perf-test', async () => {
+      await buildPerfServer('prod')
+
+      const response = await login(PERF_TEST_SECRET)
+
+      expect(new URL(response.headers.location).origin).toBe(ENTRA_HOST)
     })
   })
 })

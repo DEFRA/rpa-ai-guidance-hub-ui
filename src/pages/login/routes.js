@@ -11,7 +11,7 @@ const routes = [
     options: {
       auth: false
     },
-    handler: isEntra ? controller.startEntraLogin : controller.loginAsDevUser
+    handler: isEntra ? controller.startLogin : controller.loginAsDevUser
   },
   // The Entra redirect URI. Only exists for the 'entra' provider - the
   // 'local' provider signs in directly from `/login`. POST only: Entra sends

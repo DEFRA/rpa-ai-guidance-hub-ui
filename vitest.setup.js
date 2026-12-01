@@ -1,6 +1,7 @@
 process.env.SESSION_COOKIE_PASSWORD = 'the-password-must-be-at-least-32-characters-long'
 process.env.REDIS_USERNAME = 'user'
 process.env.REDIS_PASSWORD = 'pass'
+process.env.CDP_ENVIRONMENT = 'local'
 process.env.AUTH_PROVIDER = 'local'
 process.env.DEV_USER_ROLES = 'Hub.Viewer,Hub.Editor'
 // Tests run with Hub.Viewer enforcement on; the off path is tested explicitly

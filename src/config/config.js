@@ -67,6 +67,12 @@ const config = convict({
     default: '/public',
     env: 'ASSET_PATH'
   },
+  cdpEnvironment: {
+    doc: 'The CDP environment the service runs in, e.g. "perf-test". CDP injects it; set it to "local" when running outside CDP',
+    format: String,
+    default: null,
+    env: 'CDP_ENVIRONMENT'
+  },
   env: {
     doc: 'The application environment',
     format: ['production', 'development', 'test'],
@@ -111,7 +117,12 @@ const config = convict({
       doc: 'Log paths to redact',
       format: Array,
       default: isProduction
-        ? ['req.headers.authorization', 'req.headers.cookie', 'res.headers']
+        ? [
+            'req.headers.authorization',
+            'req.headers.cookie',
+            'req.headers["x-perf-test-sign-in-secret"]',
+            'res.headers'
+          ]
         : []
     }
   },
@@ -431,6 +442,19 @@ const config = convict({
         format: Number,
         default: 5000,
         env: 'ENTRA_REFRESH_TOKEN_ACQUISITION_TIMEOUT'
+      }
+    },
+    perfTest: {
+      secret: {
+        doc: 'Shared secret the perf test suite sends to sign in as the perf test user. Only used when CDP_ENVIRONMENT is "perf-test"; null turns it off',
+        format: (value) => {
+          if (value && value.length < 32) {
+            throw new TypeError('must be at least 32 characters long')
+          }
+        },
+        default: null,
+        env: 'PERF_TEST_SIGN_IN_SECRET',
+        sensitive: true
       }
     }
   },

@@ -126,6 +126,20 @@ Entra is only used for user sign-in. Requests to the guidance API are authentica
 
 Each audience has its own cached token. `WEB_IDENTITY_TOKEN_DURATION_SECONDS` and `WEB_IDENTITY_TOKEN_EARLY_REFRESH_MS` apply to all of them.
 
+### Perf test sign-in
+
+The k6 suite ([rpa-ai-guidance-hub-perf-tests](https://github.com/DEFRA/rpa-ai-guidance-hub-perf-tests)) can't complete an Entra sign-in, so on CDP perf-test it signs in with a shared secret instead. This is a stopgap until there is an Entra stub.
+
+With `AUTH_PROVIDER=entra`, `GET /login` signs in a fixed perf test user (`perf-test-user`, with `Hub.Viewer`, `Hub.Editor` and `Hub.Admin`) when all of these are true:
+
+- `CDP_ENVIRONMENT` is `perf-test`
+- `PERF_TEST_SIGN_IN_SECRET` is set (at least 32 characters)
+- the request's `x-perf-test-sign-in-secret` header matches it
+
+Otherwise `/login` starts the Entra sign-in as usual, so people can still sign in on perf-test. A header with the wrong value is logged as `perf_test_sign_in_rejected`. The header is redacted from production logs.
+
+Set the same value as a CDP Portal secret in two places: on this service in perf-test only, and on the perf test suite.
+
 ### Local Development
 
 **Local** authentication is available for development purposes only and should never be used in production.
@@ -153,6 +167,7 @@ When using local authentication:
 | Variable | Required | Default | Description |
 |----------|----------|---------|-------------|
 | `SERVICE_VERSION` | No | `null` | Service version (injected by CDP environments) |
+| `CDP_ENVIRONMENT` | Yes | none | The CDP environment, set by CDP (e.g. `perf-test`). The app fails to start without it: set `local` outside CDP |
 | `AUTH_PROVIDER` | No | `entra` | Authentication provider: `entra` (default) or `local` |
 | `ENTRA_TENANT_ID` | Yes* | `null` | Entra ID tenant GUID that issues tokens for this app registration (e.g., `00000000-0000-0000-0000-000000000000`) |
 | `ENTRA_CLIENT_ID` | Yes* | `null` | Entra ID application (client) ID registered for this portal |
@@ -166,6 +181,7 @@ When using local authentication:
 | `ENTRA_AUTHORITY_HOST` | No | `https://login.microsoftonline.com` | Entra authority host used to build authorization endpoints |
 | `ENTRA_REDIRECT_HOST` | Yes* | `null` | Base URL for the OIDC redirect URI `<host>/login/callback`, which must match the app registration (e.g., `http://localhost:3000` for dev, `https://your-domain.gov.uk` for prod) |
 | `DEV_USER_ROLES` | No | `null` | Comma-separated roles assigned to the local mock user when `AUTH_PROVIDER=local` (defaults to no roles if unset) |
+| `PERF_TEST_SIGN_IN_SECRET` | No | `null` | Lets the perf test suite sign in on perf-test - see [Perf test sign-in](#perf-test-sign-in). At least 32 characters; ignored outside perf-test |
 | `FEATURE_SBI_BOOKMARKS` | No | `false` | Whether a guide can be bookmarked to an SBI as well as to a case ID. When false, the SBI choices are shown, disabled. Turn it on in the guidance API too, which otherwise refuses SBIs |
 
 **\* Required when `AUTH_PROVIDER=entra` and `NODE_ENV=production`. Optional for development/test environments.**
