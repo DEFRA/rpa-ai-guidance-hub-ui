@@ -145,6 +145,17 @@ describe('the icon beside a guide\'s link', () => {
     expect(within(fallbackOf(page)).getByRole('link', { name: 'Where this link goes: Terms & conditions' })).toBeInTheDocument()
   })
 
+  test.each([
+    ['a hard break', `[the claim\\\nform](${FORM})`],
+    ['a <br>', `[the claim<br>form](${FORM})`]
+  ])('is beside a link broken over two lines by %s, read as a space, as the API reads it', async (_break, link) => {
+    mockGuide(guideLinksResponse(), `# Claiming the SFI payment\n\n## Introduction\n\nFill in ${link}.`)
+
+    const page = await guidePage()
+
+    expect(within(fallbackOf(page)).getByRole('link', { name: 'Where this link goes: the claim form' })).toBeInTheDocument()
+  })
+
   test('is not there beside a link whose words are not those listed', async () => {
     mockGuide(guideLinksResponse({ items: [{ ...guideLinksResponse().items[0], text: 'the old claim form' }] }))
 

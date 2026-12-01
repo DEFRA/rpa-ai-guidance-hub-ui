@@ -45,6 +45,21 @@ describe('the icon beside a link in the viewer', () => {
     expect(icons[0].previousElementSibling).toHaveTextContent('form')
   })
 
+  test.each([
+    ['one break', String.raw`the claim\
+form`],
+    ['two breaks', String.raw`the claim\
+\
+form`]
+  ])('follows a link broken over lines by %s once, reading each break as a space', (_breaks, words) => {
+    const dom = viewerOf(`Fill in [${words}](${FORM}).`, [FORM_PAGE])
+
+    const icons = iconsIn(dom)
+
+    expect(icons).toHaveLength(1)
+    expect(icons[0].previousElementSibling).toHaveTextContent('form')
+  })
+
   test('is not beside a link whose words are not those listed', () => {
     const dom = viewerOf(`Fill in [the old claim form](${FORM}).`, [FORM_PAGE])
 

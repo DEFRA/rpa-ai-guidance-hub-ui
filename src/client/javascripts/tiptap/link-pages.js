@@ -14,7 +14,8 @@ import { linkPageFinder, linkPageIconHtml } from '../../../constants/link-pages.
  * @private
  * @param {import('@tiptap/pm/model').Node} doc
  * @returns {Array<{href: string, from: number, to: number}>} Each link in the
- *   document, in order, as one run however many marks its words have
+ *   document, in order, as one run however many marks its words have, and
+ *   across a line break, which the link's mark does not cover
  */
 function _linkRuns (doc) {
   const runs = []
@@ -23,11 +24,16 @@ function _linkRuns (doc) {
     const mark = node.isText ? node.marks.find(each => each.type.name === 'link') : undefined
     const last = runs.at(-1)
 
+    if (node.type.name === 'hardBreak' && (last?.to === position || last?.afterBreak === position)) {
+      last.afterBreak = position + node.nodeSize
+      return
+    }
+
     if (!mark) {
       return
     }
 
-    if (last?.to === position && last.mark.eq(mark)) {
+    if ((last?.to === position || last?.afterBreak === position) && last.mark.eq(mark)) {
       last.to = position + node.nodeSize
     } else {
       runs.push({ mark, href: mark.attrs.href, from: position, to: position + node.nodeSize })
@@ -59,7 +65,7 @@ function _decorations (doc, linkPages) {
   const linkPageOf = linkPageFinder(linkPages)
 
   return DecorationSet.create(doc, _linkRuns(doc).flatMap((run) => {
-    const linkPage = linkPageOf(run.href, doc.textBetween(run.from, run.to))
+    const linkPage = linkPageOf(run.href, doc.textBetween(run.from, run.to, '', ' '))
 
     return linkPage ? [Decoration.widget(run.to, () => _icon(linkPage), { side: 1, key: linkPage.page })] : []
   }))

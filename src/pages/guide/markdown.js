@@ -1,4 +1,4 @@
-import { Marked } from 'marked'
+import { Marked, TextRenderer } from 'marked'
 
 // The palette is shared with the client-side editor, so the server-rendered
 // viewer colours the same spans the same way.
@@ -45,6 +45,26 @@ function _escape (text) {
  */
 function _decoded (text) {
   return text.replaceAll(/&(?:amp|lt|gt|quot|#39);/g, entity => ENTITIES.get(entity))
+}
+
+/** A link's words as the API reads them: a `<br>` is a space between them. */
+class LinkWordsRenderer extends TextRenderer {
+  html ({ text }) {
+    return text.toLowerCase().startsWith('<br') ? ' ' : text
+  }
+}
+
+/**
+ * @private
+ * @param {import('marked').Parser} parser
+ * @param {import('marked').Token[]} tokens - The link's own tokens
+ * @returns {string} The link's words, as the API reads them
+ */
+function _linkWords (parser, tokens) {
+  const renderer = new LinkWordsRenderer()
+  renderer.parser = parser
+
+  return _decoded(parser.parseInline(tokens, renderer))
 }
 
 /**
@@ -166,7 +186,7 @@ function renderMarkdownFallback (markdown, headingIds = [], headingBookmarks = [
       ...SAFE_RENDERER,
       link (token) {
         const html = SAFE_RENDERER.link.call(this, token)
-        const words = _decoded(this.parser.parseInline(token.tokens, this.parser.textRenderer))
+        const words = _linkWords(this.parser, token.tokens)
         const picture = token.tokens.find(each => each.type === 'image')?.href
         const linkPage = linkPageOf(token.href, words, picture)
 
