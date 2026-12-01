@@ -47,6 +47,21 @@ function _inSentence (sentence) {
 
 /**
  * @private
+ * @param {{guideId: string, title: string|null}|null} guide - The guide in the
+ *   hub a link goes to, if any
+ * @param {string} name - The name of what the link names
+ * @param {string} address - The link as written
+ * @returns {{text: string, href: string, newTab: boolean}} Where the link goes:
+ *   the guide, or else the link's own address, in a new tab
+ */
+function _place (guide, name, address) {
+  return guide
+    ? { text: guide.title ?? 'A guide in the hub', href: `/guides/${encodeURIComponent(guide.guideId)}`, newTab: false }
+    : { text: name, href: address, newTab: true }
+}
+
+/**
+ * @private
  * @param {string|null} error - Why a choice was refused, if it was
  * @param {string|null} field - The id of the field to correct it in; none
  *   when no choice can be made
@@ -81,13 +96,11 @@ class LinkViewModel {
     this.text = link.text
     this.target = target.label
     this.name = name
-    this.goesTo = link.goesTo
-      ? { text: link.goesTo.title ?? 'A guide in the hub', href: `/guides/${encodeURIComponent(link.goesTo.guideId)}`, newTab: false }
-      : { text: name, href: link.link, newTab: true }
+    this.goesTo = _place(link.goesTo, name, link.link)
     this.why = _why(link.goesTo, target)
     this.chosen = link.goesTo?.because === 'choice'
-    this.withoutChoice = this.chosen && link.matched
-      ? { text: link.matched.title ?? 'A guide in the hub', href: `/guides/${encodeURIComponent(link.matched.guideId)}`, why: _inSentence(_why(link.matched, target)) }
+    this.withoutChoice = this.chosen
+      ? { ..._place(link.matched, name, link.link), why: _inSentence(_why(link.matched, target)) }
       : null
     this.reach = `A choice for this link would change ${_counting(link.reach.links, 'link')} in ${_counting(link.reach.guides, 'guide')}.`
     // A guide that came from the link's document cannot be overridden.

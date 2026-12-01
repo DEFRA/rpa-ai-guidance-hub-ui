@@ -6,6 +6,15 @@
 {% from "govuk/components/radios/macro.njk" import govukRadios %}
 {% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
 
+{#- Where a link goes: a guide in the hub, or the link's own address, in a new tab. #}
+{% macro placeLink(place) -%}
+  {%- if place.newTab -%}
+    <a class="govuk-link" href="{{ place.href }}" target="_blank" rel="noopener noreferrer">{{ place.text }} <span class="govuk-visually-hidden">(opens in new tab)</span></a>
+  {%- else -%}
+    <a class="govuk-link" href="{{ place.href }}">{{ place.text }}</a>
+  {%- endif -%}
+{%- endmacro %}
+
 {% block beforeContent %}
   {{ govukBackLink({ text: "Back", href: backHref }) }}
 {% endblock %}
@@ -19,11 +28,7 @@
 
       <h1 class="govuk-heading-l">{{ pageTitle }}</h1>
 
-      {% if goesTo.newTab %}
-        {% set goesToHtml %}<a class="govuk-link" href="{{ goesTo.href }}" target="_blank" rel="noopener noreferrer">{{ goesTo.text }} <span class="govuk-visually-hidden">(opens in new tab)</span></a>{% endset %}
-      {% else %}
-        {% set goesToHtml %}<a class="govuk-link" href="{{ goesTo.href }}">{{ goesTo.text }}</a>{% endset %}
-      {% endif %}
+      {% set goesToHtml %}{{ placeLink(goesTo) }}{% endset %}
 
       {% set rows = [
         { key: { text: "Link" }, value: { text: text } },
@@ -32,7 +37,7 @@
         { key: { text: "Why" }, value: { text: why } }
       ] %}
       {% if withoutChoice %}
-        {% set withoutHtml %}<a class="govuk-link" href="{{ withoutChoice.href }}">{{ withoutChoice.text }}</a>, as {{ withoutChoice.why }}{% endset %}
+        {% set withoutHtml %}{{ placeLink(withoutChoice) }}, as {{ withoutChoice.why }}{% endset %}
         {% set rows = rows.concat([{ key: { text: "Without this choice" }, value: { html: withoutHtml } }]) %}
       {% endif %}
       {{ govukSummaryList({ rows: rows }) }}

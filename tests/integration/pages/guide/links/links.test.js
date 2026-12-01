@@ -275,7 +275,7 @@ describe('a link\'s page', () => {
 
       const { page } = await linkPage()
 
-      expect(rowsOf(page).slice(2)).toEqual([
+      expect(rowsOf(page).slice(2, 4)).toEqual([
         ['Goes to', 'Fill in the claim form'],
         ['Why', 'A maintainer chose this guide']
       ])
@@ -288,6 +288,17 @@ describe('a link\'s page', () => {
       const { page } = await linkPage()
 
       expect(rowsOf(page).at(-1)).toEqual(['Without this choice', 'The form\'s own guide, as a version of that guide came from this Word document'])
+    })
+
+    test('says that without it the link would go to its Word document, when no guide came from it', async () => {
+      mockLink(linkNowResponse({ goesTo: CHOSEN }))
+      mockTitles()
+
+      const { page } = await linkPage()
+
+      expect(rowsOf(page).at(-1)).toEqual(['Without this choice', 'The Claim Form.docx (opens in new tab), as nothing sends it to a guide in the hub'])
+      expect(within(page.document.querySelector('.govuk-summary-list')).getByRole('link', { name: 'The Claim Form.docx (opens in new tab)' }))
+        .toHaveAttribute('href', linkNowResponse().link)
     })
 
     test('can be removed, sending the link where it went without it', async () => {
