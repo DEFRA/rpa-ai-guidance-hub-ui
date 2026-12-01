@@ -134,6 +134,26 @@ describe('the icon beside a guide\'s link', () => {
     ])
   })
 
+  test('is beside a link that holds only a picture with alt text, by its picture, as the API reads it', async () => {
+    const checks = '../assets/0a1b2c.png'
+    mockGuide(
+      guideLinksResponse({ items: [{ ...guideLinksResponse().items[0], href: FOLDER, kind: 'folder', text: '', picture: checks }] }),
+      `# Claiming the SFI payment\n\n## Introduction\n\nSee [![Checks](${checks})](${FOLDER}).`
+    )
+
+    const page = await guidePage()
+
+    expect(within(fallbackOf(page)).getByRole('link', { name: 'Where this link goes' })).toBeInTheDocument()
+  })
+
+  test('is beside a link of words and a picture with alt text, by its words alone, as the API reads them', async () => {
+    mockGuide(guideLinksResponse(), `# Claiming the SFI payment\n\n## Introduction\n\nFill in [the claim ![Form](../assets/0a1b2c.png) form](${FORM}).`)
+
+    const page = await guidePage()
+
+    expect(within(fallbackOf(page)).getByRole('link', { name: 'Where this link goes: the claim form' })).toBeInTheDocument()
+  })
+
   test('is beside a link whose words the guide writes with an entity, as the API reads them', async () => {
     mockGuide(
       guideLinksResponse({ items: [{ ...guideLinksResponse().items[0], text: 'Terms & conditions' }] }),

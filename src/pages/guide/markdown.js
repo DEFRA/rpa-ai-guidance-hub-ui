@@ -47,10 +47,17 @@ function _decoded (text) {
   return text.replaceAll(/&(?:amp|lt|gt|quot|#39);/g, entity => ENTITIES.get(entity))
 }
 
-/** A link's words as the API reads them: a `<br>` is a space between them. */
+/**
+ * A link's words as the API reads them: a `<br>` is a space between them, and
+ * a picture shows none, whatever its alt text.
+ */
 class LinkWordsRenderer extends TextRenderer {
   html ({ text }) {
     return text.toLowerCase().startsWith('<br') ? ' ' : text
+  }
+
+  image () {
+    return ''
   }
 }
 
