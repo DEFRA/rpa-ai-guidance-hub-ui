@@ -117,6 +117,23 @@ describe('the icon beside a guide\'s link', () => {
     expect(within(fallbackOf(page)).queryByRole('link', { name: /^Where this link goes/ })).toBeNull()
   })
 
+  test.each([
+    ['cannot answer', statusCodes.HTTP_STATUS_INTERNAL_SERVER_ERROR],
+    ['has no list of links yet', statusCodes.HTTP_STATUS_NOT_FOUND]
+  ])('is not there, and the guide is, when the API %s', async (_case, status) => {
+    nock(GUIDANCE_API_BASE_URL)
+      .get(`/guides/${GUIDE_ID}`).reply(statusCodes.HTTP_STATUS_OK, guideResponse({ id: GUIDE_ID }))
+      .get(`/guides/${GUIDE_ID}/content`).reply(statusCodes.HTTP_STATUS_OK, MARKDOWN, { 'Content-Type': 'text/plain' })
+      .get(`/guides/${GUIDE_ID}/links`).reply(status)
+
+    const page = await guidePage()
+
+    const fallback = within(fallbackOf(page))
+    expect(fallback.getByRole('link', { name: /^the claim form/ })).toBeInTheDocument()
+    expect(fallback.queryByRole('link', { name: /^Where this link goes/ })).toBeNull()
+    expect(JSON.parse(page.document.getElementById('guide:link-pages').textContent)).toEqual([])
+  })
+
   test('is beside each link that holds only a picture, by its picture', async () => {
     const checks = '../assets/0a1b2c.png'
     const reductions = '../assets/9f8e7d.png'
