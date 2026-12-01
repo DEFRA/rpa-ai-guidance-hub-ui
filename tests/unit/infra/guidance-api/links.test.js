@@ -34,4 +34,31 @@ describe('links infra', () => {
       })
     })
   })
+
+  describe('chooseGuideForLink', () => {
+    test('calls PUT /guides/{id}/links/{linkId}/choice with the guide chosen, expecting 404, 409 and 422', async () => {
+      guidanceApiClient.request.mockResolvedValue({ ok: true, status: statusCodes.HTTP_STATUS_OK, data: linkNowResponse() })
+
+      await linksApi.chooseGuideForLink('guide 1', 'version 1.2', 'guide-2')
+
+      expect(guidanceApiClient.request).toHaveBeenCalledWith('/guides/guide%201/links/version%201.2/choice', {
+        method: 'PUT',
+        body: { guideId: 'guide-2' },
+        expected: [statusCodes.HTTP_STATUS_NOT_FOUND, statusCodes.HTTP_STATUS_CONFLICT, statusCodes.HTTP_STATUS_UNPROCESSABLE_ENTITY]
+      })
+    })
+  })
+
+  describe('removeChoiceForLink', () => {
+    test('calls DELETE /guides/{id}/links/{linkId}/choice, expecting 404', async () => {
+      guidanceApiClient.request.mockResolvedValue({ ok: true, status: statusCodes.HTTP_STATUS_OK, data: linkNowResponse() })
+
+      await linksApi.removeChoiceForLink('guide 1', 'version 1.2')
+
+      expect(guidanceApiClient.request).toHaveBeenCalledWith('/guides/guide%201/links/version%201.2/choice', {
+        method: 'DELETE',
+        expected: [statusCodes.HTTP_STATUS_NOT_FOUND]
+      })
+    })
+  })
 })

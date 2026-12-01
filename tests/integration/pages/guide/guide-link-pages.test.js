@@ -5,7 +5,8 @@ import nock from 'nock'
 
 import { config } from '../../../../src/config/config.js'
 import { createServer } from '../../../../src/server/server.js'
-import { guideLinksResponse, guideResponse } from '../../../fixtures/guidance-api.js'
+import { guideLinksResponse, guideResponse, linkNowResponse, linkedGuideResponse } from '../../../fixtures/guidance-api.js'
+import { mergeCookies } from '../../helpers/cookies.js'
 import { loginAsDevUser } from '../../helpers/login.js'
 import { pageOf } from '../../helpers/page.js'
 
@@ -199,5 +200,24 @@ describe('the icon beside a guide\'s link', () => {
     const page = await guidePage()
 
     expect(within(fallbackOf(page)).queryByRole('link', { name: /^Where this link goes/ })).toBeNull()
+  })
+
+  test('is followed, once a guide is chosen for a link, by a message saying where the link goes now', async () => {
+    nock(GUIDANCE_API_BASE_URL)
+      .put(`/guides/${GUIDE_ID}/links/version-1.1/choice`)
+      .reply(statusCodes.HTTP_STATUS_OK, linkNowResponse({ goesTo: linkedGuideResponse() }))
+    let cookie = await loginAsDevUser(server)
+    const posted = await server.inject({
+      method: 'POST',
+      url: `/guides/${GUIDE_ID}/links/version-1.1`,
+      payload: { guideId: 'guide-2' },
+      headers: { cookie }
+    })
+    cookie = mergeCookies(cookie, posted.headers['set-cookie'])
+    mockGuide()
+
+    const { payload } = await server.inject({ method: 'GET', url: posted.headers.location, headers: { cookie } })
+
+    expect(pageOf(payload).getByRole('heading', { name: '‘the claim form’ now goes to ‘Fill in the claim form’' })).toBeInTheDocument()
   })
 })

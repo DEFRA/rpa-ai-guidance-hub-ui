@@ -183,17 +183,39 @@ function guideLinksResponse (overrides = {}) {
 }
 
 /**
+ * A guide in the hub that a link goes to: `goesTo` or `matched` in
+ * `linkNowResponse`.
+ *
+ * Verified against the guidance API's `LinkedGuide` schema on 2026-11-30, at API
+ * branch `rai-341-choose-where-a-link-goes` `7459ac5`: guideId (a guide's id, a
+ * UUID), title (its latest version's, null for none), because ('choice' |
+ * 'source-link').
+ *
+ * @param {Object} [overrides]
+ * @returns {{guideId: string, title: string|null, because: string}}
+ */
+function linkedGuideResponse (overrides = {}) {
+  return {
+    guideId: '0199b8a2-4c1e-7b3a-9d2f-6a1e3c5b7d92',
+    title: 'Fill in the claim form',
+    because: 'choice',
+    ...overrides
+  }
+}
+
+/**
  * Body of `GET /guides/{id}/links/{linkId}` on 200: one of a guide's links,
  * where it goes now, and how far a choice for it would reach.
  *
  * Verified against the guidance API's `LinkNow` schema on 2026-11-30, at API
- * #92's `ddfb067`: id, kind, text, link (as written), fileName (the file or
- * folder it names, null for a Document ID link naming none), goesTo (null, or
- * the guide whose source link it is: guideId, title, because 'source-link'),
- * reach (links, guides).
+ * branch `rai-341-choose-where-a-link-goes` `0c19851`: id, kind, text, link (as
+ * written), fileName (the file or folder it names, null for a Document ID link
+ * naming none), goesTo (null, or the guide it goes to: guideId, title, because
+ * 'choice' | 'source-link'), matched (null, or the guide whose source link it is,
+ * whatever the choice), reach (links, guides).
  *
  * @param {Object} [overrides]
- * @returns {{id: string, kind: string, text: string, link: string, fileName: string|null, goesTo: Object|null, reach: {links: number, guides: number}}}
+ * @returns {{id: string, kind: string, text: string, link: string, fileName: string|null, goesTo: Object|null, matched: Object|null, reach: {links: number, guides: number}}}
  */
 function linkNowResponse (overrides = {}) {
   return {
@@ -203,6 +225,7 @@ function linkNowResponse (overrides = {}) {
     link: 'https://example.sharepoint.com/:w:/r/teams/Team1234/Claims/The%20Claim%20Form.docx?d=w1',
     fileName: 'The Claim Form.docx',
     goesTo: null,
+    matched: null,
     reach: { links: 3, guides: 2 },
     ...overrides
   }
@@ -506,6 +529,7 @@ function searchIndexDeletedResponse (overrides = {}) {
 export {
   guideLinksResponse,
   linkNowResponse,
+  linkedGuideResponse,
   bookmarkedGuidesResponse,
   caseResponse,
   checkedSourceLinkResponse,
