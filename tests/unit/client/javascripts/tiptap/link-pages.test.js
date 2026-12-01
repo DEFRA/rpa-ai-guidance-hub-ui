@@ -60,6 +60,19 @@ form`]
     expect(icons[0].previousElementSibling).toHaveTextContent('form')
   })
 
+  test('follows each of two links to one folder on lines of their own, after its own words', () => {
+    const folder = 'https://example.sharepoint.com/teams/Team1234/Claims/Forms/AllItems.aspx?id=%2Fteams%2FTeam1234%2FClaims%2FGeneral'
+    const listed = text => ({ href: folder, text, picture: null, page: `/guides/guide-1/links/${text}` })
+    const dom = viewerOf(`[Checks](${folder})  \n[Reductions](${folder})`, [listed('Checks'), listed('Reductions')])
+
+    const icons = iconsIn(dom)
+
+    expect(icons.map(icon => [icon.previousElementSibling.textContent, icon.getAttribute('href')])).toEqual([
+      ['Checks (opens in new tab)', '/guides/guide-1/links/Checks'],
+      ['Reductions (opens in new tab)', '/guides/guide-1/links/Reductions']
+    ])
+  })
+
   test('is not beside a link whose words are not those listed', () => {
     const dom = viewerOf(`Fill in [the old claim form](${FORM}).`, [FORM_PAGE])
 

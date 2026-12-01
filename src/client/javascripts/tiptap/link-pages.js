@@ -13,9 +13,10 @@ import { linkPageFinder, linkPageIconHtml } from '../../../constants/link-pages.
 /**
  * @private
  * @param {import('@tiptap/pm/model').Node} doc
- * @returns {Array<{href: string, from: number, to: number}>} Each link in the
- *   document, in order, as one run however many marks its words have, and
- *   across a line break, which the link's mark does not cover
+ * @returns {Array<{href: string, from: number, to: number, parts: Array<{from: number, to: number}>}>}
+ *   Each link in the document, in order, as one run however many marks its
+ *   words have, and across a line break, which the link's mark does not
+ *   cover; its parts are its words between the breaks
  */
 function _linkRuns (doc) {
   const runs = []
@@ -33,14 +34,45 @@ function _linkRuns (doc) {
       return
     }
 
-    if ((last?.to === position || last?.afterBreak === position) && last.mark.eq(mark)) {
-      last.to = position + node.nodeSize
+    const to = position + node.nodeSize
+    const goesOn = last?.mark.eq(mark)
+
+    if (goesOn && last.to === position) {
+      last.to = to
+      last.parts.at(-1).to = to
+    } else if (goesOn && last.afterBreak === position) {
+      last.to = to
+      last.parts.push({ from: position, to })
     } else {
-      runs.push({ mark, href: mark.attrs.href, from: position, to: position + node.nodeSize })
+      runs.push({ mark, href: mark.attrs.href, from: position, to, parts: [{ from: position, to }] })
     }
   })
 
   return runs
+}
+
+/**
+ * @private
+ * @param {import('@tiptap/pm/model').Node} doc
+ * @param {{href: string, from: number, to: number, parts: Array<{from: number, to: number}>}} run
+ * @param {ReturnType<typeof linkPageFinder>} linkPageOf
+ * @returns {Array<{at: number, linkPage: import('../../../constants/link-pages.js').LinkPage}>}
+ *   The listed link the run is, after its words; else each listed link a
+ *   part of it is, as links to one address on lines of their own look like
+ *   one link broken over those lines
+ */
+function _listed (doc, run, linkPageOf) {
+  const whole = linkPageOf(run.href, doc.textBetween(run.from, run.to, '', ' '))
+
+  if (whole) {
+    return [{ at: run.to, linkPage: whole }]
+  }
+
+  return run.parts.flatMap((part) => {
+    const linkPage = linkPageOf(run.href, doc.textBetween(part.from, part.to))
+
+    return linkPage ? [{ at: part.to, linkPage }] : []
+  })
 }
 
 /**
@@ -64,11 +96,9 @@ function _icon (linkPage) {
 function _decorations (doc, linkPages) {
   const linkPageOf = linkPageFinder(linkPages)
 
-  return DecorationSet.create(doc, _linkRuns(doc).flatMap((run) => {
-    const linkPage = linkPageOf(run.href, doc.textBetween(run.from, run.to, '', ' '))
-
-    return linkPage ? [Decoration.widget(run.to, () => _icon(linkPage), { side: 1, key: linkPage.page })] : []
-  }))
+  return DecorationSet.create(doc, _linkRuns(doc).flatMap(run => _listed(doc, run, linkPageOf)).map(({ at, linkPage }) =>
+    Decoration.widget(at, () => _icon(linkPage), { side: 1, key: linkPage.page })
+  ))
 }
 
 /**
