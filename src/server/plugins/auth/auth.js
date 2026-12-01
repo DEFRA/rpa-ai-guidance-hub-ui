@@ -56,22 +56,14 @@ const auth = {
 
 /**
  * @private
- * Says at startup whether the perf test suite can sign in, and warns when
- * the secret is set somewhere it is ignored.
+ * Says at startup when the perf test suite can sign in.
  */
 function _logPerfTestSignIn () {
-  if (perfTestSignInEnabled()) {
-    logger.info('Perf test sign-in is enabled')
-
+  if (!perfTestSignInEnabled()) {
     return
   }
 
-  if (config.get('auth.perfTest.secret')) {
-    logger.warn(
-      { cdpEnvironment: config.get('cdpEnvironment') },
-      'PERF_TEST_SIGN_IN_SECRET is set but ignored outside perf-test'
-    )
-  }
+  logger.info('Perf test sign-in is enabled')
 }
 
 /**

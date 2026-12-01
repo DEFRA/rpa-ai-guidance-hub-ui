@@ -138,7 +138,7 @@ With `AUTH_PROVIDER=entra`, `GET /login` signs in a fixed perf test user (`perf-
 
 Otherwise `/login` starts the Entra sign-in as usual, so people can still sign in on perf-test. A header with the wrong value is logged as `perf_test_sign_in_rejected`. The header is redacted from production logs.
 
-Set the same value as a CDP Portal secret in two places: on this service in perf-test only, and on the perf test suite.
+Set the same value as a CDP Portal secret in two places: on this service in perf-test only, and on the perf test suite. If the secret is set anywhere `CDP_ENVIRONMENT` is not `perf-test`, the app refuses to start.
 
 ### Local Development
 
@@ -167,7 +167,7 @@ When using local authentication:
 | Variable | Required | Default | Description |
 |----------|----------|---------|-------------|
 | `SERVICE_VERSION` | No | `null` | Service version (injected by CDP environments) |
-| `CDP_ENVIRONMENT` | Yes | none | The CDP environment, set by CDP (e.g. `perf-test`). The app fails to start without it: set `local` outside CDP |
+| `CDP_ENVIRONMENT` | Yes | none | The CDP environment (e.g. `perf-test`), set in each environment's CDP app config. The app fails to start without it: set `local` outside CDP |
 | `AUTH_PROVIDER` | No | `entra` | Authentication provider: `entra` (default) or `local` |
 | `ENTRA_TENANT_ID` | Yes* | `null` | Entra ID tenant GUID that issues tokens for this app registration (e.g., `00000000-0000-0000-0000-000000000000`) |
 | `ENTRA_CLIENT_ID` | Yes* | `null` | Entra ID application (client) ID registered for this portal |
@@ -181,7 +181,7 @@ When using local authentication:
 | `ENTRA_AUTHORITY_HOST` | No | `https://login.microsoftonline.com` | Entra authority host used to build authorization endpoints |
 | `ENTRA_REDIRECT_HOST` | Yes* | `null` | Base URL for the OIDC redirect URI `<host>/login/callback`, which must match the app registration (e.g., `http://localhost:3000` for dev, `https://your-domain.gov.uk` for prod) |
 | `DEV_USER_ROLES` | No | `null` | Comma-separated roles assigned to the local mock user when `AUTH_PROVIDER=local` (defaults to no roles if unset) |
-| `PERF_TEST_SIGN_IN_SECRET` | No | `null` | Lets the perf test suite sign in on perf-test - see [Perf test sign-in](#perf-test-sign-in). At least 32 characters; ignored outside perf-test |
+| `PERF_TEST_SIGN_IN_SECRET` | No | `null` | Lets the perf test suite sign in on perf-test - see [Perf test sign-in](#perf-test-sign-in). At least 32 characters. The app refuses to start if it is set outside perf-test |
 | `FEATURE_SBI_BOOKMARKS` | No | `false` | Whether a guide can be bookmarked to an SBI as well as to a case ID. When false, the SBI choices are shown, disabled. Turn it on in the guidance API too, which otherwise refuses SBIs |
 
 **\* Required when `AUTH_PROVIDER=entra` and `NODE_ENV=production`. Optional for development/test environments.**

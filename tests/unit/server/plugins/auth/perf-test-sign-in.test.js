@@ -42,15 +42,6 @@ describe('#perfTestSignIn', () => {
 
       expect(module.perfTestSignInEnabled()).toBe(false)
     })
-
-    test('off outside perf-test', async () => {
-      const module = await loadModule({
-        environment: 'prod',
-        configured: PERF_TEST_VALUE
-      })
-
-      expect(module.perfTestSignInEnabled()).toBe(false)
-    })
   })
 
   describe('#hasPerfTestSecret', () => {
@@ -76,15 +67,6 @@ describe('#perfTestSignIn', () => {
       })
 
       expect(module.hasPerfTestSecret(requestWith(header))).toBe(false)
-    })
-
-    test('right header outside perf-test', async () => {
-      const module = await loadModule({
-        environment: 'prod',
-        configured: PERF_TEST_VALUE
-      })
-
-      expect(module.hasPerfTestSecret(requestWith(PERF_TEST_VALUE))).toBe(false)
     })
   })
 })

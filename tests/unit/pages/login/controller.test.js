@@ -599,13 +599,5 @@ describe('#loginController', () => {
       expect(new URL(response.headers.location).origin).toBe(ENTRA_HOST)
       expect(mockLoggerWarn).not.toHaveBeenCalled()
     })
-
-    test('ignored outside perf-test', async () => {
-      await buildPerfServer('prod')
-
-      const response = await login(PERF_TEST_SECRET)
-
-      expect(new URL(response.headers.location).origin).toBe(ENTRA_HOST)
-    })
   })
 })

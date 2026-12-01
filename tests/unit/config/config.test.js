@@ -1,5 +1,7 @@
 import { vi } from 'vitest'
 
+const PERF_TEST_SECRET = 'perf-test-value-at-least-32-characters'
+
 describe('#config', () => {
   describe('When running in the test environment', () => {
     test('Should use non-production defaults', async () => {
@@ -282,6 +284,22 @@ describe('#config', () => {
       vi.stubEnv('PERF_TEST_SIGN_IN_SECRET', 'too-short')
 
       await expect(loadConfig()).rejects.toThrow(/at least 32 characters/)
+    })
+
+    test('allowed on perf-test', async () => {
+      vi.stubEnv('CDP_ENVIRONMENT', 'perf-test')
+      vi.stubEnv('PERF_TEST_SIGN_IN_SECRET', PERF_TEST_SECRET)
+
+      const config = await loadConfig()
+
+      expect(config.get('auth.perfTest.secret')).toBe(PERF_TEST_SECRET)
+    })
+
+    test('fails outside perf-test', async () => {
+      vi.stubEnv('CDP_ENVIRONMENT', 'prod')
+      vi.stubEnv('PERF_TEST_SIGN_IN_SECRET', PERF_TEST_SECRET)
+
+      await expect(loadConfig()).rejects.toThrow(/CDP_ENVIRONMENT is not "perf-test"/)
     })
   })
 })
