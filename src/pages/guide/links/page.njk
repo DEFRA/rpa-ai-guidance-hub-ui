@@ -52,7 +52,7 @@
             again (a GET) with the words, so it works without JavaScript. #}
         <form method="post" action="{{ pageHref }}" novalidate>
           {{ govukInput({
-            id: "link-guide-search",
+            id: searchField,
             name: "q",
             type: "search",
             value: q,

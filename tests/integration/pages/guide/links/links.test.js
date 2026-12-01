@@ -227,6 +227,42 @@ describe('a link\'s page', () => {
       expect(response.statusCode).toBe(statusCodes.HTTP_STATUS_UNPROCESSABLE_ENTITY)
       expect(page.getByRole('link', { name: 'The guide you chose is no longer in the hub. Choose another.' })).toBeInTheDocument()
     })
+
+    test('says why it is refused, with no link, once the link goes to the guide that came from its document', async () => {
+      nock(GUIDANCE_API_BASE_URL)
+        .put(`/guides/${GUIDE_ID}/links/${LINK_ID}/choice`)
+        .reply(statusCodes.HTTP_STATUS_CONFLICT, refusalResponse({ detail: 'A guide in the hub came from this link\'s document' }))
+      mockLink(linkNowResponse({ goesTo: linkedGuideResponse({ because: 'source-link' }) }))
+
+      const { page } = await choose({ guideId: 'guide-2', q: 'claim' })
+
+      const summary = within(page.document.querySelector('.govuk-error-summary'))
+      expect(summary.getByText('A guide in the hub came from this link\'s Word document, so it goes there')).toBeInTheDocument()
+      expect(summary.queryByRole('link')).toBeNull()
+    })
+
+    test.each([
+      ['no guide is found', () => mockTitles('claim', guideTitlesResponse({ items: [] }))],
+      ['search cannot answer', () => nock(GUIDANCE_API_BASE_URL).get('/search/titles').query({ q: 'claim' }).reply(statusCodes.HTTP_STATUS_INTERNAL_SERVER_ERROR)]
+    ])('asks for a guide from the search box when %s', async (_case, mockSearch) => {
+      mockLink()
+      mockSearch()
+
+      const { page } = await choose({ q: 'claim' })
+
+      const error = page.getByRole('link', { name: 'Select the guide this link should go to' })
+      expect(page.document.querySelector(error.getAttribute('href'))).toBe(page.getByRole('searchbox', { name: 'Search for the guide it should go to' }))
+    })
+
+    test('asks for a guide from the guides found', async () => {
+      mockLink()
+      mockTitles('claim')
+
+      const { page } = await choose({ q: 'claim' })
+
+      const error = page.getByRole('link', { name: 'Select the guide this link should go to' })
+      expect(page.document.querySelector(error.getAttribute('href'))).toBe(page.getByRole('radio', { name: 'Claiming the SFI payment' }))
+    })
   })
 
   describe('a choice made for it', () => {

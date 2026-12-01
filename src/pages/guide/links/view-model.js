@@ -8,6 +8,9 @@ const TARGETS = new Map([
 /** Where a choice is made on the page, for its error to link to. */
 const CHOICE_FIELD = 'guideId'
 
+/** Where guides are searched for, for an error to link to when none is offered. */
+const SEARCH_FIELD = 'link-guide-search'
+
 /**
  * @private
  * @param {number} count
@@ -40,6 +43,21 @@ function _why (goesTo, target) {
  */
 function _inSentence (sentence) {
   return `${sentence.charAt(0).toLowerCase()}${sentence.slice(1)}`
+}
+
+/**
+ * @private
+ * @param {string|null} error - Why a choice was refused, if it was
+ * @param {string|null} field - The id of the field to correct it in; none
+ *   when no choice can be made
+ * @returns {Array<{text: string, href?: string}>} The page's error summary
+ */
+function _errorList (error, field) {
+  if (!error) {
+    return []
+  }
+
+  return [field ? { text: error, href: `#${field}` } : { text: error }]
 }
 
 /**
@@ -76,8 +94,9 @@ class LinkViewModel {
     this.canChoose = link.goesTo?.because !== 'source-link'
     this.q = q
     this.choiceField = CHOICE_FIELD
-    this.errorList = error ? [{ text: error, href: `#${CHOICE_FIELD}` }] : []
+    this.searchField = SEARCH_FIELD
     this.error = error ?? null
+    this.errorList = _errorList(this.error, null)
     this.guides = []
     this.searchUnavailable = false
   }
@@ -90,6 +109,7 @@ class LinkViewModel {
   withGuides (found) {
     this.searchUnavailable = found === null
     this.guides = (found ?? []).map(guide => ({ value: guide.guideId, text: guide.title }))
+    this.errorList = _errorList(this.error, this.guides.length ? CHOICE_FIELD : SEARCH_FIELD)
 
     return this
   }
