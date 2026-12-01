@@ -1,11 +1,16 @@
-// The icon after a guide's link that opens the link's own page: a target of
-// 24 by 24 pixels, as WCAG 2.5.8 asks.
+// The icon after a guide's link that opens the link's own page. It is the size
+// of the "opens in a new tab" icon beside it (_app-guide-markdown.scss) and,
+// like it, stands on the line's baseline. Its padding makes a target of 24 by
+// 24 pixels, as WCAG 2.5.8 asks; padding on an inline element leaves the line
+// as tall as it was.
+$app-link-page-icon-size: 0.8em;
+
 .app-link-page {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 24px;
-  min-height: 24px;
-  margin-left: 2px;
-  vertical-align: middle;
+  padding: calc((24px - #{$app-link-page-icon-size}) / 2);
+}
+
+.app-link-page-icon {
+  width: $app-link-page-icon-size;
+  height: $app-link-page-icon-size;
+  vertical-align: baseline;
 }
