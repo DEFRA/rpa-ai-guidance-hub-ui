@@ -62,7 +62,8 @@
             type: "search",
             value: q,
             label: { text: "Search for the guide it should go to" },
-            attributes: { autocomplete: "off" }
+            attributes: { autocomplete: "off" },
+            errorMessage: { text: error } if error and not guides.length
           }) }}
           {{ govukButton({
             text: "Search",

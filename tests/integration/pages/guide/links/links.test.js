@@ -254,6 +254,16 @@ describe('a link\'s page', () => {
       expect(page.document.querySelector(error.getAttribute('href'))).toBe(page.getByRole('searchbox', { name: 'Search for the guide it should go to' }))
     })
 
+    test('says the error at the search box when no guide is found', async () => {
+      mockLink()
+      mockTitles('claim', guideTitlesResponse({ items: [] }))
+
+      const { page } = await choose({ q: 'claim' })
+
+      expect(page.getByRole('searchbox', { name: 'Search for the guide it should go to' }))
+        .toHaveAccessibleDescription('Error: Select the guide this link should go to')
+    })
+
     test('asks for a guide from the guides found', async () => {
       mockLink()
       mockTitles('claim')
