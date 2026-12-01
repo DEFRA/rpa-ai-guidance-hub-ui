@@ -149,6 +149,21 @@ describe('a link\'s page', () => {
     expect(link.isDone()).toBe(false)
   })
 
+  test.each([
+    ['choose a guide for it', LINK_URL, { guideId: 'guide-2' }, 'put'],
+    ['remove its choice', `${LINK_URL}/remove`, {}, 'delete']
+  ])('refuses a viewer who tries to %s, without changing it', async (_action, url, payload, method) => {
+    config.set('auth.enforceRoles', true)
+    vi.stubEnv('DEV_USER_ROLES', 'Hub.Viewer')
+    const change = nock(GUIDANCE_API_BASE_URL)[method](`/guides/${GUIDE_ID}/links/${LINK_ID}/choice`).reply(statusCodes.HTTP_STATUS_OK, linkNowResponse())
+    const cookie = await loginAsDevUser(server)
+
+    const response = await server.inject({ method: 'POST', url, payload, headers: { cookie } })
+
+    expect([response.statusCode, response.headers.location]).toEqual([statusCodes.HTTP_STATUS_FOUND, '/access-denied/role-required'])
+    expect(change.isDone()).toBe(false)
+  })
+
   describe('choosing a guide for it', () => {
     test('searches the guides\' titles for the link\'s own words at first', async () => {
       mockLink()
