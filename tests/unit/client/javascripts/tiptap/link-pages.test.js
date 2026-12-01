@@ -73,6 +73,14 @@ form`]
     ])
   })
 
+  test('stands outside a link that follows its own at once', () => {
+    const dom = viewerOf(`Fill in [the claim form](${FORM})[the rules](https://www.gov.uk/rules).`, [FORM_PAGE])
+
+    const [icon] = iconsIn(dom)
+
+    expect(icon.parentElement.closest('a')).toBeNull()
+  })
+
   test('is not beside a link whose words are not those listed', () => {
     const dom = viewerOf(`Fill in [the old claim form](${FORM}).`, [FORM_PAGE])
 

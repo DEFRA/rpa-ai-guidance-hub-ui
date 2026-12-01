@@ -97,7 +97,7 @@ function _decorations (doc, linkPages) {
   const linkPageOf = linkPageFinder(linkPages)
 
   return DecorationSet.create(doc, _linkRuns(doc).flatMap(run => _listed(doc, run, linkPageOf)).map(({ at, linkPage }) =>
-    Decoration.widget(at, () => _icon(linkPage), { side: 1, key: linkPage.page })
+    Decoration.widget(at, () => _icon(linkPage), { side: 1, marks: [], key: linkPage.page })
   ))
 }
 
