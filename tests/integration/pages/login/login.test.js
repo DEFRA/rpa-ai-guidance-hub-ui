@@ -129,3 +129,89 @@ describe('#loginController', () => {
     })
   })
 })
+
+describe('#loginController perf test sign-in', () => {
+  const PERF_TEST_SECRET = 'perf-test-secret-at-least-32-characters'
+  const PERF_TEST_HEADER = 'x-perf-test-sign-in-secret'
+  const ENTRA_HOST = 'https://login.microsoftonline.com'
+
+  let server
+  let config
+  let mockLoggerWarn
+
+  beforeAll(async () => {
+    vi.stubEnv('AUTH_PROVIDER', 'entra')
+    vi.stubEnv('CDP_ENVIRONMENT', 'perf-test')
+    vi.stubEnv('PERF_TEST_SIGN_IN_SECRET', PERF_TEST_SECRET)
+    vi.resetModules()
+
+    mockLoggerWarn = vi.fn()
+    vi.doMock('../../../../src/infra/logging/logger.js', () => ({
+      createLogger: () => ({ info: vi.fn(), warn: mockLoggerWarn, error: vi.fn() })
+    }))
+
+    const { createServer } = await import('../../../../src/server/server.js')
+
+    ;({ config } = await import('../../../../src/config/config.js'))
+
+    server = await createServer()
+    await server.initialize()
+    nock.disableNetConnect()
+  })
+
+  afterEach(() => {
+    nock.cleanAll()
+    mockLoggerWarn.mockClear()
+  })
+
+  afterAll(async () => {
+    nock.enableNetConnect()
+    await server?.stop({ timeout: 0 })
+    vi.doUnmock('../../../../src/infra/logging/logger.js')
+    vi.unstubAllEnvs()
+    vi.resetModules()
+  })
+
+  function login (secret) {
+    return server.inject({
+      method: 'GET',
+      url: '/login',
+      headers: secret ? { [PERF_TEST_HEADER]: secret } : {}
+    })
+  }
+
+  test('Should sign in the perf user and redirect to /hub', async () => {
+    const usersScope = nock(config.get('guidanceApi.baseUrl'))
+      .post('/users', {
+        tenantId: 'perf-test',
+        objectId: 'perf-test-user',
+        displayName: 'Perf Test User'
+      })
+      .reply(statusCodes.HTTP_STATUS_CREATED, { id: '01a18d45-0000-7000-8000-000000000001' })
+
+    const response = await login(PERF_TEST_SECRET)
+
+    expect(response.statusCode).toBe(statusCodes.HTTP_STATUS_FOUND)
+    expect(response.headers.location).toBe('/hub')
+    expect(usersScope.isDone()).toBe(true)
+    expect((response.headers['set-cookie'] ?? []).some((c) => c.startsWith('sid='))).toBe(true)
+  })
+
+  test('Should send a wrong secret to Entra without logging it', async () => {
+    const response = await login('a-wrong-secret')
+
+    expect(new URL(response.headers.location).origin).toBe(ENTRA_HOST)
+    expect(mockLoggerWarn).toHaveBeenCalledWith(
+      { type: 'perf_test_sign_in_rejected' },
+      expect.any(String)
+    )
+    expect(JSON.stringify(mockLoggerWarn.mock.calls)).not.toContain('a-wrong-secret')
+  })
+
+  test('Should send a request without the secret to Entra', async () => {
+    const response = await login()
+
+    expect(new URL(response.headers.location).origin).toBe(ENTRA_HOST)
+    expect(mockLoggerWarn).not.toHaveBeenCalled()
+  })
+})

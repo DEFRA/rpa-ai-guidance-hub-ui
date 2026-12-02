@@ -54,6 +54,15 @@ describe('#perfTestSignIn', () => {
       expect(module.hasPerfTestSecret(requestWith(PERF_TEST_VALUE))).toBe(true)
     })
 
+    test('no secret configured', async () => {
+      const module = await loadModule({
+        environment: 'perf-test',
+        configured: undefined
+      })
+
+      expect(module.hasPerfTestSecret(requestWith(PERF_TEST_VALUE))).toBe(false)
+    })
+
     test.each([
       ['wrong', 'a-different-value-also-32-characters'],
       ['shorter', 'short'],
