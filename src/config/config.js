@@ -14,6 +14,8 @@ const isProduction = process.env.NODE_ENV === 'production'
 const isTest = process.env.NODE_ENV === 'test'
 const isDevelopment = process.env.NODE_ENV === 'development'
 
+const PERF_TEST_ENVIRONMENT = 'perf-test'
+
 const isLocalAuth = process.env.AUTH_PROVIDER === 'local'
 const isFederatedAuth = process.env.ENTRA_CLIENT_AUTH === 'federated'
 
@@ -67,6 +69,12 @@ const config = convict({
     default: '/public',
     env: 'ASSET_PATH'
   },
+  cdpEnvironment: {
+    doc: 'The CDP environment the service runs in, e.g. "perf-test". CDP injects it; set it to "local" when running outside CDP',
+    format: String,
+    default: null,
+    env: 'CDP_ENVIRONMENT'
+  },
   env: {
     doc: 'The application environment',
     format: ['production', 'development', 'test'],
@@ -111,7 +119,12 @@ const config = convict({
       doc: 'Log paths to redact',
       format: Array,
       default: isProduction
-        ? ['req.headers.authorization', 'req.headers.cookie', 'res.headers']
+        ? [
+            'req.headers.authorization',
+            'req.headers.cookie',
+            'req.headers["x-perf-test-sign-in-secret"]',
+            'res.headers'
+          ]
         : []
     }
   },
@@ -432,10 +445,42 @@ const config = convict({
         default: 5000,
         env: 'ENTRA_REFRESH_TOKEN_ACQUISITION_TIMEOUT'
       }
+    },
+    perfTest: {
+      secret: {
+        doc: 'Shared secret the perf test suite sends to sign in as the perf test user. The app refuses to start if it is set and CDP_ENVIRONMENT is not "perf-test"; null turns it off',
+        format: (value) => {
+          if (value && value.length < 32) {
+            throw new TypeError('must be at least 32 characters long')
+          }
+        },
+        default: null,
+        env: 'PERF_TEST_SIGN_IN_SECRET',
+        sensitive: true
+      }
     }
   },
 })
 
 config.validate({ allowed: 'strict' })
+
+_assertPerfTestSecretOnlyOnPerfTest()
+
+/**
+ * @private
+ * Refuses to start when the perf test secret is set outside perf-test, so a
+ * misplaced secret stops the deploy instead of opening a sign-in bypass.
+ */
+function _assertPerfTestSecretOnlyOnPerfTest () {
+  if (!config.get('auth.perfTest.secret')) {
+    return
+  }
+
+  if (config.get('cdpEnvironment') === PERF_TEST_ENVIRONMENT) {
+    return
+  }
+
+  throw new Error('PERF_TEST_SIGN_IN_SECRET is set but CDP_ENVIRONMENT is not "perf-test"')
+}
 
 export { config }
