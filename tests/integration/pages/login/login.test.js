@@ -187,7 +187,7 @@ describe('#loginController perf test sign-in', () => {
         objectId: 'perf-test-user',
         displayName: 'Perf Test User'
       })
-      .reply(statusCodes.HTTP_STATUS_CREATED, { id: '01a18d45-0000-7000-8000-000000000001' })
+      .reply(statusCodes.HTTP_STATUS_CREATED, userResponse())
 
     const response = await login(PERF_TEST_SECRET)
 
