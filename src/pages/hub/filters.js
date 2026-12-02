@@ -62,7 +62,7 @@ function sortFrom (query = {}) {
 }
 
 /**
- * The most characters the words searched for can have: the search service
+ * The most characters the words searched for can have: the guidance API
  * refuses any more. Both search boxes stop there, and the hub says so rather
  * than asking, for words typed into the address.
  */

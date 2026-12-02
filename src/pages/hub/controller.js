@@ -213,7 +213,7 @@ function _searchResults (found) {
 
 /**
  * The hub. With no words searched for, every guide the filters let through.
- * With words, a page of the guides that have them, from the search service,
+ * With words, a page of the guides that have them, from the guidance API,
  * each with its best sections, instead of the list, and the guides whose
  * title they cover above it; with a guide too, a page of that guide's
  * sections that have them. When search can't answer, the list again, saying

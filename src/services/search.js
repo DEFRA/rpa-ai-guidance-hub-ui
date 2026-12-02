@@ -1,4 +1,4 @@
-import * as searchApi from '../infra/search-api/search.js'
+import * as searchApi from '../infra/guidance-api/search.js'
 import { createLogger } from '../infra/logging/logger.js'
 import { TOP_OF_GUIDE } from '../constants/top-of-guide.js'
 import { guideSectionHref } from '../pages/common/guide-section-href.js'
@@ -19,7 +19,9 @@ const logger = createLogger()
 
 /**
  * @typedef {Object} SearchResults
- * @property {boolean} unavailable - The search service could not answer
+ * @property {boolean} unavailable - Search could not answer
+ * @property {string} [queryId] - The search's, to join it to what is opened
+ *   from it
  * @property {number} total - Every matching section, not just this page
  * @property {boolean} tooManyMatches - So many sections match that none are
  *   given
@@ -41,7 +43,9 @@ const logger = createLogger()
 
 /**
  * @typedef {Object} GuideResults
- * @property {boolean} unavailable - The search service could not answer
+ * @property {boolean} unavailable - Search could not answer
+ * @property {string} [queryId] - The search's, to join it to what is opened
+ *   from it
  * @property {number} total - Every guide `results` pages through
  * @property {number} documentTotal - Every guide the words are in, in its
  *   sections or covering its title
@@ -74,17 +78,16 @@ function _title (section) {
 }
 
 /**
- * The guide's own page in the UI, with the words searched in it. Made here,
- * not taken from the search service's `url`, so a result can only ever link
- * within the hub.
+ * The guide's own page in the UI, with the words searched in it. Made here
+ * from the guide's id, so a result can only ever link within the hub.
  *
  * @private
- * @param {string} documentId
+ * @param {string} guideId
  * @param {string} words
  * @returns {string}
  */
-function _guideHref (documentId, words) {
-  const guide = encodeURIComponent(documentId)
+function _guideHref (guideId, words) {
+  const guide = encodeURIComponent(guideId)
 
   return `/guides/${guide}?q=${encodeURIComponent(words)}`
 }
@@ -96,21 +99,21 @@ function _guideHref (documentId, words) {
  * Introduction, goes to the top of the guide, where its search starts.
  *
  * @private
- * @param {{documentId: string, anchor: string}} section
+ * @param {{guideId: string, anchor: string}} section
  * @param {string} words
  * @returns {string}
  */
 function _href (section, words) {
   if (!section.anchor) {
-    return `${_guideHref(section.documentId, words)}#${TOP_OF_GUIDE}`
+    return `${_guideHref(section.guideId, words)}#${TOP_OF_GUIDE}`
   }
 
-  return guideSectionHref(section.documentId, section.anchor, { words })
+  return guideSectionHref(section.guideId, section.anchor, { words })
 }
 
 /**
  * @private
- * @param {Object} section - The search service's
+ * @param {Object} section - The guidance API's
  * @param {string} words
  * @returns {SearchResult}
  */
@@ -118,7 +121,7 @@ function _toResult (section, words) {
   return {
     title: _title(section),
     href: _href(section, words),
-    documentTitle: section.documentTitle,
+    documentTitle: section.guideTitle,
     matches: section.matches,
     snippet: section.snippet
   }
@@ -126,25 +129,25 @@ function _toResult (section, words) {
 
 /**
  * @private
- * @param {Object} document - The search service's
+ * @param {Object} guide - The guidance API's
  * @param {string} words
  * @returns {GuideResult}
  */
-function _toGuideResult (document, words) {
+function _toGuideResult (guide, words) {
   return {
-    id: document.documentId,
-    title: document.documentTitle,
-    href: _guideHref(document.documentId, words),
-    titleSnippet: document.titleMatch?.snippet ?? null,
-    sectionTotal: document.sectionTotal,
-    sections: document.sections.map((section) => _toResult(section, words))
+    id: guide.guideId,
+    title: guide.title,
+    href: _guideHref(guide.guideId, words),
+    titleSnippet: guide.titleSnippet,
+    sectionTotal: guide.sectionTotal,
+    sections: guide.sections.map((section) => _toResult(section, words))
   }
 }
 
 /**
  * Search the guides for words, a page of guides at a time, each with its
- * best few sections. Search is a service of its own: when it can't answer,
- * that is said rather than thrown, so the hub still works without it.
+ * best few sections. When search can't answer, that is said rather than
+ * thrown, so the hub still works without it.
  *
  * @param {Object} options
  * @param {string} options.words
@@ -154,18 +157,20 @@ function _toGuideResult (document, words) {
  */
 async function searchGuides (options) {
   try {
-    const { data } = await searchApi.searchDocuments({
+    const { data } = await searchApi.searchGuides({
       words: options.words,
       sections: SECTIONS_PER_GUIDE,
       limit: options.perPage,
       offset: (options.page - 1) * options.perPage
     })
-    const toGuide = (document) => _toGuideResult(document, options.words)
+
+    const toGuide = (guide) => _toGuideResult(guide, options.words)
 
     return {
       unavailable: false,
+      queryId: data.queryId,
       total: data.total,
-      documentTotal: data.documentTotal,
+      documentTotal: data.guideTotal,
       sectionTotal: data.sectionTotal,
       tooManyMatches: Boolean(data.tooManyMatches),
       results: data.results.map(toGuide),
@@ -200,6 +205,7 @@ async function searchGuide (options) {
 
     return {
       unavailable: false,
+      queryId: data.queryId,
       total: data.total,
       tooManyMatches: Boolean(data.tooManyMatches),
       results: data.results.map((section) => _toResult(section, options.words))
