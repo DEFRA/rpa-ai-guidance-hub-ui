@@ -1,12 +1,41 @@
 import Boom from '@hapi/boom'
 
+import { METRICS } from '../../constants/metrics.js'
 import { statusCodes } from '../../constants/status-codes.js'
+import { countMetric } from '../../infra/metrics.js'
 import * as guidesService from '../../services/guides.js'
 import * as usersService from '../../services/users.js'
 import { backTo } from '../common/relative-href.js'
 
 // Where the side navigation lists the pinned guides.
 const PINNED_SECTION = 'side-nav-pinned'
+
+/**
+ * @private
+ * @param {boolean} pin - Whether the form pins, not unpins
+ * @returns {string} The metric for the change
+ */
+function _pinMetric (pin) {
+  if (pin) {
+    return METRICS.PIN_ADDED
+  }
+
+  return METRICS.PIN_REMOVED
+}
+
+/**
+ * @private
+ * @param {string} [section] - The anchor of the section pinned
+ * @param {string} [sectionId] - The id of the section unpinned
+ * @returns {'section'|'guide'} What the form pins or unpins
+ */
+function _pinTarget (section, sectionId) {
+  if (section || sectionId) {
+    return 'section'
+  }
+
+  return 'guide'
+}
 
 /**
  * Pin a guide, or a section of it, at the top, or unpin it from where the
@@ -20,15 +49,36 @@ const PINNED_SECTION = 'side-nav-pinned'
  * @throws {Boom.Boom} 404 when pinning a section the guide does not have
  */
 async function postPinToggle (request, h) {
-  const { guideId, pin, position, sectionId, section, returnTo, anchor } = request.payload
+  const { pin, sectionId, section, returnTo, anchor } = request.payload
 
-  if (pin) {
-    await usersService.pin(request, guideId, section ? await _sectionOf(guideId, section) : null)
-  } else {
-    await usersService.unpin(request, guideId, position, sectionId ?? null)
+  const changed = await _applyPinChange(request, request.payload)
+
+  if (changed) {
+    countMetric(_pinMetric(pin), { Target: _pinTarget(section, sectionId) })
   }
 
   return h.redirect(backTo(returnTo, anchor && encodeURIComponent(anchor)))
+}
+
+/**
+ * @private
+ * @param {import('@hapi/hapi').Request} request
+ * @param {object} options - The form's payload
+ * @returns {Promise<boolean>} Whether the pins changed
+ * @throws {Boom.Boom} 404 when pinning a section the guide does not have
+ */
+async function _applyPinChange (request, options) {
+  const { guideId, pin, position, sectionId, section } = options
+
+  if (!pin) {
+    return usersService.unpin(request, guideId, position, sectionId ?? null)
+  }
+
+  if (!section) {
+    return usersService.pin(request, guideId, null)
+  }
+
+  return usersService.pin(request, guideId, await _sectionOf(guideId, section))
 }
 
 /**

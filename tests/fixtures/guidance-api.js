@@ -64,8 +64,12 @@ function audiencesResponse (overrides) {
  * 'pending' | 'in_progress' | 'complete' | 'failed' - not UI-style enum
  * strings.
  *
+ * Verified against the `StagedDocumentResponse` schema on 2026-11-26:
+ * documentIdLink, the file's link by its SharePoint Document ID, null for a
+ * file with none.
+ *
  * @param {Object} [overrides]
- * @returns {{fileId: string, parsingStatus: string, parsingError: string|null, title: string|null, version: string|null, lastModified: string|null}}
+ * @returns {{fileId: string, parsingStatus: string, parsingError: string|null, title: string|null, version: string|null, lastModified: string|null, documentIdLink: string|null}}
  */
 function stagedDocumentResponse (overrides = {}) {
   return {
@@ -75,11 +79,31 @@ function stagedDocumentResponse (overrides = {}) {
     title: null,
     version: null,
     lastModified: null,
+    documentIdLink: null,
     ...overrides
   }
 }
 
 const draftResponse = stagedDocumentResponse
+
+/**
+ * Body of `POST /guides/source-link-checks` on 200: the link's canonical link
+ * when the hub takes it, or why it does not.
+ *
+ * Verified against the guidance API's `CheckedSourceLink` schema on
+ * 2026-11-26: canonicalLink, refusal ('not-sharepoint' |
+ * 'not-a-word-document'), each null when the other is set.
+ *
+ * @param {Object} [overrides]
+ * @returns {{canonicalLink: string|null, refusal: string|null}}
+ */
+function checkedSourceLinkResponse (overrides = {}) {
+  return {
+    canonicalLink: 'https://example.sharepoint.com/teams/team1234/claims/claims%20guide.docx',
+    refusal: null,
+    ...overrides
+  }
+}
 
 /**
  * Builds a mock guidance API `POST /guides` response: the document an
@@ -111,10 +135,12 @@ function createdGuideResponse (overrides = {}) {
  *
  * Verified against OpenAPI schema on 2026-10-12: contains id, contentUrl,
  * title, createdBy, and createdAt. The API adds versionNumber, as the author
- * gave it, null for a version made before versions had one.
+ * gave it, null for a version made before versions had one; and, verified
+ * against the `Version` schema on 2026-11-26, sourceLink, as the maintainer
+ * gave it, null for a version given none.
  *
  * @param {Object} [overrides]
- * @returns {{id: string, contentUrl: string, title: string|null, versionNumber: string|null, createdBy: Object|null, createdAt: string}}
+ * @returns {{id: string, contentUrl: string, title: string|null, versionNumber: string|null, createdBy: Object|null, createdAt: string, sourceLink: string|null}}
  */
 function versionResponse (overrides = {}) {
   return {
@@ -124,6 +150,83 @@ function versionResponse (overrides = {}) {
     versionNumber: '1.0',
     createdBy: { id: 'dev-user-123', displayName: 'Dev User' },
     createdAt: '2026-10-06T08:00:00Z',
+    sourceLink: null,
+    ...overrides
+  }
+}
+
+/**
+ * Body of `GET /guides/{id}/links` on 200: the guide's links to Word documents
+ * and folders, in its latest version whose links are kept (`versionId`, null
+ * when there are none), each with the address the guide's content gives it.
+ *
+ * Verified against the guidance API's `GuideLinks` schema on 2026-11-30, at
+ * API #92's `ddfb067`: versionId, items as `ListedLink` (id, href, kind as
+ * 'word-document' | 'document-id' | 'folder', text, picture: the address of
+ * the picture a link holds, null for none).
+ *
+ * @param {Object} [overrides]
+ * @returns {{versionId: string|null, items: Array<{id: string, href: string, kind: string, text: string, picture: string|null}>}}
+ */
+function guideLinksResponse (overrides = {}) {
+  return {
+    versionId: 'version-1',
+    items: [{
+      id: 'version-1.1',
+      href: 'https://example.sharepoint.com/:w:/r/teams/Team1234/Claims/The%20Claim%20Form.docx?d=w1',
+      kind: 'word-document',
+      text: 'the claim form',
+      picture: null
+    }],
+    ...overrides
+  }
+}
+
+/**
+ * A guide in the hub that a link goes to: `goesTo` or `matched` in
+ * `linkNowResponse`.
+ *
+ * Verified against the guidance API's `LinkedGuide` schema on 2026-11-30, at API
+ * branch `rai-341-choose-where-a-link-goes` `7459ac5`: guideId (a guide's id, a
+ * UUID), title (its latest version's, null for none), because ('choice' |
+ * 'source-link').
+ *
+ * @param {Object} [overrides]
+ * @returns {{guideId: string, title: string|null, because: string}}
+ */
+function linkedGuideResponse (overrides = {}) {
+  return {
+    guideId: '0199b8a2-4c1e-7b3a-9d2f-6a1e3c5b7d92',
+    title: 'Fill in the claim form',
+    because: 'choice',
+    ...overrides
+  }
+}
+
+/**
+ * Body of `GET /guides/{id}/links/{linkId}` on 200: one of a guide's links,
+ * where it goes now, and how far a choice for it would reach.
+ *
+ * Verified against the guidance API's `LinkNow` schema on 2026-11-30, at API
+ * branch `rai-341-choose-where-a-link-goes` `0c19851`: id, kind, text, link (as
+ * written), fileName (the file or folder it names, null for a Document ID link
+ * naming none), goesTo (null, or the guide it goes to: guideId, title, because
+ * 'choice' | 'source-link'), matched (null, or the guide whose source link it is,
+ * whatever the choice), reach (links, guides).
+ *
+ * @param {Object} [overrides]
+ * @returns {{id: string, kind: string, text: string, link: string, fileName: string|null, goesTo: Object|null, matched: Object|null, reach: {links: number, guides: number}}}
+ */
+function linkNowResponse (overrides = {}) {
+  return {
+    id: 'version-1.1',
+    kind: 'word-document',
+    text: 'the claim form',
+    link: 'https://example.sharepoint.com/:w:/r/teams/Team1234/Claims/The%20Claim%20Form.docx?d=w1',
+    fileName: 'The Claim Form.docx',
+    goesTo: null,
+    matched: null,
+    reach: { links: 3, guides: 2 },
     ...overrides
   }
 }
@@ -410,9 +513,26 @@ function refusalResponse (overrides = {}) {
   return { detail: 'Refused', ...overrides }
 }
 
+/**
+ * Body of DELETE /admin/search-index on 200.
+ *
+ * Verified against the guidance API plan (admin-search-index-rebuild/api.md)
+ * on 2026-11-27: how many objects and state records the delete removed.
+ *
+ * @param {Object} [overrides]
+ * @returns {{deletedObjects: number, deletedStateRecords: number}}
+ */
+function searchIndexDeletedResponse (overrides = {}) {
+  return { deletedObjects: 12, deletedStateRecords: 12, ...overrides }
+}
+
 export {
+  guideLinksResponse,
+  linkNowResponse,
+  linkedGuideResponse,
   bookmarkedGuidesResponse,
   caseResponse,
+  checkedSourceLinkResponse,
   guidePageResponse,
   guideResponse,
   guideSearchResponse,
@@ -431,5 +551,6 @@ export {
   stagedDocumentResponse,
   draftResponse,
   createdGuideResponse,
-  userResponse
+  userResponse,
+  searchIndexDeletedResponse
 }

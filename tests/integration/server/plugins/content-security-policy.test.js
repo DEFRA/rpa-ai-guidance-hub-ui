@@ -99,16 +99,25 @@ describe('when GTM_CONTAINER_ID is set', () => {
       .find((part) => part.startsWith(`${name} `))
   }
 
-  test('allows scripts from Tag Manager and Google Analytics', async () => {
-    const scriptSrc = await directive('script-src')
-
-    expect(scriptSrc).toContain('https://www.googletagmanager.com')
-    expect(scriptSrc).toContain('https://www.google-analytics.com')
+  test('allows scripts from Tag Manager', async () => {
+    expect(await directive('script-src'))
+      .toContain('https://*.googletagmanager.com')
   })
 
   test('allows Google Analytics to send its data', async () => {
-    expect(await directive('connect-src'))
-      .toContain('https://region1.google-analytics.com')
+    const connectSrc = await directive('connect-src')
+
+    expect(connectSrc).toContain('https://*.google-analytics.com')
+    expect(connectSrc).toContain('https://analytics.google.com')
+    expect(connectSrc).toContain('https://*.analytics.google.com')
+    expect(connectSrc).toContain('https://*.googletagmanager.com')
+  })
+
+  test('allows images from both', async () => {
+    const imgSrc = await directive('img-src')
+
+    expect(imgSrc).toContain('https://*.google-analytics.com')
+    expect(imgSrc).toContain('https://*.googletagmanager.com')
   })
 })
 

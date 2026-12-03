@@ -169,7 +169,7 @@ describe('#guideController', () => {
       mockGuide()
 
       const page = await guideInStepperAt()
-      const markdown = page.document.querySelectorAll('script[type="application/json"]')
+      const markdown = page.document.querySelectorAll('[data-tiptap-markdown] script[type="application/json"]')
 
       expect(page.document.querySelectorAll('[data-tiptap-markdown]')).toHaveLength(1)
       expect(markdown).toHaveLength(1)
@@ -327,7 +327,7 @@ describe('#guideController', () => {
       mockGuide({ markdown: '## Section\n\n</script><script>alert(1)</script>' })
 
       const page = await guideAt()
-      const [markdown] = page.document.querySelectorAll('script[type="application/json"]')
+      const [markdown] = page.document.querySelectorAll('[data-tiptap-markdown] script[type="application/json"]')
 
       expect(JSON.parse(markdown.textContent)).toContain('</script><script>alert(1)</script>')
       expect([...page.document.querySelectorAll('script')].map((script) => script.textContent)).not.toContain('alert(1)')

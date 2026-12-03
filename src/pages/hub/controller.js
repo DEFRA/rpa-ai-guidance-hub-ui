@@ -1,9 +1,11 @@
 import Boom from '@hapi/boom'
 
 import { CASE_TYPES } from '../../constants/case-types.js'
+import { METRICS, SEARCH_RESULTS, SEARCHED_WHERE } from '../../constants/metrics.js'
 import { statusCodes } from '../../constants/status-codes.js'
 import { createLogger } from '../../infra/logging/logger.js'
 import { buildErrorLog } from '../../infra/logging/utils/build-error-log.js'
+import { countMetric } from '../../infra/metrics.js'
 import * as guidesService from '../../services/guides.js'
 import * as searchService from '../../services/search.js'
 import * as usersService from '../../services/users.js'
@@ -191,6 +193,25 @@ async function _promotedPurpose (found, page) {
 }
 
 /**
+ * @private
+ * Whether a search found anything, as the page says it: too many matches is
+ * something, and across every guide, a guide with the words in its title
+ * alone is too (`_noResults` in view-models.js).
+ *
+ * @param {{total: number, documentTotal?: number, tooManyMatches: boolean}} found
+ * @returns {string} One of SEARCH_RESULTS
+ */
+function _searchResults (found) {
+  if (found.tooManyMatches) {
+    return SEARCH_RESULTS.SOME
+  }
+
+  const total = found.documentTotal ?? found.total
+
+  return total > 0 ? SEARCH_RESULTS.SOME : SEARCH_RESULTS.NONE
+}
+
+/**
  * The hub. With no words searched for, every guide the filters let through.
  * With words, a page of the guides that have them, from the search service,
  * each with its best sections, instead of the list, and the guides whose
@@ -218,6 +239,11 @@ async function getHubPage (request, h) {
   if (found.unavailable) {
     return _guideListPage(request, h, { words, searchUnavailable: true })
   }
+
+  countMetric(METRICS.SEARCH_PERFORMED, {
+    Where: guide ? SEARCHED_WHERE.GUIDE_SCOPED : SEARCHED_WHERE.HUB,
+    Results: _searchResults(found)
+  })
 
   const promotedPurpose = guide ? null : await _promotedPurpose(found, page)
 

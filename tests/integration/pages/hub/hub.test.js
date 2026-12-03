@@ -53,6 +53,7 @@ describe('#hubController', () => {
 
   afterEach(() => {
     nock.cleanAll()
+    config.set('featureFlags.guidePurpose', false)
   })
 
   afterAll(async () => {
@@ -161,7 +162,7 @@ describe('#hubController', () => {
       return pageOf(payload)
     }
 
-    test('lists each guide as a row: its version and Live tags, its title linking to it, its purpose, and when it was last updated and published', async () => {
+    test('lists each guide as a row: its version and Live tags, its title linking to it, and when it was last updated and published', async () => {
       const id = '0199b8a2-4c1e-7b3a-9d2f-6a1e3c5b7d90'
 
       const page = await hubListing([guideSummaryResponse({ id, metadata: { goal: 'Explain the claim.' } })])
@@ -170,7 +171,7 @@ describe('#hubController', () => {
       expect(row.getByText('Version 1.0')).toHaveClass('govuk-tag--green')
       expect(row.getByText('Live')).toHaveClass('govuk-tag--turquoise')
       expect(row.getByRole('link', { name: 'Claiming the SFI payment' })).toHaveAttribute('href', `/guides/${id}`)
-      expect(row.getByText('Explain the claim.')).toBeInTheDocument()
+      expect(row.queryByText('Explain the claim.')).not.toBeInTheDocument()
       expect(row.getByText('Last updated: 6 October 2026 · Published: 1 October 2026')).toBeInTheDocument()
       expect(page.queryByRole('table')).not.toBeInTheDocument()
     })
@@ -182,14 +183,30 @@ describe('#hubController', () => {
       expect(page.getByText('Live')).toHaveClass('govuk-tag--turquoise')
     })
 
-    test('escapes a guide\'s title and purpose', async () => {
-      const metadata = { goal: '<img src=x onerror=alert(1)>' }
+    describe('with guide purpose on', () => {
+      beforeEach(() => {
+        config.set('featureFlags.guidePurpose', true)
+      })
 
-      const page = await hubListing([guideSummaryResponse({ metadata, latestVersion: versionResponse({ title: '<script>alert("xss")</script>' }) })])
+      test('shows each guide\'s purpose', async () => {
+        const [row] = rowsOf(await hubListing([guideSummaryResponse({ metadata: { goal: 'Explain the claim.' } })]))
+
+        expect(row.getByText('Explain the claim.')).toBeInTheDocument()
+      })
+
+      test('escapes a guide\'s purpose', async () => {
+        const page = await hubListing([guideSummaryResponse({ metadata: { goal: '<img src=x onerror=alert(1)>' } })])
+
+        expect(page.getByText('<img src=x onerror=alert(1)>')).toBeInTheDocument()
+        expect(page.document.querySelector('main img')).toBeNull()
+      })
+    })
+
+    test('escapes a guide\'s title', async () => {
+      const page = await hubListing([guideSummaryResponse({ latestVersion: versionResponse({ title: '<script>alert("xss")</script>' }) })])
 
       expect(page.getByRole('link', { name: '<script>alert("xss")</script>' })).toBeInTheDocument()
-      expect(page.getByText('<img src=x onerror=alert(1)>')).toBeInTheDocument()
-      expect(page.document.querySelector('main script, main img')).toBeNull()
+      expect(page.document.querySelector('main script')).toBeNull()
     })
 
     test('lists every guide, following the API\'s pages to the last, in its order', async () => {
@@ -376,7 +393,7 @@ describe('#hubController', () => {
         })
       }
 
-      test('promotes the one guide, with what it is for and a way to open it, and lists it with the others whose sections have the words', async () => {
+      test('promotes the one guide, with a way to open it, and lists it with the others whose sections have the words', async () => {
         const promoted = searchApi.titleResult({ sections: [searchApi.sectionResult({ documentId: PROMOTED, anchor: 'introduction', sectionNumber: '1', heading: 'Introduction' })], sectionTotal: 1 })
         nock(SEARCH_API_BASE_URL).get('/v1/search').query(true).reply(statusCodes.HTTP_STATUS_OK, searchApi.documentSearchResponse({ results: [promoted, searchApi.documentResult()], titles: [promoted] }))
         nock(GUIDANCE_API_BASE_URL).get(`/guides/${PROMOTED}`).reply(statusCodes.HTTP_STATUS_OK, guideResponse({ id: PROMOTED, metadata: { ...guideResponse().metadata, goal: 'Decide a claim over the maximum eligible weight.' } }))
@@ -389,7 +406,7 @@ describe('#hubController', () => {
         expect(panel.getByRole('heading', { level: 3, name: PROMOTED_TITLE })).toBeInTheDocument()
         expect(panel.getByRole('link', { name: PROMOTED_TITLE })).toHaveAttribute('href', `/guides/${PROMOTED}?q=CS%20MA%20Claim%20AB12%20maximum%20eligible%20weight`)
         expect(panel.getByText('CS MA Claim', { selector: 'mark' })).toBeInTheDocument()
-        expect(panel.getByText('Decide a claim over the maximum eligible weight.')).toBeInTheDocument()
+        expect(panel.queryByText('Decide a claim over the maximum eligible weight.')).not.toBeInTheDocument()
         expect(panel.getByRole('button', { name: `Open guide: ${PROMOTED_TITLE}` })).toHaveAttribute('href', `/guides/${PROMOTED}?q=CS%20MA%20Claim%20AB12%20maximum%20eligible%20weight`)
         expect(panel.getByText(/Words also found in/)).toContainElement(panel.getByRole('link', { name: '1 Introduction' }))
         expect(panel.getByRole('link', { name: '1 Introduction' })).toHaveAttribute('href', `/guides/${PROMOTED}?section=introduction&q=CS%20MA%20Claim%20AB12%20maximum%20eligible%20weight#introduction`)
@@ -397,6 +414,16 @@ describe('#hubController', () => {
         expect(page.getByRole('heading', { level: 4, name: 'Countryside Stewardship final payments' })).toBeInTheDocument()
         expect(page.getByRole('heading', { level: 4, name: PROMOTED_TITLE })).toBeInTheDocument()
         expect(page.document.querySelector('main .govuk-tag')).not.toBeInTheDocument()
+      })
+
+      test('shows the promoted guide\'s purpose with guide purpose on', async () => {
+        nock(SEARCH_API_BASE_URL).get('/v1/search').query(true).reply(statusCodes.HTTP_STATUS_OK, searchApi.documentSearchResponse({ titles: [searchApi.titleResult()] }))
+        nock(GUIDANCE_API_BASE_URL).get(`/guides/${PROMOTED}`).reply(statusCodes.HTTP_STATUS_OK, guideResponse({ id: PROMOTED, metadata: { ...guideResponse().metadata, goal: 'Decide a claim over the maximum eligible weight.' } }))
+        config.set('featureFlags.guidePurpose', true)
+
+        const { page } = await searchAt('/hub?q=CS+MA+Claim+AB12+maximum+eligible+weight')
+
+        expect(within(page.getByRole('region', { name: PROMOTED_TITLE })).getByText('Decide a claim over the maximum eligible weight.')).toBeInTheDocument()
       })
 
       test('promotes the guide without what it is for when it can\'t be read, saying no sections mention the words', async () => {

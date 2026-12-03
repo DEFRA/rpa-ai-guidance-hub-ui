@@ -7,6 +7,7 @@ import { Editor } from '@tiptap/core'
 import { sectionTarget } from '../guide-section-target.js'
 import { extensionsWithBookmarks } from './bookmarked-heading.js'
 import { EXTENSIONS } from './extensions.js'
+import { linkPagesExtension } from './link-pages.js'
 
 /**
  * Mounts a Tiptap editor on a container element reading JSON markdown content.
@@ -26,10 +27,11 @@ function mount (element) {
 
   const editable = element.dataset.tiptapEditable === 'true'
   const bookmarks = element.dataset.headingBookmarks ? JSON.parse(element.dataset.headingBookmarks) : []
+  const linkPages = _linkPages()
 
   const editor = new Editor({
     element: target,
-    extensions: extensionsWithBookmarks(EXTENSIONS, bookmarks),
+    extensions: [...extensionsWithBookmarks(EXTENSIONS, bookmarks), linkPagesExtension(linkPages)],
     content: markdown,
     contentType: 'markdown',
     editable,
@@ -45,6 +47,17 @@ function mount (element) {
   anchorHeadings(editor.view.dom, element.dataset.headingIds)
 
   return editor
+}
+
+/**
+ * @private
+ * @returns {Array<import('../../../constants/link-pages.js').LinkPage>} The
+ *   links the page lists for the icon to their page, once for every section
+ */
+function _linkPages () {
+  const list = document.getElementById('guide:link-pages')
+
+  return list ? JSON.parse(list.textContent) : []
 }
 
 /**

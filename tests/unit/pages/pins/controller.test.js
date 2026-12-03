@@ -1,7 +1,12 @@
+import { METRICS } from '../../../../src/constants/metrics.js'
 import { statusCodes } from '../../../../src/constants/status-codes.js'
+import { countMetric } from '../../../../src/infra/metrics.js'
 import * as controller from '../../../../src/pages/pins/controller.js'
 import * as guidesService from '../../../../src/services/guides.js'
 import * as usersService from '../../../../src/services/users.js'
+
+// seam: metrics leave the process, so assert what is asked for
+vi.mock('../../../../src/infra/metrics.js')
 
 const GUIDE = '0199b8a2-4c1e-7b3a-9d2f-6a1e3c5b7d90'
 const OTHER = '0199b8a2-4c1e-7b3a-9d2f-6a1e3c5b7d91'
@@ -74,6 +79,30 @@ describe('pins controller', () => {
 
       expect(usersService.unpin).toHaveBeenCalledWith(request, GUIDE, 1, OTHER)
       expect(h.redirect).toHaveBeenCalledWith(`/guides/${GUIDE}?page=2#assign-case`)
+    })
+
+    test.each([
+      ['a guide pinned', { pin: true }, METRICS.PIN_ADDED, 'guide'],
+      ['a section pinned', { pin: true, section: 'før-you-begin' }, METRICS.PIN_ADDED, 'section'],
+      ['a guide unpinned', { pin: false, position: 0 }, METRICS.PIN_REMOVED, 'guide'],
+      ['a section unpinned', { pin: false, position: 1, sectionId: OTHER }, METRICS.PIN_REMOVED, 'section']
+    ])('counts %s', async (_name, change, metric, target) => {
+      vi.spyOn(guidesService, 'headingOf').mockResolvedValue({ anchor: 'før-you-begin', title: 'Før you begin', page: 1 })
+
+      await controller.postPinToggle({ payload: { guideId: GUIDE, returnTo: '/hub', ...change } }, h)
+
+      expect(countMetric).toHaveBeenCalledWith(metric, { Target: target })
+    })
+
+    test.each([
+      ['pin', { pin: true }, 'pin'],
+      ['unpin', { pin: false, position: 0 }, 'unpin']
+    ])('does not count a %s that changed nothing', async (_name, change, service) => {
+      usersService[service].mockResolvedValue(false)
+
+      await controller.postPinToggle({ payload: { guideId: GUIDE, returnTo: '/hub', ...change } }, h)
+
+      expect(countMetric).not.toHaveBeenCalled()
     })
 
     test('does not go to another site', async () => {

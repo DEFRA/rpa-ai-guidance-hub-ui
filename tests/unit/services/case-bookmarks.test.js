@@ -80,7 +80,7 @@ describe('bookmark', () => {
 
     const saved = await bookmark(request, { type: 'case', ref: 'W1234567', guideId: GUIDE, section: '1-pay', heading: '1 Pay', shown: [] })
 
-    expect(saved).toBe(false)
+    expect(saved).toEqual({ saved: false, changed: false })
     expect(usersApi.patchCases).not.toHaveBeenCalled()
   })
 })

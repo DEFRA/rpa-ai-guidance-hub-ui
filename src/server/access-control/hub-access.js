@@ -34,10 +34,22 @@ function canUseHub (credentials) {
   return credentials.roles.includes(ROLES.VIEWER)
 }
 
+/**
+ * Whether the user is a maintainer: always when roles are not enforced,
+ * otherwise only with Hub.Editor.
+ *
+ * @param {import('../plugins/auth/auth.js').SessionCredentials|null} credentials
+ * @returns {boolean}
+ */
+function isEditor (credentials) {
+  return !roleEnforcementEnabled() || Boolean(credentials?.roles.includes(ROLES.EDITOR))
+}
+
 export {
   ACCESS_DENIED_PATH,
   MISSING_ROLES_FLASH_KEY,
   ROLE_REQUIRED_PATH,
   canUseHub,
+  isEditor,
   roleEnforcementEnabled
 }
