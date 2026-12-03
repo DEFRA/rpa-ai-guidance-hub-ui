@@ -1,4 +1,6 @@
+import { METRICS } from '../../constants/metrics.js'
 import { statusCodes } from '../../constants/status-codes.js'
+import { countMetric } from '../../infra/metrics.js'
 import * as caseBookmarks from '../../services/case-bookmarks.js'
 import { withoutCase } from '../common/case-guides-href.js'
 import { backTo } from '../common/relative-href.js'
@@ -28,12 +30,33 @@ function _answer (h, returnTo, moved) {
 
 /**
  * @private
+ * What the form removes: its section if it names one, else its guide if it
+ * names one, else the whole case, as `_removeTarget` takes it.
+ *
+ * @param {{ guideId?: string, sectionId?: string }} removal
+ * @returns {'section'|'guide'|'case'}
+ */
+function _removing (removal) {
+  if (removal.sectionId) {
+    return 'section'
+  }
+
+  if (removal.guideId) {
+    return 'guide'
+  }
+
+  return 'case'
+}
+
+/**
+ * @private
  * Remove what the form targets: its section if it names one, else its guide
  * if it names one, else the whole case.
  *
  * @param {import('@hapi/hapi').Request} request
  * @param {{ key: string, guideId?: string, sectionId?: string }} removal
- * @returns {Promise<boolean>} Whether the case went
+ * @returns {Promise<{changed: boolean, caseWent: boolean}>} What the removal
+ *   did, as the services say
  */
 function _removeTarget (request, removal) {
   const { key, guideId, sectionId } = removal
@@ -61,7 +84,12 @@ function _removeTarget (request, removal) {
  */
 async function postRemove (request, h) {
   const { key, returnTo } = request.payload
-  const caseWent = await _removeTarget(request, request.payload)
+  const { changed, caseWent } = await _removeTarget(request, request.payload)
+
+  if (changed) {
+    countMetric(METRICS.CASE_BOOKMARK_REMOVED, { What: _removing(request.payload) })
+  }
+
   const back = backTo(returnTo, CASES_SECTION)
 
   return h.redirect(caseWent ? withoutCase(back, key) : back)

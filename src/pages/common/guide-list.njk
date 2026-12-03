@@ -67,7 +67,7 @@
             <p class="govuk-body-s app-hub-results__facets">In {{ guide.guideTitle }}</p>
           {% endif %}
 
-          {% if guide.purpose %}
+          {% if featureFlags.guidePurpose and guide.purpose %}
             <p class="govuk-body-s app-hub-results__facets">{{ guide.purpose }}</p>
           {% endif %}
 

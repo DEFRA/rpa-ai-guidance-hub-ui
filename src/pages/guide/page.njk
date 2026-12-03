@@ -61,6 +61,12 @@
              page the contents pane is laid out on. #}
           {{ govukBackLink({ text: "Back", href: "/hub" }) }}
 
+          {% if linkChosen %}
+            {% call govukNotificationBanner({ type: "success" }) %}
+              <h3 class="govuk-notification-banner__heading">{{ linkChosen }}</h3>
+            {% endcall %}
+          {% endif %}
+
           {% if bookmarkAdded %}
             {% call govukNotificationBanner({ type: "success" }) %}
               <h3 class="govuk-notification-banner__heading">{{ bookmarkAdded.text }}</h3>
@@ -127,11 +133,16 @@
 
           <div class="app-guide-info" id="guide:information" data-guide-info{% if not informationShown %} hidden{% endif %}>
             <dl class="govuk-summary-list govuk-summary-list--no-border app-guide-info__list">
+              {# Purpose and required knowledge are placeholders until the
+                 guide purpose feature is switched on. #}
+              {% set purposeLabels = ['Purpose of guidance', 'Required knowledge and training'] %}
               {% for row in infoRows %}
-                <div class="govuk-summary-list__row">
-                  <dt class="govuk-summary-list__key">{{ row.label }}</dt>
-                  <dd class="govuk-summary-list__value">{% if row.href %}<a class="govuk-link" href="{{ row.href }}">{{ row.text }}</a>{% else %}{{ row.text }}{% endif %}</dd>
-                </div>
+                {% if featureFlags.guidePurpose or not (row.label in purposeLabels) %}
+                  <div class="govuk-summary-list__row">
+                    <dt class="govuk-summary-list__key">{{ row.label }}</dt>
+                    <dd class="govuk-summary-list__value">{% if row.href %}<a class="govuk-link" href="{{ row.href }}">{{ row.text }}</a>{% else %}{{ row.text }}{% endif %}</dd>
+                  </div>
+                {% endif %}
               {% endfor %}
             </dl>
           </div>
@@ -161,6 +172,8 @@
                each contents entry. The API finds them. #}
             <form class="app-guide-keyword-search" role="search" aria-label="Search this guide" method="get" action="{{ searchAction }}" data-guide-search{{ searchData(search) }}>
               {% if searchSection %}<input type="hidden" name="section" value="{{ searchSection }}">{% endif %}
+              {# Tells the guide's own searches from a hub result's link, which brings its words too, to count them. #}
+              <input type="hidden" name="from" value="guide">
               <div class="app-guide-keyword-search__bar">
                 {{ govukInput({
                   id: "guide:search",
@@ -216,6 +229,8 @@
             aria-valuenow="{{ contentsWidth }}" aria-valuetext="{{ contentsWidth }} pixels wide"
             data-guide-contents-resize data-default-width="{{ contentsWidthLimits.default }}" tabindex="0" hidden></div>
 
+          {# The links with the icon to their page, once for every section the viewer draws. #}
+          <script type="application/json" id="guide:link-pages">{{ linkPages | jsonScript }}</script>
           {# Every section is here. In the stepper that is so the browser's
              find-in-page can search them all; the ones not being read are
              hidden until it finds a match in one. Only the sections shown are
@@ -247,11 +262,11 @@
               {% if item.isShown %}
                 <div class="app-guide-markdown app-guide-body-text" data-tiptap-markdown data-heading-ids="{{ item.section.headingIds | dump }}" data-heading-bookmarks="{{ item.headingBookmarks | dump }}">
                   <script type="application/json">{{ item.section.markdown | jsonScript }}</script>
-                  <div class="app-guide-markdown__fallback">{{ item.section.markdown | markdownFallback(item.section.headingIds, item.headingBookmarks) }}</div>
+                  <div class="app-guide-markdown__fallback">{{ item.section.markdown | markdownFallback(item.section.headingIds, item.headingBookmarks, linkPages) }}</div>
                 </div>
               {% else %}
                 <div class="app-guide-markdown app-guide-body-text">
-                  <div class="app-guide-markdown__fallback">{{ item.section.markdown | markdownFallback(item.section.headingIds, item.headingBookmarks) }}</div>
+                  <div class="app-guide-markdown__fallback">{{ item.section.markdown | markdownFallback(item.section.headingIds, item.headingBookmarks, linkPages) }}</div>
                 </div>
               {% endif %}
 

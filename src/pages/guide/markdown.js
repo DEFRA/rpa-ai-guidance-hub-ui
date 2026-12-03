@@ -1,8 +1,9 @@
-import { Marked } from 'marked'
+import { Marked, TextRenderer } from 'marked'
 
 // The palette is shared with the client-side editor, so the server-rendered
 // viewer colours the same spans the same way.
 import { bookmarkedToHtml, headingControlsHtml } from '../../constants/heading-bookmarks.js'
+import { linkPageFinder, linkPageIconHtml } from '../../constants/link-pages.js'
 import { NEW_TAB_TEXT, opensInNewTab } from '../../constants/new-tab-links.js'
 import { COLOURED_SPAN, colourClass } from '../../constants/text-colours.js'
 import { relativeHref } from '../common/relative-href.js'
@@ -15,6 +16,10 @@ const ESCAPED_LESS_THAN = String.raw`\u003c`
 // The bare inline formatting tags the guides' source documents use. Only these
 // exact tags, with no attributes, are passed through.
 const FORMATTING_TAG = /(<\/?(?:u|b|strong|em|i|br)\s*\/?>)/gi
+
+// The entities the guides' Markdown writes for characters in words, as a
+// reader of the words (the API, the viewer) has them.
+const ENTITIES = new Map([['&amp;', '&'], ['&lt;', '<'], ['&gt;', '>'], ['&quot;', '"'], ['&#39;', "'"]])
 
 const ESCAPES = {
   '&': '&amp;',
@@ -31,6 +36,42 @@ const ESCAPES = {
  */
 function _escape (text) {
   return String(text).replaceAll(/[&<>"']/g, character => ESCAPES[character])
+}
+
+/**
+ * @private
+ * @param {string} text - Words as the Markdown writes them
+ * @returns {string} The words, their entities read as the characters they are
+ */
+function _decoded (text) {
+  return text.replaceAll(/&(?:amp|lt|gt|quot|#39);/g, entity => ENTITIES.get(entity))
+}
+
+/**
+ * A link's words as the API reads them: a `<br>` is a space between them, and
+ * a picture shows none, whatever its alt text.
+ */
+class LinkWordsRenderer extends TextRenderer {
+  html ({ text }) {
+    return text.toLowerCase().startsWith('<br') ? ' ' : text
+  }
+
+  image () {
+    return ''
+  }
+}
+
+/**
+ * @private
+ * @param {import('marked').Parser} parser
+ * @param {import('marked').Token[]} tokens - The link's own tokens
+ * @returns {string} The link's words, as the API reads them
+ */
+function _linkWords (parser, tokens) {
+  const renderer = new LinkWordsRenderer()
+  renderer.parser = parser
+
+  return _decoded(parser.parseInline(tokens, renderer))
 }
 
 /**
@@ -138,15 +179,26 @@ const COLOURED_SPAN_EXTENSION = {
  *   the guide's links to them work without the client viewer
  * @param {Array<import('../../constants/heading-bookmarks.js').HeadingBookmark>} [headingBookmarks]
  *   - Each heading's controls, in order; a heading without them has none
+ * @param {Array<import('../../constants/link-pages.js').LinkPage>} [linkPages]
+ *   - The links that have the icon to their page beside them
  * @returns {string} HTML that is safe to output unescaped
  */
-function renderMarkdownFallback (markdown, headingIds = [], headingBookmarks = []) {
+function renderMarkdownFallback (markdown, headingIds = [], headingBookmarks = [], linkPages = []) {
   let headings = 0
+  const linkPageOf = linkPageFinder(linkPages)
 
   const renderer = new Marked({
     extensions: [COLOURED_SPAN_EXTENSION],
     renderer: {
       ...SAFE_RENDERER,
+      link (token) {
+        const html = SAFE_RENDERER.link.call(this, token)
+        const words = _linkWords(this.parser, token.tokens)
+        const picture = token.tokens.find(each => each.type === 'image')?.href
+        const linkPage = linkPageOf(token.href, words, picture)
+
+        return linkPage ? `${html}${linkPageIconHtml(linkPage)}` : html
+      },
       heading ({ tokens, depth }) {
         const id = headingIds[headings]
         const bookmark = headingBookmarks[headings]

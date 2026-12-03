@@ -96,11 +96,29 @@ describe('A guide\'s information', () => {
     expect(button).toHaveAttribute('aria-expanded', 'true')
     expect(button.form).toHaveFormValues({ shown: 'false' })
     expect(information.getAllByRole('term').map(term => term.textContent)).toEqual([
-      'Last modified date', 'Scheme', 'Scheme year', 'Owner email', 'Purpose of guidance',
-      'Required knowledge and training', 'Systems', 'Who is this guidance for?'
+      'Last modified date', 'Scheme', 'Scheme year', 'Owner email', 'Systems', 'Who is this guidance for?'
     ])
     expect(information.getByRole('link', { name: 'owner@example.com' })).toHaveAttribute('href', 'mailto:owner%40example.com')
     expect(information.getAllByText('Not provided')).not.toHaveLength(0)
+  })
+
+  describe('with guide purpose on', () => {
+    beforeEach(() => {
+      config.set('featureFlags.guidePurpose', true)
+    })
+
+    afterEach(() => {
+      config.set('featureFlags.guidePurpose', false)
+    })
+
+    test('shows purpose and required knowledge', async () => {
+      const information = within(informationOf(await guidePageAfter(true)))
+
+      expect(information.getAllByRole('term').map(term => term.textContent)).toEqual([
+        'Last modified date', 'Scheme', 'Scheme year', 'Owner email', 'Purpose of guidance',
+        'Required knowledge and training', 'Systems', 'Who is this guidance for?'
+      ])
+    })
   })
 
   test('is hidden again once the user hides it', async () => {
