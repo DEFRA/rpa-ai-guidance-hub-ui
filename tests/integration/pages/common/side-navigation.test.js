@@ -684,7 +684,7 @@ describe('Side navigation', () => {
       expect(box).toHaveAttribute('placeholder', 'Search all guides')
     })
 
-    test('has a Search button for its box, styled to be big enough to press once it has focus', async () => {
+    test('has a Search button for its box: a submit button, with the classes that hide it and size it on focus', async () => {
       const search = (await navOf('/create-guidance/upload-guide')).getByRole('search')
       const button = within(search).getByRole('button', { name: 'Search' })
 

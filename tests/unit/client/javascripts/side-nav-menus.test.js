@@ -3,6 +3,11 @@ import { screen } from '@testing-library/dom'
 
 import { initSideNavMenus } from '../../../../src/client/javascripts/side-nav-menus.js'
 
+// The script listens on the document, which outlives each test: take off
+// what each test added, so one test's menus do not answer another's clicks.
+const listenOnDocument = document.addEventListener.bind(document)
+let documentListeners
+
 describe('initSideNavMenus', () => {
   /** Two pinned guides, each with its menu, as `common/side-nav.njk` makes them. */
   function render () {
@@ -31,16 +36,51 @@ describe('initSideNavMenus', () => {
       </nav>`
   }
 
-  // jsdom fires a details element's toggle event after a task.
-  const toggled = () => new Promise(resolve => setTimeout(resolve))
-  const menuOf = (guide) => screen.getByText(`More actions for ${guide}`).parentElement
-  const buttonOf = (guide) => screen.getByText(`More actions for ${guide}`)
-  const press = (element, key) => element.dispatchEvent(
-    new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
-  )
-  const moveFocus = (from, to) => from.dispatchEvent(
-    new window.FocusEvent('focusout', { relatedTarget: to, bubbles: true })
-  )
+  /**
+   * @returns {Promise<void>} Once a menu's toggle event has fired: jsdom fires
+   *   a details element's after a task
+   */
+  function toggled () {
+    return new Promise(resolve => setTimeout(resolve))
+  }
+
+  /**
+   * @param {string} guide
+   * @returns {HTMLElement} The button of the guide's menu
+   */
+  function buttonOf (guide) {
+    return screen.getByText(`More actions for ${guide}`)
+  }
+
+  /**
+   * @param {string} guide
+   * @returns {HTMLDetailsElement} The guide's menu
+   */
+  function menuOf (guide) {
+    return buttonOf(guide).parentElement
+  }
+
+  /**
+   * @param {Element} element - Where the key is pressed
+   * @param {string} key
+   * @returns {boolean} False when the press was cancelled
+   */
+  function press (element, key) {
+    return element.dispatchEvent(
+      new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+    )
+  }
+
+  /**
+   * @param {Element} from - What focus leaves
+   * @param {Element|null} to - What takes it; null when the page loses it
+   * @returns {boolean}
+   */
+  function moveFocus (from, to) {
+    return from.dispatchEvent(
+      new window.FocusEvent('focusout', { relatedTarget: to, bubbles: true })
+    )
+  }
 
   /**
    * @param {string} guide
@@ -56,11 +96,17 @@ describe('initSideNavMenus', () => {
   }
 
   beforeEach(() => {
+    documentListeners = []
+    vi.spyOn(document, 'addEventListener').mockImplementation((...listener) => {
+      documentListeners.push(listener)
+      listenOnDocument(...listener)
+    })
     render()
     initSideNavMenus()
   })
 
   afterEach(() => {
+    documentListeners.forEach(listener => document.removeEventListener(...listener))
     vi.restoreAllMocks()
     document.body.innerHTML = ''
   })
@@ -158,10 +204,10 @@ describe('initSideNavMenus', () => {
 
   test('does nothing on a page with no menus', () => {
     document.body.innerHTML = '<nav aria-label="Guidance hub"><a href="/hub">Hub</a></nav>'
-    const listen = vi.spyOn(document, 'addEventListener')
+    document.addEventListener.mockClear()
 
     initSideNavMenus()
 
-    expect(listen).not.toHaveBeenCalled()
+    expect(document.addEventListener).not.toHaveBeenCalled()
   })
 })
