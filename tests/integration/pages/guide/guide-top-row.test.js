@@ -86,7 +86,7 @@ describe('A guide\'s top row', () => {
     }
   })
 
-  test('names each page width, so focus comes back to the one chosen after the page reloads', async () => {
+  test('marks each page width as a focus-return target of its own', async () => {
     const page = await guidePage()
     const widths = within(page.getByRole('group', { name: 'Page width' }))
 

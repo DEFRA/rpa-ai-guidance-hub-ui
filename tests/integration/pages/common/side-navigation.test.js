@@ -883,7 +883,7 @@ describe('Side navigation', () => {
           .toHaveFormValues({ collapsed: 'true', returnTo: '/hub' })
       })
 
-      test('takes focus after the page reloads when the navigation\'s own button, folded or open, cannot', async () => {
+      test('is marked as the same focus-return target as the navigation\'s own button, folded or open, and comes after it', async () => {
         const open = await pageAt('/create-guidance/upload-guide')
         const { cookie } = await fold(await loginAsDevUser(server), true, '/hub')
         const folded = await pageAt('/hub', cookie)

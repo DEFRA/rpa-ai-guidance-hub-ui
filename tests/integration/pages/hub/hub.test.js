@@ -715,7 +715,7 @@ describe('#hubController', () => {
       expect(page.getByText('(Most relevant once you search)')).toBeInTheDocument()
     })
 
-    test('sort with a button beside the sort, not as soon as the sort changes', async () => {
+    test('have a Sort button beside the sort, in the sort\'s form, and no hook to send the sort on change', async () => {
       const { page } = await hubWith({})
       const sort = page.getByRole('combobox', { name: 'Sort by:' })
       const button = page.getByRole('button', { name: 'Sort' })

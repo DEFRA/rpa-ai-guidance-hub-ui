@@ -3,6 +3,22 @@ import { screen } from '@testing-library/dom'
 
 import { initFocusReturn } from '../../../../src/client/javascripts/focus-return.js'
 
+// The script listens on the document, which outlives each test and each page
+// a test loads: take off what each added, so one page's listener does not
+// answer another's forms.
+const listenOnDocument = document.addEventListener.bind(document)
+let documentListeners
+
+/**
+ * Takes off the listeners the page being left put on the document, as the
+ * browser does when it leaves a page.
+ *
+ * @returns {void}
+ */
+function leavePage () {
+  documentListeners.splice(0).forEach(listener => document.removeEventListener(...listener))
+}
+
 describe('initFocusReturn', () => {
   /**
    * A page with the open side navigation's button, the page widths and a
@@ -34,6 +50,18 @@ describe('initFocusReturn', () => {
   }
 
   /**
+   * Leaves the page the test is on and loads another, as the browser does.
+   *
+   * @param {() => void} [page] - Renders the page loaded
+   * @returns {void}
+   */
+  function load (page = render) {
+    leavePage()
+    page()
+    initFocusReturn()
+  }
+
+  /**
    * Presses a button on one page and loads the next, which the form's reply
    * sends the browser to.
    *
@@ -45,17 +73,21 @@ describe('initFocusReturn', () => {
     const button = screen.getByRole('button', { name })
 
     button.form.requestSubmit(button)
-    nextPage()
-    initFocusReturn()
+    load(nextPage)
   }
 
   beforeEach(() => {
+    documentListeners = []
+    vi.spyOn(document, 'addEventListener').mockImplementation((...listener) => {
+      documentListeners.push(listener)
+      listenOnDocument(...listener)
+    })
     window.sessionStorage.clear()
-    render()
-    initFocusReturn()
+    load()
   })
 
   afterEach(() => {
+    leavePage()
     vi.restoreAllMocks()
     document.body.innerHTML = ''
   })
@@ -88,8 +120,7 @@ describe('initFocusReturn', () => {
 
   test('does it once: the page after that starts as any other', () => {
     pressAndReload('Wide')
-    render()
-    initFocusReturn()
+    load()
 
     expect(document.body).toHaveFocus()
   })
