@@ -2,7 +2,7 @@ ARG PARENT_VERSION=3.2.8-node24.22.3
 ARG PORT=3000
 ARG PORT_DEBUG=9229
 
-FROM defradigital/node-development:3.2.8-node24.22.3 AS development
+FROM defradigital/node-development:3.2.9-node24.22.3 AS development
 
 ENV TZ="Europe/London"
 
@@ -24,7 +24,7 @@ ENV NODE_ENV=production
 
 RUN npm run build
 
-FROM defradigital/node:3.2.8-node24.22.3 AS production
+FROM defradigital/node:3.2.9-node24.22.3 AS production
 
 ENV TZ="Europe/London"
 
