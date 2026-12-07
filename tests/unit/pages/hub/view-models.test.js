@@ -57,6 +57,31 @@ describe('#HubViewModel', () => {
     })
   })
 
+  test('calls the page of every guide by the hub\'s own name', () => {
+    const viewModel = new HubViewModel()
+
+    expect(viewModel.heading).toBe('RPA Guidance hub')
+    expect(viewModel.pageTitle).toBe('RPA Guidance Hub')
+  })
+
+  test.each([
+    ['recentlyOpened', 'Recently opened guidance'],
+    ['pinned', 'Pinned guidance'],
+    ['bookmarkedGuides', 'Bookmarked guidance']
+  ])('calls the page of the %s list "%s", in its heading and its title', (shown, name) => {
+    const viewModel = new HubViewModel({ shown })
+
+    expect(viewModel.heading).toBe(name)
+    expect(viewModel.pageTitle).toBe(name)
+  })
+
+  test('leaves the case that the bookmarked guides are narrowed to out of the page\'s heading and title', () => {
+    const viewModel = new HubViewModel({ shown: 'bookmarkedGuides', narrowedTo: { key: 'key-1', text: 'Case: W1234567' } })
+
+    expect(viewModel.heading).toBe('Bookmarked guidance')
+    expect(viewModel.pageTitle).toBe('Bookmarked guidance')
+  })
+
   describe('bookmarkedGuides', () => {
     const guide = {
       id: 'guide-1',
@@ -564,6 +589,13 @@ describe('HubViewModel search', () => {
       expect(viewModel.pageTitle).toBe('Search results for ‘claim’ in CS final payments')
     })
 
+    test('names the page by the words and "this guide" when its sections give an empty title', () => {
+      const viewModel = searched({ total: 1, results: [{ ...result, documentTitle: '' }] }, 1, GUIDE)
+
+      expect(viewModel.heading).toBe('Search results for ‘claim’ in this guide')
+      expect(viewModel.search.summary).toBeNull()
+    })
+
     test('names the page by the words and "this guide" when the guide has no sections to give its title', () => {
       const viewModel = searched({ total: 0, results: [] }, 1, GUIDE)
 
@@ -627,32 +659,5 @@ describe('HubViewModel search', () => {
 
     expect(viewModel.heading).toBe('RPA Guidance hub')
     expect(viewModel.pageTitle).toBe('Error: RPA Guidance Hub')
-  })
-})
-
-describe('HubViewModel list names', () => {
-  test('calls the page of every guide by the hub\'s own name', () => {
-    const viewModel = new HubViewModel()
-
-    expect(viewModel.heading).toBe('RPA Guidance hub')
-    expect(viewModel.pageTitle).toBe('RPA Guidance Hub')
-  })
-
-  test.each([
-    ['recentlyOpened', 'Recently opened guidance'],
-    ['pinned', 'Pinned guidance'],
-    ['bookmarkedGuides', 'Bookmarked guidance']
-  ])('calls the page of the %s list "%s", in its heading and its title', (shown, name) => {
-    const viewModel = new HubViewModel({ shown })
-
-    expect(viewModel.heading).toBe(name)
-    expect(viewModel.pageTitle).toBe(name)
-  })
-
-  test('leaves the case that the bookmarked guides are narrowed to out of the page\'s heading and title', () => {
-    const viewModel = new HubViewModel({ shown: 'bookmarkedGuides', narrowedTo: { key: 'key-1', text: 'Case: W1234567' } })
-
-    expect(viewModel.heading).toBe('Bookmarked guidance')
-    expect(viewModel.pageTitle).toBe('Bookmarked guidance')
   })
 })

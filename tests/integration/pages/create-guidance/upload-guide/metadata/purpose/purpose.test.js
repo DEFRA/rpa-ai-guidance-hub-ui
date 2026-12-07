@@ -157,7 +157,9 @@ describe('#purposeController Integration', () => {
 
       const response = await server.inject({ method: 'GET', url: PURPOSE_URL, headers: { cookie } })
 
-      expect(pageOf(response.payload).document.title).toBe('Owner and purpose | RPA Guidance Hub')
+      const page = pageOf(response.payload)
+      expect(page.getByRole('heading', { level: 1, name: 'Owner and purpose' })).toBeInTheDocument()
+      expect(page.document.title).toBe('Owner and purpose | RPA Guidance Hub')
     })
 
     test('POST with errors says "Error: " first in the page title, and not in the heading', async () => {

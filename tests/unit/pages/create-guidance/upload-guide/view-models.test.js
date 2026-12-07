@@ -8,7 +8,7 @@ describe('UploadGuidanceViewModel', () => {
     expect(viewModel.uploadUrl).toBe(`${CDP_UPLOADER_BROWSER_URL}/u-1`)
   })
 
-  test('titles the page as its heading names it, Upload guidance', () => {
+  test('titles the page "Upload guidance"', () => {
     const viewModel = new UploadGuidanceViewModel({ uploadId: 'u-1' })
 
     expect(viewModel.pageTitle).toBe('Upload guidance')

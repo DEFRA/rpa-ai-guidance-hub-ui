@@ -78,7 +78,9 @@ describe('#uploadGuideController', () => {
 
     const { payload } = await server.inject({ method: 'GET', url: '/create-guidance/upload-guide', headers: { cookie } })
 
-    expect(pageOf(payload).document.title).toBe('Upload guidance | RPA Guidance Hub')
+    const page = pageOf(payload)
+    expect(page.getByRole('heading', { level: 1, name: 'Upload guidance' })).toBeInTheDocument()
+    expect(page.document.title).toBe('Upload guidance | RPA Guidance Hub')
   })
 
   describe('once a migration has been started', () => {

@@ -151,7 +151,7 @@ describe('#GuideDetailsViewModel', () => {
     expect(viewModel.lastModifiedDate).toBe('10 May 2026')
   })
 
-  test('fromSession() titles the page as its heading names it', () => {
+  test('fromSession() titles the page "The guide\'s details", with no "Error: "', () => {
     const viewModel = GuideDetailsViewModel.fromSession()
 
     expect(viewModel.pageTitle).toBe('The guide\'s details')

@@ -618,10 +618,11 @@ describe('#hubController', () => {
     test('escapes the words in the page\'s heading and title', async () => {
       nock(SEARCH_API_BASE_URL).get('/v1/search').query(true).reply(statusCodes.HTTP_STATUS_OK, searchApi.documentSearchResponse({ results: [], total: 0 }))
 
-      const { page } = await searchAt('/hub?q=%3Cscript%3Ex%3C%2Fscript%3E')
+      // Unescaped, the words would end the title early and start a script.
+      const { page } = await searchAt('/hub?q=%3C%2Ftitle%3E%3Cscript%3Ex%3C%2Fscript%3E')
 
-      expect(page.getByRole('heading', { level: 1, name: 'Search results for ‘<script>x</script>’' })).toBeInTheDocument()
-      expect(page.document.title).toBe('Search results for ‘<script>x</script>’ | RPA Guidance Hub')
+      expect(page.getByRole('heading', { level: 1, name: 'Search results for ‘</title><script>x</script>’' })).toBeInTheDocument()
+      expect(page.document.title).toBe('Search results for ‘</title><script>x</script>’ | RPA Guidance Hub')
       expect(page.document.querySelector('main script')).not.toBeInTheDocument()
     })
 
@@ -639,7 +640,7 @@ describe('#hubController', () => {
       const { page } = await searchAt('/hub?q=claim')
 
       expect(page.queryByRole('alert')).not.toBeInTheDocument()
-      expect(page.document.title).not.toMatch(/^Error: /)
+      expect(page.document.title).toBe('Search results for ‘claim’ | RPA Guidance Hub')
     })
 
     test('lists every guide, saying the words must be shorter, rather than searching for more than the search service takes', async () => {

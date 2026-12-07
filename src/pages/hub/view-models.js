@@ -479,7 +479,7 @@ function _buildGuideSearch (search) {
     words: search.words,
     // Its guide too, so it is not taken for the search of every guide; a
     // guide with no sections to show does not give its title.
-    name: `${_searchName(search.words)} in ${guideTitle ?? 'this guide'}`,
+    name: `${_searchName(search.words)} in ${guideTitle || 'this guide'}`,
     heading: _counted(found.total, 'match', 'matches'),
     summary: guideTitle ? `In ${guideTitle}` : null,
     backLink: { href: searchHref({ words: search.words }), text: 'All guides with these words' },
