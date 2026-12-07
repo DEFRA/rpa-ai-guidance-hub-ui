@@ -60,7 +60,7 @@ describe('uploadGuideController', () => {
 
         expect(h.view).toHaveBeenCalledWith(UPLOAD_GUIDANCE_VIEW, expect.objectContaining({
           page: 'upload single guidance document',
-          pageTitle: 'Upload a single guidance document',
+          pageTitle: 'Upload guidance',
           uploadUrl: expect.stringContaining('/new-upload-id')
         }))
       })
@@ -196,7 +196,7 @@ describe('uploadGuideController', () => {
 
         expect(h.view).toHaveBeenCalledWith(UPLOAD_GUIDANCE_VIEW, expect.objectContaining({
           page: 'upload single guidance document',
-          pageTitle: 'Upload a single guidance document',
+          pageTitle: 'Upload guidance',
           uploadUrl: expect.stringContaining('/u-1')
         }))
       })

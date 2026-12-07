@@ -378,6 +378,22 @@ describe('Choosing whether an upload is a new guide or a new version of one', ()
       .toHaveAttribute('href', '#kind')
   })
 
+  test('says "Error: " first in the page title, and not in the question, when it asks again', async () => {
+    const cookie = await processed()
+    mockGuidesLike(FILE_TITLE, LIKE_THE_FILE)
+
+    const response = await server.inject({
+      method: 'POST',
+      url: CHOICE_URL,
+      payload: { q: FILE_TITLE },
+      headers: { cookie }
+    })
+
+    const page = pageOf(response.payload)
+    expect(page.document.title).toBe('Error: Is this a new guide, or a new version of one we already have? | RPA Guidance Hub')
+    expect(page.getByRole('heading', { level: 1, name: 'Is this a new guide, or a new version of one we already have?' })).toBeInTheDocument()
+  })
+
   test('asks again when nothing is chosen, saying search is not available where the guides would be, when the search fails', async () => {
     const cookie = await processed()
     mockSearchFails(FILE_TITLE)

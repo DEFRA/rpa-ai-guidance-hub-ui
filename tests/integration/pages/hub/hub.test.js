@@ -227,6 +227,13 @@ describe('#hubController', () => {
       expect(links).toEqual([`/guides/${SECOND}`, `/guides/${FIRST}`])
     })
 
+    test('is called by the hub\'s own name, in its heading and its title', async () => {
+      const page = await hubListing([guideSummaryResponse()])
+
+      expect(page.getByRole('heading', { level: 1, name: 'RPA Guidance hub' })).toBeInTheDocument()
+      expect(page.document.title).toBe('RPA Guidance Hub | RPA Guidance Hub')
+    })
+
     test('heads the list with how many guides there are, and says which it is showing', async () => {
       const page = await hubListing([guideSummaryResponse({ id: 'guide-1' }), guideSummaryResponse({ id: 'guide-2' })])
 
@@ -582,6 +589,42 @@ describe('#hubController', () => {
       expect(page.document.querySelector('#hub-filters input[type="hidden"][name="q"]')).toHaveValue('claim rules')
     })
 
+    test('names the page by the words searched for, in its heading and its title', async () => {
+      nock(SEARCH_API_BASE_URL).get('/v1/search').query(true).reply(statusCodes.HTTP_STATUS_OK, searchApi.documentSearchResponse())
+
+      const { page } = await searchAt('/hub?q=claim+rules')
+
+      expect(page.getByRole('heading', { level: 1, name: 'Search results for ‘claim rules’' })).toBeInTheDocument()
+      expect(page.document.title).toBe('Search results for ‘claim rules’ | RPA Guidance Hub')
+    })
+
+    test('gives the heading GOV.UK\'s class that lets a long word break', async () => {
+      nock(SEARCH_API_BASE_URL).get('/v1/search').query(true).reply(statusCodes.HTTP_STATUS_OK, searchApi.documentSearchResponse())
+
+      const { page } = await searchAt('/hub?q=claim+rules')
+
+      expect(page.getByRole('heading', { level: 1 })).toHaveClass('govuk-!-text-break-word')
+    })
+
+    test('names the page of a search inside one guide by the words and the guide, in its heading and its title', async () => {
+      nock(SEARCH_API_BASE_URL).get('/v1/search').query(true).reply(statusCodes.HTTP_STATUS_OK, searchApi.searchResponse())
+
+      const { page } = await searchAt(`/hub?q=claim+rules&guide=${GUIDE}`)
+
+      expect(page.getByRole('heading', { level: 1, name: 'Search results for ‘claim rules’ in Countryside Stewardship final payments' })).toBeInTheDocument()
+      expect(page.document.title).toBe('Search results for ‘claim rules’ in Countryside Stewardship final payments | RPA Guidance Hub')
+    })
+
+    test('escapes the words in the page\'s heading and title', async () => {
+      nock(SEARCH_API_BASE_URL).get('/v1/search').query(true).reply(statusCodes.HTTP_STATUS_OK, searchApi.documentSearchResponse({ results: [], total: 0 }))
+
+      const { page } = await searchAt('/hub?q=%3Cscript%3Ex%3C%2Fscript%3E')
+
+      expect(page.getByRole('heading', { level: 1, name: 'Search results for ‘<script>x</script>’' })).toBeInTheDocument()
+      expect(page.document.title).toBe('Search results for ‘<script>x</script>’ | RPA Guidance Hub')
+      expect(page.document.querySelector('main script')).not.toBeInTheDocument()
+    })
+
     test('says there is an error in the page title when search is not available', async () => {
       nock(SEARCH_API_BASE_URL).get('/v1/search').query(true).reply(statusCodes.HTTP_STATUS_INTERNAL_SERVER_ERROR)
 
@@ -596,7 +639,7 @@ describe('#hubController', () => {
       const { page } = await searchAt('/hub?q=claim')
 
       expect(page.queryByRole('alert')).not.toBeInTheDocument()
-      expect(page.document.title).toMatch(/^RPA Guidance Hub/)
+      expect(page.document.title).not.toMatch(/^Error: /)
     })
 
     test('lists every guide, saying the words must be shorter, rather than searching for more than the search service takes', async () => {
@@ -914,6 +957,18 @@ describe('#hubController', () => {
       expect(year).toBeDisabled()
     })
 
+    test('have a page of their own called Pinned guidance, in its heading and its title', async () => {
+      nock.cleanAll()
+      const cookie = await signedIn({})
+      nock(GUIDANCE_API_BASE_URL).get(`/users/${USER_ID}/pins`).reply(statusCodes.HTTP_STATUS_OK, pinnedGuidesResponse({ items: [] }))
+
+      const { payload } = await server.inject({ method: 'GET', url: '/hub/pinned', headers: { cookie } })
+      const page = pageOf(payload)
+
+      expect(page.getByRole('heading', { level: 1, name: 'Pinned guidance' })).toBeInTheDocument()
+      expect(page.document.title).toBe('Pinned guidance | RPA Guidance Hub')
+    })
+
     test('say on their own page when nothing is pinned yet', async () => {
       nock.cleanAll()
       const cookie = await signedIn({})
@@ -1016,6 +1071,18 @@ describe('#hubController', () => {
       expect(page.queryByRole('combobox', { name: 'Sort by:' })).not.toBeInTheDocument()
     })
 
+    test('have a page of their own called Recently opened guidance, in its heading and its title', async () => {
+      nock.cleanAll()
+      const cookie = await signedIn({})
+      nock(GUIDANCE_API_BASE_URL).get(`/users/${USER_ID}/recently-opened`).reply(statusCodes.HTTP_STATUS_OK, recentlyOpenedResponse({ items: [] }))
+
+      const { payload } = await server.inject({ method: 'GET', url: '/hub/recently-opened', headers: { cookie } })
+      const page = pageOf(payload)
+
+      expect(page.getByRole('heading', { level: 1, name: 'Recently opened guidance' })).toBeInTheDocument()
+      expect(page.document.title).toBe('Recently opened guidance | RPA Guidance Hub')
+    })
+
     test('say on their own page when none has been opened yet', async () => {
       nock.cleanAll()
       const cookie = await signedIn({})
@@ -1093,6 +1160,18 @@ describe('#hubController', () => {
       expect(page.queryByRole('combobox', { name: 'Sort by:' })).not.toBeInTheDocument()
     })
 
+    test('have a page of their own called Bookmarked guidance, in its heading and its title', async () => {
+      nock.cleanAll()
+      const cookie = await signedIn({})
+      nock(GUIDANCE_API_BASE_URL).get(`/users/${USER_ID}/bookmarked-guides`).reply(statusCodes.HTTP_STATUS_OK, bookmarkedGuidesResponse({ items: [] }))
+
+      const { payload } = await server.inject({ method: 'GET', url: '/hub/bookmarked-guides', headers: { cookie } })
+      const page = pageOf(payload)
+
+      expect(page.getByRole('heading', { level: 1, name: 'Bookmarked guidance' })).toBeInTheDocument()
+      expect(page.document.title).toBe('Bookmarked guidance | RPA Guidance Hub')
+    })
+
     test('say on their own page when none is bookmarked yet', async () => {
       nock.cleanAll()
       const cookie = await signedIn({})
@@ -1166,6 +1245,13 @@ describe('#hubController', () => {
         const { page } = await narrowedPage(NARROWED)
 
         expect(page.document.title).not.toMatch(/W1234567|case|sbi/i)
+      })
+
+      test('keep the page\'s own name, Bookmarked guidance, in its heading and its title', async () => {
+        const { page } = await narrowedPage(NARROWED)
+
+        expect(page.getByRole('heading', { level: 1, name: 'Bookmarked guidance' })).toBeInTheDocument()
+        expect(page.document.title).toBe('Bookmarked guidance | RPA Guidance Hub')
       })
 
       test('mark the case as the current page in the side navigation, and "Bookmarked" only as the list it belongs to', async () => {

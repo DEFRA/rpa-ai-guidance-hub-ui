@@ -38,6 +38,22 @@ function mapValidationError (err, fieldHrefMap = {}) {
   return { errors, errorList }
 }
 
+/**
+ * A form page's title: its heading, with "Error: " before it when the form
+ * has errors, as GOV.UK's error summary asks. Without JavaScript nothing moves
+ * focus to the summary, so the title is the first thing to say that the page
+ * that came back has errors.
+ *
+ * @param {string} heading - The page's h1
+ * @param {Array<{text: string, href?: string}>} errorList - As the error
+ *   summary lists them
+ * @returns {string}
+ */
+function titleFor (heading, errorList) {
+  return errorList.length > 0 ? `Error: ${heading}` : heading
+}
+
 export {
-  mapValidationError
+  mapValidationError,
+  titleFor
 }

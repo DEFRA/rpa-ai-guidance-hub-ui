@@ -101,6 +101,25 @@ describe('CheckAnswersViewModel', () => {
     ])
   })
 
+  test('fromSubmissionError() says "Error: " first in the page title', () => {
+    const errored = CheckAnswersViewModel.fromSubmissionError(
+      CheckAnswersViewModel.fromSession(),
+      'The document could not be converted. Try again.'
+    )
+
+    expect(errored.pageTitle).toBe('Error: Check the details before you convert')
+  })
+
+  test('fromValidationError() says "Error: " first in the page title', () => {
+    const err = {
+      details: [{ path: ['owner'], message: 'Enter an email address' }]
+    }
+
+    const viewModel = CheckAnswersViewModel.fromValidationError({ metadata: { guideTitle: 'A title', owner: '' } }, err)
+
+    expect(viewModel.pageTitle).toBe('Error: Check the details before you convert')
+  })
+
   test('fromValidationError() keeps the summary cards and maps errors back to their screen', () => {
     const err = {
       details: [

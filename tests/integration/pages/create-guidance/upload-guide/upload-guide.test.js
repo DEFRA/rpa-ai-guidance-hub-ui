@@ -72,6 +72,15 @@ describe('#uploadGuideController', () => {
     expect(pageOf(payload).getByRole('heading', { level: 1, name: 'Upload guidance' })).toBeInTheDocument()
   })
 
+  test('GET /create-guidance/upload-guide titles the page as its heading names it, Upload guidance', async () => {
+    const cookie = await loginAsDevUser(server)
+    nock(CDP_UPLOADER_URL).post('/initiate').reply(statusCodes.HTTP_STATUS_OK, initiateUploadResponse({ uploadId: 'u-123' }))
+
+    const { payload } = await server.inject({ method: 'GET', url: '/create-guidance/upload-guide', headers: { cookie } })
+
+    expect(pageOf(payload).document.title).toBe('Upload guidance | RPA Guidance Hub')
+  })
+
   describe('once a migration has been started', () => {
     test('renders the upload page while the upload form has not been submitted', async () => {
       const { uploadId, cookie } = await startMigration(server, await loginAsDevUser(server))

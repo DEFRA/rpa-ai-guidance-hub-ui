@@ -12,7 +12,7 @@ class UploadGuidanceViewModel {
     this.uploadUrl = `${CDP_UPLOADER_BROWSER_URL}/${data.uploadId}`
   }
 
-  pageTitle = 'Upload a single guidance document'
+  pageTitle = 'Upload guidance'
   page = 'upload single guidance document'
 }
 

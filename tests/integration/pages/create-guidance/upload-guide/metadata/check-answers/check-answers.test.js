@@ -854,7 +854,7 @@ describe('#checkAnswersController Integration', () => {
       }
     })
 
-    test('POST redisplays check answers with an error summary when a saved answer is no longer a valid reference option', async () => {
+    test('POST redisplays check answers with an error summary, and "Error: " first in the page title, when a saved answer is no longer a valid reference option', async () => {
       const devCookie = await loginAsDevUser(server)
       const cookie = await completeAllMetadata(server, devCookie)
 
@@ -883,10 +883,13 @@ describe('#checkAnswersController Integration', () => {
         headers: { cookie }
       })
 
-      const errors = errorSummaryOf(pageOf(response.payload))
+      const page = pageOf(response.payload)
+      const errors = errorSummaryOf(page)
       expect(response.statusCode).toBe(statusCodes.HTTP_STATUS_BAD_REQUEST)
       expect(errors.getByRole('heading', { name: 'There is a problem' })).toBeInTheDocument()
       expect(errors.getByRole('link', { name: METADATA_MESSAGES.schemeRequired })).toBeInTheDocument()
+      expect(page.document.title).toBe('Error: Check the details before you convert | RPA Guidance Hub')
+      expect(page.getByRole('heading', { level: 1, name: 'Check the details before you convert' })).toBeInTheDocument()
     })
   })
 

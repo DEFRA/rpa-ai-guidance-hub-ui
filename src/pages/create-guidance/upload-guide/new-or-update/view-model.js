@@ -1,10 +1,12 @@
+import { titleFor } from '../../form-errors.js'
+
 const CHOICE_URL = '/create-guidance/upload-guide/new-or-update'
 
 /**
  * Whether an upload is a new guide or a new version of one, and which.
  */
 class ChoiceViewModel {
-  pageTitle = 'Is this a new guide, or a new version of one we already have?'
+  heading = 'Is this a new guide, or a new version of one we already have?'
   pageHref = CHOICE_URL
 
   /**
@@ -28,6 +30,7 @@ class ChoiceViewModel {
     }))
     this.errors = errors
     this.errorList = errorList
+    this.pageTitle = titleFor(this.heading, errorList)
   }
 }
 
