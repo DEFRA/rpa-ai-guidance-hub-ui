@@ -509,6 +509,30 @@ function _buildSearch (search) {
 }
 
 /**
+ * @private
+ * What the page is called, in its h1 and in its title. A search or one of the
+ * user's lists has a name of its own, which both say; the hub's own page, of
+ * every guide, keeps the hub's. The title says first when the page has an
+ * error, which only the hub's own page shows.
+ *
+ * @param {Object} page
+ * @param {{name: string}|null} page.search - As `_buildSearch` makes it
+ * @param {string} page.shown - The HubViewModel list that the page shows
+ * @param {boolean} page.searchUnavailable
+ * @param {boolean} page.wordsTooLong
+ * @returns {{heading: string, pageTitle: string}}
+ */
+function _pageNames ({ search, shown, searchUnavailable, wordsTooLong }) {
+  const name = search?.name ?? LIST_NAMES[shown]
+  const prefix = searchUnavailable || wordsTooLong ? 'Error: ' : ''
+
+  return {
+    heading: name ?? HUB_HEADING,
+    pageTitle: `${prefix}${name ?? HUB_TITLE}`
+  }
+}
+
+/**
  * HubViewModel - The lists of guides the hub shows: every guide, and the
  * user's own lists. Each is built from data rather than pre-rendered HTML, so
  * Nunjucks' auto-escaping is what makes the output safe.
@@ -595,13 +619,10 @@ class HubViewModel {
     this.searchUnavailable = searchUnavailable
     this.wordsTooLong = wordsTooLong
 
-    // A search or one of the user's lists has a name of its own, which its
-    // h1 and its title both say; the hub's own page keeps the hub's.
-    const name = this.search?.name ?? LIST_NAMES[shown] ?? null
-    const hasError = searchUnavailable || wordsTooLong
+    const { heading, pageTitle } = _pageNames({ search: this.search, shown, searchUnavailable, wordsTooLong })
 
-    this.heading = name ?? HUB_HEADING
-    this.pageTitle = `${hasError ? 'Error: ' : ''}${name ?? HUB_TITLE}`
+    this.heading = heading
+    this.pageTitle = pageTitle
   }
 }
 
