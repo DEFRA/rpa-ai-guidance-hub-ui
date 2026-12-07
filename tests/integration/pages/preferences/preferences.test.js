@@ -5,6 +5,7 @@ import nock from 'nock'
 import { config } from '../../../../src/config/config.js'
 import { createServer } from '../../../../src/server/server.js'
 import { userResponse } from '../../../fixtures/guidance-api.js'
+import { postWithCrumb } from '../../helpers/crumb.js'
 import { loginAsDevUser } from '../../helpers/login.js'
 import { keepPreferencesInTheApi } from '../../helpers/preferences-api.js'
 
@@ -35,8 +36,7 @@ describe('POST /preferences', () => {
   })
 
   function send (payload) {
-    return server.inject({
-      method: 'POST',
+    return postWithCrumb(server, {
       url: '/preferences',
       headers: { cookie },
       payload

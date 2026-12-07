@@ -38,6 +38,7 @@
       {% endif %}
 
       <form method="post">
+        {% include "common/csrf-field.njk" %}
         <span id="conversion-error"></span>
         {{ govukButton({ text: "Convert document" }) }}
       </form>

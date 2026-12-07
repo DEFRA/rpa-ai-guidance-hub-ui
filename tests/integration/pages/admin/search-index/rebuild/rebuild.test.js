@@ -4,6 +4,7 @@ import nock from 'nock'
 
 import { config } from '../../../../../../src/config/config.js'
 import { createServer } from '../../../../../../src/server/server.js'
+import { crumbOf, crumbsOf, postWithCrumb } from '../../../../helpers/crumb.js'
 import { findTheUserInTheApi } from '../../../../helpers/admin-api.js'
 import { mergeCookies } from '../../../../helpers/cookies.js'
 import { loginAsDevUser } from '../../../../helpers/login.js'
@@ -39,8 +40,7 @@ describe('Rebuild search index page', () => {
   })
 
   function post () {
-    return server.inject({
-      method: 'POST',
+    return postWithCrumb(server, {
       url: REBUILD_URL,
       headers: { cookie },
       payload: {}
@@ -73,6 +73,12 @@ describe('Rebuild search index page', () => {
         .toHaveAttribute('data-prevent-double-click', 'true')
       expect(page.getByRole('link', { name: 'Cancel' }))
         .toHaveAttribute('href', SEARCH_INDEX_URL)
+    })
+
+    test('sends the CSRF token', async () => {
+      const { payload } = await server.inject({ method: 'GET', url: REBUILD_URL, headers: { cookie } })
+
+      expect(crumbsOf(pageOf(payload).document)).toEqual(new Set([crumbOf(cookie)]))
     })
 
     test('does not rebuild anything', async () => {

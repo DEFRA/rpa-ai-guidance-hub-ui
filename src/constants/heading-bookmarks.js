@@ -80,17 +80,20 @@ function headingBookmarkHtml ({ href, bookmarkedTo }, heading) {
  *
  * @param {HeadingPin} pin
  * @param {string} heading - The heading's text
+ * @param {{ name: string, value: string }} [csrf] - The token the form sends
  * @returns {string} HTML
  */
-function headingPinHtml ({ guideId, section, anchor, returnTo, pinned }, heading) {
+function headingPinHtml ({ guideId, section, anchor, returnTo, pinned }, heading, csrf) {
   const label = pinned ? 'Unpin section' : 'Pin section'
   const fields = pinned
     ? { guideId, pin: 'false', position: pinned.position, sectionId: pinned.sectionId, section, anchor, returnTo }
     : { guideId, pin: 'true', section, anchor, returnTo }
   const follows = pinned ? ` data-reorder-follows="${_escape(pinned.key)}"` : ''
+  const token = csrf ? `<input type="hidden" name="${_escape(csrf.name)}" value="${_escape(csrf.value)}">` : ''
 
   return [
     `<form class="app-guide-section-pin" method="post" action="/pin-toggle"${follows}>`,
+    token,
     ...Object.entries(fields).map(([name, value]) => `<input type="hidden" name="${name}" value="${_escape(value)}">`),
     `<button type="submit" class="app-guide-section-pin__button${pinned ? ' app-guide-section-pin__button--active' : ''}" data-side-nav-tooltip>`,
     `<svg ${ICON_ATTRIBUTES}><path${pinned ? ' fill="currentColor"' : ''} d="${STAR_PATH}"/></svg>`,
@@ -107,10 +110,11 @@ function headingPinHtml ({ guideId, section, anchor, returnTo, pinned }, heading
  *
  * @param {HeadingBookmark} controls
  * @param {string} heading - The heading's text
+ * @param {{ name: string, value: string }} [csrf] - The token the star's form sends
  * @returns {string} HTML
  */
-function headingControlsHtml (controls, heading) {
-  return (controls.pin ? headingPinHtml(controls.pin, heading) : '') + headingBookmarkHtml(controls, heading)
+function headingControlsHtml (controls, heading, csrf) {
+  return (controls.pin ? headingPinHtml(controls.pin, heading, csrf) : '') + headingBookmarkHtml(controls, heading)
 }
 
 /**

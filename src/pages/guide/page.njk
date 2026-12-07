@@ -87,6 +87,7 @@
                aria-pressed. #}
             {% if pin %}
               <form class="app-pin-form" method="post" action="/pin-toggle"{% if pin.pinned %} data-reorder-follows="{{ guideId }}"{% endif %}>
+                {% include "common/csrf-field.njk" %}
                 <input type="hidden" name="guideId" value="{{ guideId }}">
                 <input type="hidden" name="pin" value="{{ 'false' if pin.pinned else 'true' }}">
                 {% if pin.pinned %}<input type="hidden" name="position" value="{{ pin.position }}">{% endif %}
@@ -101,6 +102,7 @@
                as the guide format has. Once the page is back, focus is on the
                width chosen (focus-return.js). #}
             <form class="app-guide-reading-width" method="post" action="/guides/reading-width">
+              {% include "common/csrf-field.njk" %}
               <input type="hidden" name="returnTo" value="{{ returnTo }}">
               <span class="app-guide-reading-width__label" id="guide-reading-width-label">Page width</span>
               <div class="app-guide-format-toggle app-guide-reading-width__options" role="group" aria-labelledby="guide-reading-width-label">
@@ -121,6 +123,7 @@
           <div class="app-guide-title-row">
             <h1 class="app-guide-title">{{ title }}</h1>
             <form class="app-guide-info-form" method="post" action="/guides/information">
+              {% include "common/csrf-field.njk" %}
               <input type="hidden" name="shown" value="{{ 'false' if informationShown else 'true' }}">
               <input type="hidden" name="returnTo" value="{{ returnTo }}">
               <button type="submit" class="app-guide-info-toggle" aria-expanded="{{ 'true' if informationShown else 'false' }}" aria-controls="guide:information" data-guide-info-toggle data-side-nav-tooltip>
@@ -156,6 +159,7 @@
              address follows them (guide-contents.js). #}
           <div class="app-guide-contents" id="guide:contents" data-guide-format="{{ format }}">
             <form class="app-guide-format" method="post" action="/guides/format">
+              {% include "common/csrf-field.njk" %}
               <input type="hidden" name="returnTo" value="{{ place }}" data-guide-place>
               <span class="app-guide-reading-width__label" id="guide-format-label">Guide format</span>
               <div class="app-guide-format-toggle app-guide-format__options" role="group" aria-labelledby="guide-format-label">

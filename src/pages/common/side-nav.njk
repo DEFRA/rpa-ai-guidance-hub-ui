@@ -203,6 +203,7 @@
               <div class="app-side-nav__popover">
                 {% if pin.href %}<a class="app-side-nav__menu-item" href="{{ pin.href }}">Open</a>{% endif %}
                 <form method="post" action="/pin-toggle" data-reorder-follows="{{ pin.key }}">
+                  {% include "common/csrf-field.njk" %}
                   <input type="hidden" name="guideId" value="{{ pin.id }}">
                   <input type="hidden" name="pin" value="false">
                   <input type="hidden" name="position" value="{{ pin.position }}">
@@ -217,6 +218,7 @@
                 #}
                 {% for move in [{ text: "Move up", step: -1, hidden: pin.isFirst }, { text: "Move down", step: 1, hidden: pin.isLast }] %}
                   <form method="post" action="/pin-order" data-reorder-move="{{ move.step }}"{% if move.hidden %} hidden{% endif %}>
+                    {% include "common/csrf-field.njk" %}
                     {% for shown in pins %}<input type="hidden" name="order" value="{{ shown.key }}">{% endfor %}
                     <input type="hidden" name="from" value="{{ pin.position }}">
                     <input type="hidden" name="to" value="{{ pin.position + move.step }}">
@@ -261,12 +263,14 @@
                 </summary>
                 <div class="app-side-nav__popover">
                   <form method="post" action="/case-bookmarks/remove">
+                    {% include "common/csrf-field.njk" %}
                     <input type="hidden" name="key" value="{{ case.key }}">
                     <input type="hidden" name="returnTo" value="{{ currentUrl }}">
                     <button type="submit" class="app-side-nav__menu-item">Remove bookmark<span class="govuk-visually-hidden"> {{ case.name }}</span></button>
                   </form>
                   {% for move in [{ text: "Move up", step: -1, hidden: case.isFirst }, { text: "Move down", step: 1, hidden: case.isLast }] %}
                     <form method="post" action="/case-bookmarks/order" data-reorder-move="{{ move.step }}"{% if move.hidden %} hidden{% endif %}>
+                      {% include "common/csrf-field.njk" %}
                       {% for shown in caseBookmarks.order %}<input type="hidden" name="order" value="{{ shown }}">{% endfor %}
                       <input type="hidden" name="from" value="{{ case.position }}">
                       <input type="hidden" name="to" value="{{ case.position + move.step }}">
@@ -290,6 +294,7 @@
                         </summary>
                         <div class="app-side-nav__popover">
                           <form method="post" action="/case-bookmarks/remove">
+                            {% include "common/csrf-field.njk" %}
                             <input type="hidden" name="key" value="{{ case.key }}">
                             <input type="hidden" name="guideId" value="{{ guide.id }}">
                             <input type="hidden" name="returnTo" value="{{ currentUrl }}">
@@ -297,6 +302,7 @@
                           </form>
                           {% for move in [{ text: "Move up", step: -1, hidden: guide.isFirst }, { text: "Move down", step: 1, hidden: guide.isLast }] %}
                             <form method="post" action="/case-bookmarks/guide-order" data-reorder-move="{{ move.step }}"{% if move.hidden %} hidden{% endif %}>
+                              {% include "common/csrf-field.njk" %}
                               <input type="hidden" name="key" value="{{ case.key }}">
                               {% for shown in case.guideOrder %}<input type="hidden" name="order" value="{{ shown }}">{% endfor %}
                               <input type="hidden" name="from" value="{{ guide.position }}">
@@ -327,6 +333,7 @@
                             </summary>
                             <div class="app-side-nav__popover">
                               <form method="post" action="/case-bookmarks/remove">
+                                {% include "common/csrf-field.njk" %}
                                 <input type="hidden" name="key" value="{{ case.key }}">
                                 <input type="hidden" name="guideId" value="{{ guide.id }}">
                                 <input type="hidden" name="sectionId" value="{{ section.sectionId }}">

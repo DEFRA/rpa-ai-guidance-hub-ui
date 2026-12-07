@@ -17,6 +17,8 @@
  * the item it follows in `data-reorder-follows`.
  */
 
+import { withCsrf } from './csrf.js'
+
 // How far, in pixels, the pointer moves before a press becomes a drag.
 const DRAG_THRESHOLD = 5
 
@@ -303,7 +305,7 @@ class Reorder {
    */
   async #save (shown, from, to) {
     const fields = Object.entries(JSON.parse(this.#list.dataset.reorderFields ?? '{}'))
-    const body = new URLSearchParams([...fields, ...shown.map(id => ['order', id]), ['from', String(from)], ['to', String(to)]])
+    const body = withCsrf(new URLSearchParams([...fields, ...shown.map(id => ['order', id]), ['from', String(from)], ['to', String(to)]]))
     const response = await window.fetch(this.#list.dataset.reorderList, { method: 'POST', body })
 
     if (response.status !== MOVE_KEPT) {
