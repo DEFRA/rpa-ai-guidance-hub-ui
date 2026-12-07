@@ -1,5 +1,6 @@
 {% extends "govuk/template.njk" %}
 {% from "govuk/components/breadcrumbs/macro.njk" import govukBreadcrumbs %}
+{% from "govuk/components/notification-banner/macro.njk" import govukNotificationBanner %}
 {% from "common/icon.njk" import icon %}
 
 {% if mainClasses is not defined %}
@@ -89,6 +90,22 @@
 
 {% block pageTitle %}
   {{ pageTitle if pageTitle else serviceName }} | {{ serviceName }}
+{% endblock %}
+
+{# A pin or an unpin that was not saved, said once by the page its form came
+   back to (pin-not-saved.js): after the page's back link or breadcrumbs and
+   before its content, as the Design System places a notification banner. An
+   alert, so that it is announced and, with JavaScript, takes focus: the page
+   otherwise looks as it did before. #}
+{% block containerStart %}
+  {{ super() }}
+  {% if pinNotSaved %}
+    {{ govukNotificationBanner({
+      text: pinNotSaved,
+      role: "alert",
+      titleId: "pin-not-saved-title"
+    }) }}
+  {% endif %}
 {% endblock %}
 
 {% block beforeContent %}

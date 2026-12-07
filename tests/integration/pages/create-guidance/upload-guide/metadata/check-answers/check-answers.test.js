@@ -33,6 +33,8 @@ const GUIDANCE_API_BASE_URL = config.get('guidanceApi.baseUrl')
 const CHECK_ANSWERS_URL = '/create-guidance/upload-guide/metadata/check-answers'
 const CONVERTED_URL = '/create-guidance/upload-guide/converted'
 const CHOICE_URL = '/create-guidance/upload-guide/new-or-update'
+// Where the page's own "Start over" link goes.
+const START_OVER_URL = '/create-guidance/start-over?returnUrl=%2Fcreate-guidance%2Fupload-guide%2Fmetadata%2Fcheck-answers'
 const GUIDE_ID = '0199b8a2-4c1e-7b3a-9d2f-6a1e3c5b7d90'
 
 // What converting sends for the answers `completeAllMetadata` gives.
@@ -406,7 +408,7 @@ describe('#checkAnswersController Integration', () => {
         expect(pageOf(response.payload).getByRole('heading', { level: 1 })).toHaveTextContent('Check the details before you convert')
       })
 
-      test('POST redisplays check answers saying that someone saved a newer version first, when the guide has one', async () => {
+      test('POST redisplays check answers saying that someone saved a newer version first, with a link to the guide to check it, when the guide has one', async () => {
         const cookie = await uploadReadyToConvert(server, { updates: guide })
         const newer = guideResponse({
           id: GUIDE_ID,
@@ -432,8 +434,9 @@ describe('#checkAnswersController Integration', () => {
 
         const response = await submit(cookie)
 
+        const errors = errorSummaryOf(pageOf(response.payload))
         expect(response.statusCode).toBe(statusCodes.HTTP_STATUS_BAD_REQUEST)
-        expect(pageOf(response.payload).getByRole('alert')).toHaveTextContent(REFUSAL_MESSAGES.replacedFirst('Claiming the SFI payment'))
+        expect(errors.getByRole('link', { name: REFUSAL_MESSAGES.replacedFirst('Claiming the SFI payment') })).toHaveAttribute('href', `/guides/${GUIDE_ID}`)
       })
 
       test('POST still explains an unfinished parse, when the guide has no newer version', async () => {
@@ -458,7 +461,7 @@ describe('#checkAnswersController Integration', () => {
         expect(pageOf(response.payload).getByRole('alert')).toHaveTextContent(REFUSAL_MESSAGES[RESULTS.PARSE_PENDING])
       })
 
-      test('POST says the document is kept for the guide chosen first, when its file is kept for another guide', async () => {
+      test('POST says the document is kept for the guide chosen first, with a link to choose the guide again, when its file is kept for another guide', async () => {
         const cookie = await uploadReadyToConvert(server, { updates: guide })
 
         mockReferenceData()
@@ -479,8 +482,9 @@ describe('#checkAnswersController Integration', () => {
 
         const response = await submit(cookie)
 
+        const errors = errorSummaryOf(pageOf(response.payload))
         expect(response.statusCode).toBe(statusCodes.HTTP_STATUS_BAD_REQUEST)
-        expect(pageOf(response.payload).getByRole('alert')).toHaveTextContent(REFUSAL_MESSAGES[RESULTS.KEPT_FOR_ANOTHER])
+        expect(errors.getByRole('link', { name: REFUSAL_MESSAGES[RESULTS.KEPT_FOR_ANOTHER] })).toHaveAttribute('href', CHOICE_URL)
       })
 
       test('POST says the document is kept for the guide chosen first, when New guide is chosen after a failed submission', async () => {
@@ -775,7 +779,7 @@ describe('#checkAnswersController Integration', () => {
       })
     })
 
-    test('POST redisplays check answers asking for the document again when its upload has expired', async () => {
+    test('POST redisplays check answers asking for the document again, with a link to start over, when its upload has expired', async () => {
       const devCookie = await loginAsDevUser(server)
       const cookie = await completeAllMetadata(server, devCookie)
 
@@ -794,14 +798,15 @@ describe('#checkAnswersController Integration', () => {
         headers: { cookie }
       })
 
+      const errors = errorSummaryOf(pageOf(response.payload))
       expect(response.statusCode).toBe(statusCodes.HTTP_STATUS_BAD_REQUEST)
-      expect(pageOf(response.payload).getByRole('alert')).toHaveTextContent(REFUSAL_MESSAGES[RESULTS.UPLOAD_EXPIRED])
+      expect(errors.getByRole('link', { name: REFUSAL_MESSAGES[RESULTS.UPLOAD_EXPIRED] })).toHaveAttribute('href', START_OVER_URL)
     })
 
     test.each([
-      ['unfinished', 'in_progress', REFUSAL_MESSAGES[RESULTS.PARSE_PENDING]],
-      ['failed', 'failed', REFUSAL_MESSAGES[RESULTS.PARSE_FAILED]]
-    ])('POST redisplays check answers explaining why when the document parse is %s', async (_, parsingStatus, message) => {
+      ['unfinished', 'to the Convert document button', 'in_progress', REFUSAL_MESSAGES[RESULTS.PARSE_PENDING], '#convert-document'],
+      ['failed', 'to start over', 'failed', REFUSAL_MESSAGES[RESULTS.PARSE_FAILED], START_OVER_URL]
+    ])('POST redisplays check answers explaining why when the document parse is %s, with a link %s', async (_status, _where, parsingStatus, message, href) => {
       const devCookie = await loginAsDevUser(server)
       const cookie = await completeAllMetadata(server, devCookie)
 
@@ -821,8 +826,11 @@ describe('#checkAnswersController Integration', () => {
         headers: { cookie }
       })
 
+      const page = pageOf(response.payload)
       expect(response.statusCode).toBe(statusCodes.HTTP_STATUS_BAD_REQUEST)
-      expect(pageOf(response.payload).getByRole('alert')).toHaveTextContent(message)
+      expect(errorSummaryOf(page).getByRole('link', { name: message })).toHaveAttribute('href', href)
+      // What '#convert-document' names: the button the first message says to select again.
+      expect(page.getByRole('button', { name: 'Convert document' })).toHaveAttribute('id', 'convert-document')
     })
 
     test('POST waits for a conversion slower than the API client\'s timeout, then starts a new guide', async () => {

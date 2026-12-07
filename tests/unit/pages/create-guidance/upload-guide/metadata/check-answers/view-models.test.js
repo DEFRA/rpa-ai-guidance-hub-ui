@@ -86,17 +86,18 @@ describe('CheckAnswersViewModel', () => {
     expect(viewModel.ownerPurposeCard.rows[4].value.text).toBe('Not provided')
   })
 
-  test('fromSubmissionError() attaches an error message and link target', () => {
+  test('fromSubmissionError() attaches an error message and the link target it is given', () => {
     const initial = CheckAnswersViewModel.fromSession()
     const errored = CheckAnswersViewModel.fromSubmissionError(
       initial,
-      'The document could not be converted. Try again.'
+      'The document could not be converted. Try again.',
+      '#convert-document'
     )
 
     expect(errored.errorList).toEqual([
       {
         text: 'The document could not be converted. Try again.',
-        href: '#conversion-error'
+        href: '#convert-document'
       }
     ])
   })

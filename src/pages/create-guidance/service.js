@@ -70,52 +70,55 @@ const tracker = new ProgressTracker(STEP_CHECKS)
  * Ensure a migration/upload flow is started for the provided session wrapper.
  *
  * Reuses an upload whose form has not been submitted yet, and reports one
- * that is in progress, complete, or failed at cdp-uploader (rejected, empty,
- * or no longer known). A cdp-uploader failure is reported rather than
- * replaced: the caller shows the failure, and a fresh upload only starts once
- * the user chooses "start over", which clears the session.
+ * that is in progress or complete.
  *
- * A fresh upload does start automatically when there is none, or when the
- * file scanned clean but was later found invalid by the guidance API -
- * cdp-uploader has no idea about that kind of failure, and reports the file
- * as complete forever, so it has to be checked separately or a retry would
- * just loop back to the same failed file. A transient guidance-API lookup
- * error (as opposed to a real validation failure) is not treated as a
- * failure here, so the existing upload is preserved rather than abandoned in
- * favour of a duplicate new one.
+ * A fresh upload starts when there is none, and when the last one cannot be
+ * used again, so the user can always get back to a form that works. That is
+ * one that failed at cdp-uploader (rejected, empty, or no longer known), whose
+ * form is spent: `failedStatusId` says how it failed, for the caller to say
+ * so. And one whose file scanned clean but was later found invalid by the
+ * guidance API - cdp-uploader has no idea about that kind of failure, and
+ * reports the file as complete forever, so it has to be checked separately or
+ * a retry would just loop back to the same failed file. A transient
+ * guidance-API lookup error (as opposed to a real validation failure) is not
+ * treated as a failure here, so the existing upload is preserved rather than
+ * abandoned in favour of a duplicate new one.
  *
  * @param {import('./session.js').GuideUpload} upload - The GuideUpload instance from session
- * @returns {Promise<{code: string, uploadId?: string}>}
+ * @returns {Promise<{code: string, uploadId?: string, failedStatusId?: string}>}
  */
 async function startMigration (upload) {
+  let failedStatusId
+
   if (upload.hasUpload()) {
     const status = await getUploadStatus(upload.activeUploadId)
-    const { code, fileId } = _evaluateUploadStatus(status)
+    const { code, fileId, failure } = _evaluateUploadStatus(status)
 
-    if (code === RESULTS.UPLOAD_FAILED) {
+    if (code !== RESULTS.UPLOAD_FAILED && code !== RESULTS.UPLOAD_COMPLETE) {
       return { code }
     }
 
-    if (code !== RESULTS.UPLOAD_COMPLETE) {
-      return { code }
+    if (code === RESULTS.UPLOAD_COMPLETE) {
+      const parseCheck = await _checkParseStatus({ fileId })
+
+      // Only a real validation failure (parsingStatus === 'failed') should
+      // trigger a fresh upload. A transient guidance-API lookup error must not
+      // abandon the existing upload - fall through and reuse it, letting a
+      // later poll re-check the parse status.
+      if (!parseCheck.error || !parseCheck.failed) {
+        return { code }
+      }
     }
 
-    const parseCheck = await _checkParseStatus({ fileId })
-
-    // Only a real validation failure (parsingStatus === 'failed') should
-    // trigger a fresh upload. A transient guidance-API lookup error must not
-    // abandon the existing upload - fall through and reuse it, letting a
-    // later poll re-check the parse status.
-    if (!parseCheck.error || !parseCheck.failed) {
-      return { code }
-    }
+    failedStatusId = failure?.statusId
   }
 
   const uploadId = await _initiateGuideUpload()
 
   return {
     code: RESULTS.MIGRATION_STARTED,
-    uploadId
+    uploadId,
+    failedStatusId
   }
 }
 

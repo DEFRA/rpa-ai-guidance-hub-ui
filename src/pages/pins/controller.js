@@ -3,6 +3,7 @@ import Boom from '@hapi/boom'
 import { METRICS } from '../../constants/metrics.js'
 import { statusCodes } from '../../constants/status-codes.js'
 import { countMetric } from '../../infra/metrics.js'
+import { rememberPinNotSaved } from '../../server/pin-not-saved.js'
 import * as guidesService from '../../services/guides.js'
 import * as usersService from '../../services/users.js'
 import { backTo } from '../common/relative-href.js'
@@ -41,7 +42,8 @@ function _pinTarget (section, sectionId) {
  * Pin a guide, or a section of it, at the top, or unpin it from where the
  * page showed it, then go back to the page, where the form says: to the star,
  * or the section's heading, which is not always at its section's anchor. A page that showed pins which have changed since changes nothing,
- * and the page shows them as they now are.
+ * and the page shows them as they now are. A change that was not saved goes
+ * back to the top of the page, where the page says so.
  *
  * @param {import('@hapi/hapi').Request} request
  * @param {import('@hapi/hapi').ResponseToolkit} h
@@ -53,9 +55,13 @@ async function postPinToggle (request, h) {
 
   const changed = await _applyPinChange(request, request.payload)
 
-  if (changed) {
-    countMetric(_pinMetric(pin), { Target: _pinTarget(section, sectionId) })
+  if (!changed) {
+    rememberPinNotSaved(request)
+
+    return h.redirect(backTo(returnTo))
   }
+
+  countMetric(_pinMetric(pin), { Target: _pinTarget(section, sectionId) })
 
   return h.redirect(backTo(returnTo, anchor && encodeURIComponent(anchor)))
 }

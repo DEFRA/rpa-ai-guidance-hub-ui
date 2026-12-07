@@ -7,10 +7,10 @@ import { stagedDocumentResponse } from '../../../../fixtures/guidance-api.js'
 import { createServer } from '../../../../../src/server/server.js'
 import { loginAsDevUser } from '../../../helpers/login.js'
 import { mergeCookies } from '../../../helpers/cookies.js'
-import { pageOf } from '../../../helpers/page.js'
+import { errorSummaryOf, pageOf } from '../../../helpers/page.js'
 import { config } from '../../../../../src/config/config.js'
 import * as referenceDataService from '../../../../../src/services/reference-data.js'
-import { UPLOAD_MESSAGES } from '../../../../fixtures/messages.js'
+import { UPLOAD_MESSAGES, UPLOAD_STEP_MESSAGES } from '../../../../fixtures/messages.js'
 
 const CDP_UPLOADER_URL = config.get('cdpUploader.baseUrl')
 const GUIDANCE_API_URL = config.get('guidanceApi.baseUrl')
@@ -91,6 +91,21 @@ describe('#uploadGuideController', () => {
       expect(file.form).toHaveAttribute('action', `/upload-and-scan/${uploadId}`)
       expect(file).toHaveAttribute('type', 'file')
       expect(file).toHaveAttribute('accept', '.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document')
+      expect(page.queryByRole('alert')).not.toBeInTheDocument()
+    })
+
+    test('tells the browser not to keep the form, which cdp-uploader refuses if it is sent twice', async () => {
+      const { uploadId, cookie } = await startMigration(server, await loginAsDevUser(server))
+
+      nock(CDP_UPLOADER_URL).get(`/status/${uploadId}`).reply(statusCodes.HTTP_STATUS_OK, uploadStatusResponse({ uploadStatus: 'initiated' }))
+
+      const { headers } = await server.inject({
+        method: 'GET',
+        url: '/create-guidance/upload-guide',
+        headers: { cookie }
+      })
+
+      expect(headers['cache-control']).toBe('no-store')
     })
 
     test('redirects to the processing page while the upload is still being scanned', async () => {
@@ -108,7 +123,7 @@ describe('#uploadGuideController', () => {
       expect(headers.location).toBe('/create-guidance/upload-guide/processing')
     })
 
-    test('sends a rejected upload to the processing page rather than reusing its spent form - a fresh one only starts via "start over"', async () => {
+    test('renders a form for a fresh upload, with no error, in place of a rejected upload\'s spent form', async () => {
       const { uploadId, cookie } = await startMigration(server, await loginAsDevUser(server))
 
       nock(CDP_UPLOADER_URL).get(`/status/${uploadId}`).reply(statusCodes.HTTP_STATUS_OK, uploadStatusResponse({
@@ -116,15 +131,67 @@ describe('#uploadGuideController', () => {
         numberOfRejectedFiles: 1,
         form: { file: rejectedFile() }
       }))
+      nock(CDP_UPLOADER_URL).post('/initiate').reply(statusCodes.HTTP_STATUS_OK, initiateUploadResponse({ uploadId: 'u-fresh' }))
 
-      const { statusCode, headers } = await server.inject({
+      const { statusCode, payload } = await server.inject({
         method: 'GET',
         url: '/create-guidance/upload-guide',
         headers: { cookie }
       })
 
-      expect(statusCode).toBe(statusCodes.HTTP_STATUS_FOUND)
-      expect(headers.location).toBe('/create-guidance/upload-guide/processing')
+      const page = pageOf(payload)
+      expect(statusCode).toBe(statusCodes.HTTP_STATUS_OK)
+      expect(page.getByLabelText('Upload a file').form).toHaveAttribute('action', '/upload-and-scan/u-fresh')
+      expect(page.queryByRole('alert')).not.toBeInTheDocument()
+      expect(page.document.title).not.toMatch(/^Error:/)
+    })
+
+    test('renders a form for a fresh upload, asking for a document in an error linked to the file field, in place of an upload sent with no file', async () => {
+      const { uploadId, cookie } = await startMigration(server, await loginAsDevUser(server))
+
+      nock(CDP_UPLOADER_URL).get(`/status/${uploadId}`).reply(statusCodes.HTTP_STATUS_OK, uploadStatusResponse({ uploadStatus: 'ready', form: {}, numberOfRejectedFiles: 0 }))
+      nock(CDP_UPLOADER_URL).post('/initiate').reply(statusCodes.HTTP_STATUS_OK, initiateUploadResponse({ uploadId: 'u-fresh' }))
+
+      const { statusCode, payload } = await server.inject({
+        method: 'GET',
+        url: '/create-guidance/upload-guide',
+        headers: { cookie }
+      })
+
+      const page = pageOf(payload)
+      const file = page.getByLabelText('Upload a file')
+      expect(statusCode).toBe(statusCodes.HTTP_STATUS_OK)
+      expect(file.form).toHaveAttribute('action', '/upload-and-scan/u-fresh')
+      expect(errorSummaryOf(page).getByRole('heading', { name: 'There is a problem' })).toBeInTheDocument()
+      // The link names the file field by its id.
+      expect(errorSummaryOf(page).getByRole('link', { name: UPLOAD_STEP_MESSAGES.noFile })).toHaveAttribute('href', `#${file.id}`)
+      expect(file).toHaveAccessibleDescription(expect.stringContaining(UPLOAD_STEP_MESSAGES.noFile))
+      expect(page.document.title).toMatch(/^Error: /)
+    })
+
+    test('asks for a document once: the form shown again has no error', async () => {
+      const { uploadId, cookie } = await startMigration(server, await loginAsDevUser(server))
+
+      nock(CDP_UPLOADER_URL).get(`/status/${uploadId}`).reply(statusCodes.HTTP_STATUS_OK, uploadStatusResponse({ uploadStatus: 'ready', form: {}, numberOfRejectedFiles: 0 }))
+      nock(CDP_UPLOADER_URL).post('/initiate').reply(statusCodes.HTTP_STATUS_OK, initiateUploadResponse({ uploadId: 'u-fresh' }))
+
+      const first = await server.inject({
+        method: 'GET',
+        url: '/create-guidance/upload-guide',
+        headers: { cookie }
+      })
+
+      nock(CDP_UPLOADER_URL).get('/status/u-fresh').reply(statusCodes.HTTP_STATUS_OK, uploadStatusResponse({ uploadStatus: 'initiated' }))
+
+      const second = await server.inject({
+        method: 'GET',
+        url: '/create-guidance/upload-guide',
+        headers: { cookie: mergeCookies(cookie, first.headers['set-cookie']) }
+      })
+
+      const page = pageOf(second.payload)
+      expect(page.getByLabelText('Upload a file').form).toHaveAttribute('action', '/upload-and-scan/u-fresh')
+      expect(page.queryByRole('alert')).not.toBeInTheDocument()
     })
 
     test('redirects to the new-or-update question once the upload has scanned clean and parsing is complete', async () => {

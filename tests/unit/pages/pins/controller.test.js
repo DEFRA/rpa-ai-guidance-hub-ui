@@ -2,11 +2,15 @@ import { METRICS } from '../../../../src/constants/metrics.js'
 import { statusCodes } from '../../../../src/constants/status-codes.js'
 import { countMetric } from '../../../../src/infra/metrics.js'
 import * as controller from '../../../../src/pages/pins/controller.js'
+import { rememberPinNotSaved } from '../../../../src/server/pin-not-saved.js'
 import * as guidesService from '../../../../src/services/guides.js'
 import * as usersService from '../../../../src/services/users.js'
 
 // seam: metrics leave the process, so assert what is asked for
 vi.mock('../../../../src/infra/metrics.js')
+// seam: keeps the controller's tests off the session, which the hub's page
+// tests drive for real
+vi.mock('../../../../src/server/pin-not-saved.js')
 
 const GUIDE = '0199b8a2-4c1e-7b3a-9d2f-6a1e3c5b7d90'
 const OTHER = '0199b8a2-4c1e-7b3a-9d2f-6a1e3c5b7d91'
@@ -103,6 +107,25 @@ describe('pins controller', () => {
       await controller.postPinToggle({ payload: { guideId: GUIDE, returnTo: '/hub', ...change } }, h)
 
       expect(countMetric).not.toHaveBeenCalled()
+    })
+
+    test.each([
+      ['pin', { pin: true }, 'pin'],
+      ['unpin', { pin: false, position: 0 }, 'unpin']
+    ])('keeps for the page that a %s which changed nothing was not saved, and goes back to its top, not to the star', async (_name, change, service) => {
+      usersService[service].mockResolvedValue(false)
+      const request = { payload: { guideId: GUIDE, returnTo: '/hub?system=CRM', anchor: `pin-${GUIDE}`, ...change } }
+
+      await controller.postPinToggle(request, h)
+
+      expect(rememberPinNotSaved).toHaveBeenCalledWith(request)
+      expect(h.redirect).toHaveBeenCalledWith('/hub?system=CRM')
+    })
+
+    test('keeps nothing for the page when the pin was saved', async () => {
+      await controller.postPinToggle({ payload: { guideId: GUIDE, pin: true, returnTo: '/hub' } }, h)
+
+      expect(rememberPinNotSaved).not.toHaveBeenCalled()
     })
 
     test('does not go to another site', async () => {
