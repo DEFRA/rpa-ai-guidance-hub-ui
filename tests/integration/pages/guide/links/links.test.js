@@ -3,6 +3,7 @@ import { constants as statusCodes } from 'node:http2'
 import { within } from '@testing-library/dom'
 import nock from 'nock'
 
+import { CSRF_NAME } from '../../../../../src/constants/csrf.js'
 import { config } from '../../../../../src/config/config.js'
 import { createServer } from '../../../../../src/server/server.js'
 import { guideTitlesResponse, linkNowResponse, linkedGuideResponse, refusalResponse } from '../../../../fixtures/guidance-api.js'
@@ -183,6 +184,20 @@ describe('a link\'s page', () => {
 
       expect(page.getByRole('searchbox', { name: 'Search for the guide it should go to' })).toHaveValue('claims')
       expect(page.getByRole('radio', { name: 'Claims in brief' })).toBeInTheDocument()
+    })
+
+    test('searches without sending the CSRF token', async () => {
+      mockLink()
+      mockTitles()
+
+      const { page } = await linkPage()
+
+      const search = page.getByRole('button', { name: 'Search' })
+      expect(search.form).toHaveAttribute('method', 'get')
+      expect(search.form).toHaveAttribute('action', LINK_URL)
+      expect(search.form.elements.namedItem(CSRF_NAME)).toBeNull()
+      expect(search.form.elements.namedItem('q')).toHaveValue('the claim form')
+      expect(page.getByRole('button', { name: 'Choose this guide' }).form.elements.namedItem(CSRF_NAME)).toBeInTheDocument()
     })
 
     test('is not offered for a link a guide came from, with no choice made', async () => {

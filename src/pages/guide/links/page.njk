@@ -54,23 +54,27 @@
       {% if canChoose %}
         <h2 class="govuk-heading-m">Choose the guide it should go to</h2>
 
-        {#- The search is the form's Search button, which asks for this page
-            again (a GET) with the words, so it works without JavaScript. #}
+        {#- The search is its own form, a GET that asks for this page again with
+            the words, so it works without JavaScript and keeps the CSRF token
+            out of the address. Its controls sit among the choice form's by the
+            form attribute. #}
+        <form id="guide-search-form" method="get" action="{{ pageHref }}" novalidate></form>
         <form method="post" action="{{ pageHref }}" novalidate>
           {% include "common/csrf-field.njk" %}
+          <input type="hidden" name="q" value="{{ q }}">
           {{ govukInput({
             id: searchField,
             name: "q",
             type: "search",
             value: q,
             label: { text: "Search for the guide it should go to" },
-            attributes: { autocomplete: "off" },
+            attributes: { autocomplete: "off", form: "guide-search-form" },
             errorMessage: { text: error } if error and not guides.length
           }) }}
           {{ govukButton({
             text: "Search",
             classes: "govuk-button--secondary",
-            attributes: { formmethod: "get", formaction: pageHref, formnovalidate: true }
+            attributes: { form: "guide-search-form" }
           }) }}
 
           {% if searchUnavailable %}

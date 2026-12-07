@@ -5,6 +5,7 @@ import nock from 'nock'
 
 import { createServer } from '../../../../../../src/server/server.js'
 import { config } from '../../../../../../src/config/config.js'
+import { CSRF_NAME } from '../../../../../../src/constants/csrf.js'
 import { mergeCookies } from '../../../../helpers/cookies.js'
 import { loginAsDevUser } from '../../../../helpers/login.js'
 import { errorSummaryOf, pageOf } from '../../../../helpers/page.js'
@@ -292,8 +293,11 @@ describe('Choosing whether an upload is a new guide or a new version of one', ()
 
     const page = pageOf(response.payload)
     const search = page.getByRole('button', { name: 'Search' })
-    expect(search).toHaveAttribute('formmethod', 'get')
-    expect(search).toHaveAttribute('formaction', CHOICE_URL)
+    expect(search.form).toHaveAttribute('method', 'get')
+    expect(search.form).toHaveAttribute('action', CHOICE_URL)
+    expect(search.form.elements.namedItem(CSRF_NAME)).toBeNull()
+    expect(search.form.elements.namedItem('kind')).toHaveValue('update')
+    expect(page.getByRole('button', { name: 'Continue' }).form.elements.namedItem(CSRF_NAME)).toBeInTheDocument()
     expect(page.getByRole('searchbox', { name: 'Search for a guide by its title' })).toHaveValue('Payments')
     expect(page.getByRole('radio', { name: 'Update an existing guide' })).toBeChecked()
     expect(page.getByRole('radio', { name: 'Payments in arrears' })).toHaveAttribute('value', OTHER_ID)

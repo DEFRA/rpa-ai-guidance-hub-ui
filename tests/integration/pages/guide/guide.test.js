@@ -4,9 +4,11 @@ import { within } from '@testing-library/dom'
 import nock from 'nock'
 
 import { config } from '../../../../src/config/config.js'
+import { CSRF_NAME } from '../../../../src/constants/csrf.js'
 import { createServer } from '../../../../src/server/server.js'
 import { guideResponse, pinResponse, userResponse, versionResponse } from '../../../fixtures/guidance-api.js'
 import { mergeCookies } from '../../helpers/cookies.js'
+import { NO_CRUMB } from '../../helpers/send-crumb.js'
 import { loginAsDevUser } from '../../helpers/login.js'
 import { pageOf, sideNavOf } from '../../helpers/page.js'
 import { keepPreferencesInTheApi } from '../../helpers/preferences-api.js'
@@ -407,6 +409,32 @@ describe('#guideController', () => {
       expect(star.form).toHaveFormValues({ guideId: GUIDE_ID, pin: 'true', returnTo: GUIDE_URL })
       expect(page.getByRole('button', { name: 'Pin section: Before you begin' })).toBeInTheDocument()
       expect([...star.closest('.app-guide-heading-row').querySelectorAll('button, a')]).toEqual([star, bookmark])
+    })
+
+    test.each([
+      ['a section heading', 'Pin section: Introduction'],
+      ['a subheading', 'Pin section: Before you begin']
+    ])('sends the CSRF token from the star of %s', async (_heading, name) => {
+      mockGuide()
+      signedInWith([])
+      nock(GUIDANCE_API_BASE_URL)
+        .get(`/guides/${GUIDE_ID}/content`).reply(statusCodes.HTTP_STATUS_OK, MARKDOWN, { 'Content-Type': 'text/plain' })
+        .post('/users').optionally().reply(statusCodes.HTTP_STATUS_CREATED, userResponse())
+        .patch(`/users/${USER_ID}/pins`).optionally().reply(statusCodes.HTTP_STATUS_NO_CONTENT)
+      const token = cookie.split('; ').find(each => each.startsWith(`${CSRF_NAME}=`)).slice(CSRF_NAME.length + 1)
+
+      const { form } = (await guideAt()).getByRole('button', { name })
+
+      expect(form).toHaveFormValues({ [CSRF_NAME]: token })
+
+      const { statusCode } = await server.inject({
+        method: 'POST',
+        url: '/pin-toggle',
+        headers: { cookie, ...FORM, [NO_CRUMB]: 'true' },
+        payload: new URLSearchParams(new form.ownerDocument.defaultView.FormData(form)).toString()
+      })
+
+      expect(statusCode).toBe(statusCodes.HTTP_STATUS_FOUND)
     })
 
     test('shows a pinned section by a filled star, which unpins it from where the user\'s pins have it', async () => {

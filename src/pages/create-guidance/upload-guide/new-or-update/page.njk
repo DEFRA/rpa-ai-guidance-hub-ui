@@ -1,8 +1,9 @@
 {#
   Whether an upload is a new guide or a new version of one, and if so which.
-  The guides it could update are found by their titles: the search is this
-  form's Search button, which asks for this page again (a GET) with the
-  answers so far, so it works without JavaScript.
+  The guides it could update are found by their titles: the search is its
+  own form, a GET that asks for this page again with the words, so it works
+  without JavaScript and keeps the CSRF token out of the address. Its controls
+  sit among the choice form's by the form attribute.
 #}
 {% extends "common/layout.njk" %}
 
@@ -19,8 +20,12 @@
         {{ govukErrorSummary({ titleText: "There is a problem", errorList: errorList }) }}
       {% endif %}
 
+      <form id="guide-search-form" method="get" action="{{ pageHref }}" novalidate>
+        <input type="hidden" name="kind" value="update">
+      </form>
       <form method="post" action="{{ pageHref }}" novalidate>
         {% include "common/csrf-field.njk" %}
+        <input type="hidden" name="q" value="{{ q }}">
         {% set guidesHtml %}
           {{ govukInput({
             id: "guide-search",
@@ -28,13 +33,13 @@
             type: "search",
             value: q,
             label: { text: "Search for a guide by its title" },
-            attributes: { autocomplete: "off" },
+            attributes: { autocomplete: "off", form: "guide-search-form" },
             errorMessage: { text: errors.guideId } if errors.guideId and not guides.length
           }) }}
           {{ govukButton({
             text: "Search",
             classes: "govuk-button--secondary",
-            attributes: { formmethod: "get", formaction: pageHref, formnovalidate: true }
+            attributes: { form: "guide-search-form" }
           }) }}
           {% if searchUnavailable %}
             <p class="govuk-body">Search is not available at the moment. Try again later.</p>
