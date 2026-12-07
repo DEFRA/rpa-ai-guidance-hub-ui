@@ -60,13 +60,15 @@ describe('#config', () => {
     })
 
     test.each([
-      'SESSION_CACHE_TTL',
-      'SESSION_AUTH_CACHE_TTL',
-      'SESSION_AUTH_COOKIE_TTL'
-    ])('accepts %s of exactly 7 days', async (name) => {
+      ['SESSION_CACHE_TTL', 'session.cache.ttl'],
+      ['SESSION_AUTH_CACHE_TTL', 'session.auth.cacheTtl'],
+      ['SESSION_AUTH_COOKIE_TTL', 'session.auth.cookieTtl']
+    ])('accepts %s of 7 days', async (name, key) => {
       vi.stubEnv(name, '604800000')
 
-      await expect(import('../../../src/config/config.js')).resolves.toBeDefined()
+      const { config } = await import('../../../src/config/config.js')
+
+      expect(config.get(key)).toBe(604800000)
     })
 
     test.each([
