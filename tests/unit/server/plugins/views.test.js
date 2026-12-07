@@ -3,9 +3,6 @@ import { JSDOM } from 'jsdom'
 
 const mockExistsSync = vi.fn()
 const mockReadFileSync = vi.fn()
-const mockNunjucksConfigure = vi.fn()
-const mockNunjucksCompile = vi.fn()
-const mockAddFilter = vi.fn()
 
 vi.mock('node:fs', () => ({
   default: {
@@ -14,21 +11,10 @@ vi.mock('node:fs', () => ({
   }
 }))
 
-vi.mock('nunjucks', () => ({
-  default: {
-    configure: mockNunjucksConfigure,
-    compile: mockNunjucksCompile,
-    runtime: { markSafe: value => ({ safe: String(value) }) }
-  }
-}))
-
 describe('views plugin', () => {
   beforeEach(() => {
     mockExistsSync.mockReset()
     mockReadFileSync.mockReset()
-    mockNunjucksConfigure.mockReset()
-    mockNunjucksCompile.mockReset()
-    mockAddFilter.mockReset()
     vi.resetModules()
 
     mockExistsSync.mockReturnValue(true)
@@ -52,8 +38,6 @@ describe('views plugin', () => {
           }
         })
       )
-
-      mockNunjucksConfigure.mockReturnValue({ addFilter: vi.fn() })
     })
 
     test('Should provide correct context properties', async () => {
@@ -300,10 +284,6 @@ describe('views plugin', () => {
   })
 
   describe('Vite manifest handling', () => {
-    beforeEach(() => {
-      mockNunjucksConfigure.mockReturnValue({ addFilter: vi.fn() })
-    })
-
     test('Should read vite manifest file', async () => {
       mockReadFileSync.mockReturnValue(
         JSON.stringify({
@@ -353,10 +333,6 @@ describe('views plugin', () => {
   })
 
   describe('getAssetPath function', () => {
-    beforeEach(() => {
-      mockNunjucksConfigure.mockReturnValue({ addFilter: vi.fn() })
-    })
-
     test('Should return versioned asset path when asset exists in manifest', async () => {
       mockReadFileSync.mockReturnValue(
         JSON.stringify({
@@ -455,7 +431,6 @@ describe('views plugin', () => {
   describe('Context from the request', () => {
     beforeEach(() => {
       mockReadFileSync.mockReturnValue(JSON.stringify({}))
-      mockNunjucksConfigure.mockReturnValue({ addFilter: vi.fn() })
     })
 
     test('carries the page and its query on', async () => {
@@ -494,7 +469,6 @@ describe('views plugin', () => {
   describe('Missing manifest', () => {
     beforeEach(() => {
       mockExistsSync.mockReturnValue(false)
-      mockNunjucksConfigure.mockReturnValue({ addFilter: vi.fn() })
     })
 
     test('warns and carries on outside production', async () => {
@@ -527,125 +501,106 @@ describe('views plugin', () => {
       pinned: null
     }
 
-    function formOf (html) {
+    async function render (template, context) {
+      mockReadFileSync.mockReturnValue(JSON.stringify({}))
+
+      const { viewPlugin } = await import('../../../../src/server/plugins/views.js')
+
+      return viewPlugin.options.compileOptions.environment.renderString(template, context)
+    }
+
+    function documentOf (html) {
       return new JSDOM(html).window.document
     }
 
-    async function filterNamed (name) {
-      mockReadFileSync.mockReturnValue(JSON.stringify({}))
-      mockNunjucksConfigure.mockReturnValue({ addFilter: mockAddFilter })
-
-      await import('../../../../src/server/plugins/views.js')
-
-      return mockAddFilter.mock.calls.find(call => call[0] === name)[1]
-    }
-
     test('jsonScript escapes less-than', async () => {
-      const jsonScript = await filterNamed('jsonScript')
+      const html = await render('{{ value | jsonScript }}', { value: { text: '</script>' } })
 
-      const result = jsonScript({ text: '</script>' })
-
-      expect(result.safe).not.toContain('<')
-      expect(JSON.parse(result.safe).text).toBe('</script>')
+      expect(html).not.toContain('<')
+      expect(JSON.parse(html).text).toBe('</script>')
     })
 
     test('markdownFallback renders markdown', async () => {
-      const markdownFallback = await filterNamed('markdownFallback')
+      const html = await render('{{ markdown | markdownFallback(ids) }}', { markdown: '# Title', ids: ['title'] })
 
-      const result = markdownFallback.call({ ctx: {} }, '# Title', ['title'])
-
-      expect(result.safe).toContain('<h1 id="title">Title</h1>')
+      expect(documentOf(html).querySelector('h1#title')).toHaveTextContent('Title')
     })
 
-    test('markdownFallback sends the token with its pin forms', async () => {
-      const markdownFallback = await filterNamed('markdownFallback')
+    test('markdownFallback sends the token', async () => {
+      const html = await render('{{ markdown | markdownFallback(ids, bookmarks) }}', {
+        ...csrfContext,
+        markdown: '# Title',
+        ids: ['title'],
+        bookmarks: [{ href: '/b', bookmarkedTo: null, pin }]
+      })
 
-      const result = markdownFallback.call({ ctx: csrfContext }, '# Title', ['title'], [{ href: '/b', bookmarkedTo: null, pin }])
-
-      const token = formOf(result.safe).querySelector('input[name="csrfToken"]')
+      const token = documentOf(html).querySelector('input[name="csrfToken"]')
 
       expect(token).toHaveValue('token-1')
     })
 
     test('markdownFallback sends no token without one', async () => {
-      const markdownFallback = await filterNamed('markdownFallback')
+      const html = await render('{{ markdown | markdownFallback(ids, bookmarks) }}', {
+        markdown: '# Title',
+        ids: ['title'],
+        bookmarks: [{ href: '/b', bookmarkedTo: null, pin }]
+      })
 
-      const result = markdownFallback.call({ ctx: {} }, '# Title', ['title'], [{ href: '/b', bookmarkedTo: null, pin }])
-
-      expect(formOf(result.safe).querySelector('input[name="csrfToken"]')).toBeNull()
+      expect(documentOf(html).querySelector('input[name="csrfToken"]')).toBeNull()
     })
 
-    test('headingControls sends the token with the pin form', async () => {
-      const headingControls = await filterNamed('headingControls')
+    test('headingControls sends the token', async () => {
+      const html = await render('{{ controls | headingControls("Intro") }}', {
+        ...csrfContext,
+        controls: { href: '/b', bookmarkedTo: null, pin }
+      })
 
-      const result = headingControls.call({ ctx: csrfContext }, { href: '/b', bookmarkedTo: null, pin }, 'Intro')
-
-      const document = formOf(result.safe)
+      const document = documentOf(html)
 
       expect(document.querySelector('input[name="csrfToken"]')).toHaveValue('token-1')
       expect(document.querySelector('a[href="/b"]')).toBeInTheDocument()
     })
 
     test('headingControls sends no token without one', async () => {
-      const headingControls = await filterNamed('headingControls')
+      const html = await render('{{ controls | headingControls("Intro") }}', {
+        controls: { href: '/b', bookmarkedTo: null, pin }
+      })
 
-      const result = headingControls.call({ ctx: {} }, { href: '/b', bookmarkedTo: null, pin }, 'Intro')
-
-      expect(formOf(result.safe).querySelector('input[name="csrfToken"]')).toBeNull()
+      expect(documentOf(html).querySelector('input[name="csrfToken"]')).toBeNull()
     })
 
     test('bookmarkedTo names the cases', async () => {
-      const bookmarkedTo = await filterNamed('bookmarkedTo')
+      const html = await render('{{ bookmark | bookmarkedTo }}', {
+        bookmark: { href: '/b', bookmarkedTo: 'Case W1234567' }
+      })
 
-      const result = bookmarkedTo({ href: '/b', bookmarkedTo: 'Case W1234567' })
-
-      expect(result.safe).toContain('Case W1234567')
+      expect(documentOf(html).body).toHaveTextContent('Case W1234567')
     })
   })
 
   describe('Template compilation', () => {
     beforeEach(() => {
       mockReadFileSync.mockReturnValue(JSON.stringify({}))
-      mockNunjucksConfigure.mockReturnValue({ addFilter: vi.fn() })
     })
 
-    test('Should compile templates with nunjucks environment', async () => {
-      const mockTemplate = { render: vi.fn().mockReturnValue('<html></html>') }
-      mockNunjucksCompile.mockReturnValue(mockTemplate)
-
+    test('renders with the context', async () => {
       const { viewPlugin } = await import('../../../../src/server/plugins/views.js')
 
       const { compile } = viewPlugin.options.engines.njk
 
-      const mockEnvironment = {}
-      const compiledTemplate = compile('<html>{{ title }}</html>', {
-        environment: mockEnvironment
-      })
+      const template = compile('<p>{{ title }}</p>', viewPlugin.options.compileOptions)
 
-      expect(mockNunjucksCompile).toHaveBeenCalledWith(
-        '<html>{{ title }}</html>',
-        mockEnvironment
-      )
-      expect(compiledTemplate).toBeInstanceOf(Function)
+      expect(template({ title: 'Test' })).toBe('<p>Test</p>')
     })
 
-    test('Should render compiled template with context', async () => {
-      const mockTemplate = {
-        render: vi.fn().mockReturnValue('<html>Test</html>')
-      }
-      mockNunjucksCompile.mockReturnValue(mockTemplate)
-
+    test('escapes the context', async () => {
       const { viewPlugin } = await import('../../../../src/server/plugins/views.js')
 
       const { compile } = viewPlugin.options.engines.njk
 
-      const compiledTemplate = compile('<html>{{ title }}</html>', {
-        environment: {}
-      })
-      const result = compiledTemplate({ title: 'Test' })
+      const template = compile('<p>{{ title }}</p>', viewPlugin.options.compileOptions)
 
-      expect(mockTemplate.render).toHaveBeenCalledWith({ title: 'Test' })
-      expect(result).toBe('<html>Test</html>')
+      expect(template({ title: '<b>' })).toBe('<p>&lt;b&gt;</p>')
     })
   })
 })
