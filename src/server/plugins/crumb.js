@@ -17,7 +17,9 @@ const crumb = {
     cookieOptions: {
       path: '/',
       isSecure: config.get('session.cookie.secure'),
-      isSameSite: 'Strict'
+      // Not Strict: a cross-site arrival (e.g. back from Entra sign-in)
+      // would drop the cookie, mint a new token and break forms in open tabs.
+      isSameSite: 'Lax'
     }
   }
 }

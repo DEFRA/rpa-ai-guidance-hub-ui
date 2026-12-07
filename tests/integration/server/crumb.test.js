@@ -36,11 +36,11 @@ describe('crumb', () => {
     expect(cookie).toMatch(new RegExp(`^${KEY}=.+`))
   })
 
-  test('sets the cookie as SameSite=Strict', async () => {
+  test('sets the cookie as SameSite=Lax', async () => {
     const { headers } = await server.inject({ method: 'GET', url: '/cookies' })
     const crumb = headers['set-cookie'].find((each) => each.startsWith(`${KEY}=`))
 
-    expect(crumb).toMatch(/SameSite=Strict/i)
+    expect(crumb).toMatch(/SameSite=Lax/i)
   })
 
   test('rejects a post with no token', async () => {
