@@ -32,4 +32,15 @@ const url = {
   }
 }
 
-export { email, ipaddress, url }
+const maxSessionTtlMs = 604800000
+
+const sessionTtl = {
+  name: 'sessionTtl',
+  coerce: (v) => Number(v),
+  validate: function (x) {
+    assert(Number.isFinite(x) && x > 0, 'must be a positive number')
+    assert(x <= maxSessionTtlMs, 'must not exceed 7 days (604800000 ms)')
+  }
+}
+
+export { email, ipaddress, sessionTtl, url }

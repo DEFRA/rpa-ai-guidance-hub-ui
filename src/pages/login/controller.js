@@ -120,7 +120,7 @@ async function loginAsDevUser (request, h) {
   const token = Jwt.token.generate(
     { sub: 'dev-user-123' },
     { key: 'dev-auth-mock-key', algorithm: 'HS256' },
-    { ttlSec: config.get('session.cookie.ttl') / 1000 }
+    { ttlSec: config.get('session.auth.cookieTtl') / 1000 }
   )
 
   const profile = {
@@ -132,7 +132,9 @@ async function loginAsDevUser (request, h) {
 }
 
 /**
- * GET /logout — clears the session and redirects.
+ * GET /logout — clears the local session and the sign-in cookie, then ends
+ * the Entra single sign-on session so the next sign-in asks for an account.
+ * The sign-in cookie is cleared even when the session has expired.
  * @param {Hapi.Request} request
  * @param {Hapi.ResponseToolkit} h
  * @returns {Promise<any>}
@@ -143,10 +145,15 @@ async function logout (request, h) {
 
     await request.yar.reset()
     await request.server.app.cache.drop(`auth-session:${sessionId}`)
-    request.cookieAuth.clear()
   }
 
-  return h.redirect('/')
+  request.cookieAuth.clear()
+
+  if (config.get('auth.provider') !== 'entra') {
+    return h.redirect('/')
+  }
+
+  return h.redirect(oidc.buildLogoutUrl())
 }
 
 /**

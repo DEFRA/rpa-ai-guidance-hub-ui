@@ -53,6 +53,17 @@ describe('#entraOidc', () => {
     })
   })
 
+  describe('#buildLogoutUrl', () => {
+    test('ends the session at the tenant and returns to the redirect host root', async () => {
+      const { buildLogoutUrl } = await getOidc()
+
+      const url = new URL(buildLogoutUrl())
+
+      expect(`${url.origin}${url.pathname}`).toBe(`${ENTRA_HOST}${TENANT_PATH}/oauth2/v2.0/logout`)
+      expect(url.searchParams.get('post_logout_redirect_uri')).toBe('http://localhost:3000/')
+    })
+  })
+
   describe('#refreshTokens', () => {
     test('posts a refresh token grant authenticated with the client secret', async () => {
       const { refreshTokens } = await getOidc()

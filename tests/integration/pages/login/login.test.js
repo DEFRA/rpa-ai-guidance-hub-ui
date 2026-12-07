@@ -27,15 +27,31 @@ describe('#loginController', () => {
   })
 
   describe('#loginAsDevUser', () => {
-    test('Should set the session cookie as SameSite=Lax so it survives the cross-site redirect from Entra', async () => {
-      const { headers } = await server.inject({
-        method: 'GET',
-        url: '/login'
+    describe('the sign-in cookie', () => {
+      let signInCookie
+
+      beforeAll(async () => {
+        const { headers } = await server.inject({
+          method: 'GET',
+          url: '/login'
+        })
+
+        signInCookie = (headers['set-cookie'] ?? []).find((c) => c.startsWith('userSessionCookie='))
       })
 
-      const sessionCookie = (headers['set-cookie'] ?? []).find((c) => c.startsWith('sid='))
+      test('is SameSite=Lax so it survives the cross-site redirect from Entra', () => {
+        expect(signInCookie).toMatch(/SameSite=Lax/i)
+      })
 
-      expect(sessionCookie).toMatch(/SameSite=Lax/i)
+      test('is HttpOnly', () => {
+        expect(signInCookie).toMatch(/HttpOnly/i)
+      })
+
+      test('lasts for the configured auth cookie ttl', () => {
+        expect(signInCookie).toMatch(
+          new RegExp(`Max-Age=${config.get('session.auth.cookieTtl') / 1000}`, 'i')
+        )
+      })
     })
 
     test('Should establish a dev-session and redirect to /hub when hitting /login under the local provider', async () => {
@@ -126,6 +142,36 @@ describe('#loginController', () => {
 
       expect(statusCode).toBe(statusCodes.HTTP_STATUS_FOUND)
       expect(headers.location).toBe('/')
+    })
+
+    test('Should expire the sign-in cookie', async () => {
+      const cookie = await loginAsDevUser(server)
+
+      const { headers } = await server.inject({
+        method: 'GET',
+        url: '/logout',
+        headers: { cookie }
+      })
+
+      const cleared = headers['set-cookie'].find((c) => c.startsWith('userSessionCookie='))
+
+      expect(cleared).toMatch(/Max-Age=0/i)
+    })
+
+    test('Should expire a sign-in cookie whose session has gone', async () => {
+      const cookie = await loginAsDevUser(server)
+
+      await server.inject({ method: 'GET', url: '/logout', headers: { cookie } })
+
+      const { headers } = await server.inject({
+        method: 'GET',
+        url: '/logout',
+        headers: { cookie }
+      })
+
+      const cleared = headers['set-cookie'].find((c) => c.startsWith('userSessionCookie='))
+
+      expect(cleared).toMatch(/Max-Age=0/i)
     })
   })
 })

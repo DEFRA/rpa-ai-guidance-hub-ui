@@ -20,8 +20,11 @@ const sessionCache = {
     maxCookieSize: 0,
     cookieOptions: {
       password: sessionConfig.cookie.password,
+      path: '/',
       ttl: sessionConfig.cookie.ttl,
       isSecure: config.get('session.cookie.secure'),
+      isHttpOnly: true,
+      isSameSite: 'Strict',
       clearInvalid: true
     }
   }

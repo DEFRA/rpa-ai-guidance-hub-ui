@@ -10,6 +10,9 @@ const logger = createLogger()
 
 const OIDC_STATE_COOKIE = 'entra-oidc'
 
+/** Keeps the user signed in. Holds only the id of the server-side session. */
+const AUTH_COOKIE = 'userSessionCookie'
+
 const tenMinutesMs = 10 * 60 * 1000
 
 const REJECTED_REFRESH_ERRORS = new Set(['invalid_grant', 'interaction_required'])
@@ -108,11 +111,14 @@ function _getOidcStateCookieOptions () {
 function _getCookieOptions () {
   return {
     cookie: {
+      name: AUTH_COOKIE,
       password: config.get('session.cookie.password'),
       path: '/',
       isSecure: config.get('session.cookie.secure'),
+      isHttpOnly: true,
       isSameSite: 'Lax',
-      ttl: config.get('session.cookie.ttl')
+      ttl: config.get('session.auth.cookieTtl'),
+      clearInvalid: true
     },
     redirectTo: '/',
     validate: _validateSessionToken
@@ -252,4 +258,4 @@ async function _tryRefreshTokens (refreshToken) {
   }
 }
 
-export { auth, OIDC_STATE_COOKIE }
+export { auth, AUTH_COOKIE, OIDC_STATE_COOKIE }
