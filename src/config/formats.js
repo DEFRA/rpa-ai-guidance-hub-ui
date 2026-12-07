@@ -36,7 +36,7 @@ const maxSessionTtlMs = 604800000
 
 const sessionTtl = {
   name: 'sessionTtl',
-  coerce: (v) => Number(v),
+  coerce: Number,
   validate: function (x) {
     assert(Number.isFinite(x) && x > 0, 'must be a positive number')
     assert(x <= maxSessionTtlMs, 'must not exceed 7 days (604800000 ms)')
