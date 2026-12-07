@@ -44,6 +44,7 @@
 
       {% if chosen %}
         <form method="post" action="{{ pageHref }}/remove" novalidate>
+          {% include "common/csrf-field.njk" %}
           {{ govukButton({ text: "Remove this choice", classes: "govuk-button--warning", preventDoubleClick: true }) }}
         </form>
       {% endif %}
@@ -56,6 +57,7 @@
         {#- The search is the form's Search button, which asks for this page
             again (a GET) with the words, so it works without JavaScript. #}
         <form method="post" action="{{ pageHref }}" novalidate>
+          {% include "common/csrf-field.njk" %}
           {{ govukInput({
             id: searchField,
             name: "q",

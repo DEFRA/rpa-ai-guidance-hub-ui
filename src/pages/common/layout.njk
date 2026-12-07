@@ -8,6 +8,8 @@
 
 {% block head %}
   {% include "common/google-tag-manager.njk" %}
+  {# The token the scripts that post without a form send; see csrf.js. #}
+  <meta name="csrf-token" content="{{ crumb }}" data-field="{{ crumbKey }}">
   <link href="{{ getAssetPath('src/client/stylesheets/application.scss') }}" rel="stylesheet">
   {# The width the user left the side navigation at; the CSP does not allow a
      style attribute. #}
@@ -46,6 +48,7 @@
   {% if isAuthenticated and not hideSideNav %}
     {# Folds the side navigation away or opens it out, then comes back here. #}
     <form id="side-nav-toggle-form" method="post" action="/side-nav/toggle" hidden>
+      {% include "common/csrf-field.njk" %}
       <input type="hidden" name="collapsed" value="{{ 'false' if sideNavCollapsed else 'true' }}">
       <input type="hidden" name="returnTo" value="{{ currentUrl }}">
     </form>

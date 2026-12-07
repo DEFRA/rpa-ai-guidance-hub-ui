@@ -181,9 +181,10 @@ const COLOURED_SPAN_EXTENSION = {
  *   - Each heading's controls, in order; a heading without them has none
  * @param {Array<import('../../constants/link-pages.js').LinkPage>} [linkPages]
  *   - The links that have the icon to their page beside them
+ * @param {{ name: string, value: string }} [csrf] - The token the pin forms send
  * @returns {string} HTML that is safe to output unescaped
  */
-function renderMarkdownFallback (markdown, headingIds = [], headingBookmarks = [], linkPages = []) {
+function renderMarkdownFallback (markdown, headingIds = [], headingBookmarks = [], linkPages = [], csrf) {
   let headings = 0
   const linkPageOf = linkPageFinder(linkPages)
 
@@ -213,7 +214,7 @@ function renderMarkdownFallback (markdown, headingIds = [], headingBookmarks = [
 
         const text = this.parser.parseInline(tokens, this.parser.textRenderer)
 
-        return `<div class="app-guide-heading"><div class="app-guide-heading-row app-guide-heading-row--sub">${html}${headingControlsHtml(bookmark, text)}</div>${bookmarkedToHtml(bookmark)}</div>\n`
+        return `<div class="app-guide-heading"><div class="app-guide-heading-row app-guide-heading-row--sub">${html}${headingControlsHtml(bookmark, text, csrf)}</div>${bookmarkedToHtml(bookmark)}</div>\n`
       }
     }
   })

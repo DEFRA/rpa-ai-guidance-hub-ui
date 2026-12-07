@@ -33,6 +33,7 @@
       </p>
 
       <form method="post" action="{{ formAction }}" novalidate>
+        {% include "common/csrf-field.njk" %}
 
         {{ govukInput({
           id: "owner",

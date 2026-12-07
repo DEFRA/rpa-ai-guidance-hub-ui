@@ -5,6 +5,8 @@ import { secureContext } from '@defra/hapi-secure-context'
 
 import Hapi from '@hapi/hapi'
 import HapiCookie from '@hapi/cookie'
+import Crumb from '@hapi/crumb'
+import { CSRF_NAME } from '../constants/csrf.js'
 import HapiInert from '@hapi/inert'
 import Scooter from '@hapi/scooter'
 import HapiPino from 'hapi-pino'
@@ -40,7 +42,8 @@ async function createServer () {
       validate: {
         options: {
           abortEarly: false,
-          // Forms include a hidden `_csrf` field (template convention); strip
+          // Crumb takes its token out of the payload before validation, but
+          // forms may still carry other fields a schema doesn't name; strip
           // unvalidated keys so they don't fail strict object validation.
           stripUnknown: true
         }
@@ -93,6 +96,20 @@ async function createServer () {
     cookieConsent,
     viewPlugin,
     auth,
+    {
+      plugin: Crumb,
+      options: {
+        key: CSRF_NAME,
+        // The token is only ever in the form body, so keep views out of it:
+        // views.js hands it to the templates.
+        addToViewContext: false,
+        cookieOptions: {
+          path: '/',
+          isSecure: config.get('session.cookie.secure'),
+          isSameSite: 'Strict'
+        }
+      }
+    },
     router
   ]
 

@@ -22,6 +22,10 @@ import { afterEach, vi } from 'vitest'
 import '@testing-library/jest-dom/vitest'
 // A form's repeated field, in the order it sends it, which jest-dom compares as a set.
 import './tests/integration/helpers/form-matchers.js'
+import { sendCrumbWithPosts } from './tests/integration/helpers/send-crumb.js'
+
+// Posts a test makes carry the crumb cookie's token, as a form would.
+sendCrumbWithPosts()
 
 afterEach(() => {
   vi.clearAllMocks()

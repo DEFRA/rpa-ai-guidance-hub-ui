@@ -44,6 +44,7 @@
                  comes back to the list, not to a row no longer there. #}
               {% set backTo = "guide-results" if list.onlyPins else pinId %}
               <form class="app-pin-toggle" method="post" action="/pin-toggle"{% if guide.pin.pinned %} data-reorder-follows="{{ guide.pin.key }}"{% endif %}>
+                {% include "common/csrf-field.njk" %}
                 <input type="hidden" name="guideId" value="{{ guide.id }}">
                 <input type="hidden" name="pin" value="{{ 'false' if guide.pin.pinned else 'true' }}">
                 {% if guide.pin.pinned %}<input type="hidden" name="position" value="{{ guide.pin.position }}">{% endif %}

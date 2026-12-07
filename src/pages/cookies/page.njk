@@ -80,6 +80,11 @@
             { text: "session" },
             { text: "Remembers your progress while using the service" },
             { text: "4 hours" }
+          ],
+          [
+            { text: crumbKey, classes: "app-break-anywhere" },
+            { text: "Protects the forms you send from being submitted by another website" },
+            { text: "When you close your browser" }
           ]
         ]
       }) }}
@@ -125,6 +130,7 @@
         }) }}
 
         <form id="cookies-form" method="post" action="/cookies" novalidate>
+          {% include "common/csrf-field.njk" %}
           {{ govukRadios({
             name: "analytics",
             fieldset: {

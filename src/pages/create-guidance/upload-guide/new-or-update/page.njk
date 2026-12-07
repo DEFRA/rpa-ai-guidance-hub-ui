@@ -20,6 +20,7 @@
       {% endif %}
 
       <form method="post" action="{{ pageHref }}" novalidate>
+        {% include "common/csrf-field.njk" %}
         {% set guidesHtml %}
           {{ govukInput({
             id: "guide-search",
