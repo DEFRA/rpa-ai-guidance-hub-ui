@@ -11,6 +11,9 @@ import { backTo } from '../common/relative-href.js'
 // Where the side navigation lists the pinned guides.
 const PINNED_SECTION = 'side-nav-pinned'
 
+// The title of the layout's notice that a pin was not saved (layout.njk).
+const NOT_SAVED_NOTICE = 'pin-not-saved-title'
+
 /**
  * @private
  * @param {boolean} pin - Whether the form pins, not unpins
@@ -43,7 +46,7 @@ function _pinTarget (section, sectionId) {
  * page showed it, then go back to the page, where the form says: to the star,
  * or the section's heading, which is not always at its section's anchor. A page that showed pins which have changed since changes nothing,
  * and the page shows them as they now are. A change that was not saved goes
- * back to the top of the page, where the page says so.
+ * back to the page's notice that says so.
  *
  * @param {import('@hapi/hapi').Request} request
  * @param {import('@hapi/hapi').ResponseToolkit} h
@@ -58,7 +61,7 @@ async function postPinToggle (request, h) {
   if (!changed) {
     rememberPinNotSaved(request)
 
-    return h.redirect(backTo(returnTo))
+    return h.redirect(backTo(returnTo, NOT_SAVED_NOTICE))
   }
 
   countMetric(_pinMetric(pin), { Target: _pinTarget(section, sectionId) })

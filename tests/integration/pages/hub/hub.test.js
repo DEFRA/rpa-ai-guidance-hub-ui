@@ -844,7 +844,7 @@ describe('#hubController', () => {
     test.each([
       ['pin', { pin: 'true' }, statusCodes.HTTP_STATUS_UNPROCESSABLE_ENTITY],
       ['unpin', { pin: 'false', position: '2' }, statusCodes.HTTP_STATUS_CONFLICT]
-    ])('a star whose %s the API refuses goes back to the top of the hub, which says once that the pin was not saved', async (_name, form, refusal) => {
+    ])('a star whose %s the API refuses goes back to the hub at a notice that says once that the pin was not saved', async (_name, form, refusal) => {
       nock.cleanAll()
       const cookie = await signedIn({})
       nock(GUIDANCE_API_BASE_URL)
@@ -867,9 +867,14 @@ describe('#hubController', () => {
       })
 
       expect(refused.statusCode).toBe(statusCodes.HTTP_STATUS_FOUND)
-      expect(refused.headers.location).toBe('/hub?system=CRM')
+      expect(refused.headers.location).toBe('/hub?system=CRM#pin-not-saved-title')
       // Above the page's own content, so found in the whole page.
-      expect(within(pageOf(back.payload).document.body).getByRole('alert')).toHaveTextContent(PIN_MESSAGES.notSaved)
+      const { document } = pageOf(back.payload)
+      const notice = within(document.body).getByRole('alert')
+      expect(notice).toHaveTextContent(PIN_MESSAGES.notSaved)
+      // Without JavaScript too, the page opens at the notice, not at its top,
+      // where a narrow screen shows the side navigation.
+      expect(notice).toContainElement(document.getElementById('pin-not-saved-title'))
       expect(within(pageOf(again.payload).document.body).queryByRole('alert')).not.toBeInTheDocument()
     })
 

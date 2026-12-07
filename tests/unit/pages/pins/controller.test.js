@@ -112,14 +112,14 @@ describe('pins controller', () => {
     test.each([
       ['pin', { pin: true }, 'pin'],
       ['unpin', { pin: false, position: 0 }, 'unpin']
-    ])('keeps for the page that a %s which changed nothing was not saved, and goes back to its top, not to the star', async (_name, change, service) => {
+    ])('keeps for the page that a %s which changed nothing was not saved, and goes back to the notice, not to the star', async (_name, change, service) => {
       usersService[service].mockResolvedValue(false)
       const request = { payload: { guideId: GUIDE, returnTo: '/hub?system=CRM', anchor: `pin-${GUIDE}`, ...change } }
 
       await controller.postPinToggle(request, h)
 
       expect(rememberPinNotSaved).toHaveBeenCalledWith(request)
-      expect(h.redirect).toHaveBeenCalledWith('/hub?system=CRM')
+      expect(h.redirect).toHaveBeenCalledWith('/hub?system=CRM#pin-not-saved-title')
     })
 
     test('keeps nothing for the page when the pin was saved', async () => {
