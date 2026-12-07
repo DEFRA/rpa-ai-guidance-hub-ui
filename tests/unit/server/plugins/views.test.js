@@ -1,9 +1,11 @@
 import { describe, test, expect, beforeEach, vi } from 'vitest'
+import { JSDOM } from 'jsdom'
 
 const mockExistsSync = vi.fn()
 const mockReadFileSync = vi.fn()
 const mockNunjucksConfigure = vi.fn()
 const mockNunjucksCompile = vi.fn()
+const mockAddFilter = vi.fn()
 
 vi.mock('node:fs', () => ({
   default: {
@@ -15,7 +17,8 @@ vi.mock('node:fs', () => ({
 vi.mock('nunjucks', () => ({
   default: {
     configure: mockNunjucksConfigure,
-    compile: mockNunjucksCompile
+    compile: mockNunjucksCompile,
+    runtime: { markSafe: value => ({ safe: String(value) }) }
   }
 }))
 
@@ -25,6 +28,7 @@ describe('views plugin', () => {
     mockReadFileSync.mockReset()
     mockNunjucksConfigure.mockReset()
     mockNunjucksCompile.mockReset()
+    mockAddFilter.mockReset()
     vi.resetModules()
 
     mockExistsSync.mockReturnValue(true)
@@ -445,6 +449,157 @@ describe('views plugin', () => {
       expect(getAssetPath('application.js')).toBe(
         '/public/javascripts/application.abc123.js'
       )
+    })
+  })
+
+  describe('Context from the request', () => {
+    beforeEach(() => {
+      mockReadFileSync.mockReturnValue(JSON.stringify({}))
+      mockNunjucksConfigure.mockReturnValue({ addFilter: vi.fn() })
+    })
+
+    test('carries the page and its query on', async () => {
+      const { viewPlugin } = await import('../../../../src/server/plugins/views.js')
+
+      const ctx = viewPlugin.options.context({
+        path: '/guides',
+        url: { pathname: '/guides', search: '?audience=farmer' },
+        query: { audience: 'farmer', cookieAction: 'accept' }
+      })
+
+      expect(ctx.currentPath).toBe('/guides')
+      expect(ctx.currentUrl).toBe('/guides?audience=farmer')
+      expect(ctx.cookieAction).toBe('accept')
+    })
+
+    test('has no page when there is no request', async () => {
+      const { viewPlugin } = await import('../../../../src/server/plugins/views.js')
+
+      const ctx = viewPlugin.options.context()
+
+      expect(ctx.currentUrl).toBeNull()
+      expect(ctx.cookieAction).toBeNull()
+    })
+
+    test('passes on the CSRF token', async () => {
+      const { viewPlugin } = await import('../../../../src/server/plugins/views.js')
+
+      const ctx = viewPlugin.options.context({ plugins: { crumb: 'token-1' } })
+
+      expect(ctx.crumb).toBe('token-1')
+      expect(ctx.crumbKey).toBe('csrfToken')
+    })
+  })
+
+  describe('Missing manifest', () => {
+    beforeEach(() => {
+      mockExistsSync.mockReturnValue(false)
+      mockNunjucksConfigure.mockReturnValue({ addFilter: vi.fn() })
+    })
+
+    test('warns and carries on outside production', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+      const { viewPlugin } = await import('../../../../src/server/plugins/views.js')
+
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('Vite manifest file not found'))
+      expect(mockReadFileSync).not.toHaveBeenCalled()
+      expect(viewPlugin.options.context().getAssetPath('app.js')).toBe('/public/app.js')
+
+      warn.mockRestore()
+    })
+
+    test('fails in production', async () => {
+      const { config } = await import('../../../../src/config/config.js')
+      config.set('env', 'production')
+
+      await expect(import('../../../../src/server/plugins/views.js')).rejects.toThrow('Vite manifest file not found')
+    })
+  })
+
+  describe('Template filters', () => {
+    const csrfContext = { crumb: 'token-1', crumbKey: 'csrfToken' }
+    const pin = {
+      guideId: 'g1',
+      section: 'intro',
+      anchor: 'intro',
+      returnTo: '/guides/g1',
+      pinned: null
+    }
+
+    function formOf (html) {
+      return new JSDOM(html).window.document
+    }
+
+    async function filterNamed (name) {
+      mockReadFileSync.mockReturnValue(JSON.stringify({}))
+      mockNunjucksConfigure.mockReturnValue({ addFilter: mockAddFilter })
+
+      await import('../../../../src/server/plugins/views.js')
+
+      return mockAddFilter.mock.calls.find(call => call[0] === name)[1]
+    }
+
+    test('jsonScript escapes less-than', async () => {
+      const jsonScript = await filterNamed('jsonScript')
+
+      const result = jsonScript({ text: '</script>' })
+
+      expect(result.safe).not.toContain('<')
+      expect(JSON.parse(result.safe).text).toBe('</script>')
+    })
+
+    test('markdownFallback renders markdown', async () => {
+      const markdownFallback = await filterNamed('markdownFallback')
+
+      const result = markdownFallback.call({ ctx: {} }, '# Title', ['title'])
+
+      expect(result.safe).toContain('<h1 id="title">Title</h1>')
+    })
+
+    test('markdownFallback sends the token with its pin forms', async () => {
+      const markdownFallback = await filterNamed('markdownFallback')
+
+      const result = markdownFallback.call({ ctx: csrfContext }, '# Title', ['title'], [{ href: '/b', bookmarkedTo: null, pin }])
+
+      const token = formOf(result.safe).querySelector('input[name="csrfToken"]')
+
+      expect(token).toHaveValue('token-1')
+    })
+
+    test('markdownFallback sends no token without one', async () => {
+      const markdownFallback = await filterNamed('markdownFallback')
+
+      const result = markdownFallback.call({ ctx: {} }, '# Title', ['title'], [{ href: '/b', bookmarkedTo: null, pin }])
+
+      expect(formOf(result.safe).querySelector('input[name="csrfToken"]')).toBeNull()
+    })
+
+    test('headingControls sends the token with the pin form', async () => {
+      const headingControls = await filterNamed('headingControls')
+
+      const result = headingControls.call({ ctx: csrfContext }, { href: '/b', bookmarkedTo: null, pin }, 'Intro')
+
+      const document = formOf(result.safe)
+
+      expect(document.querySelector('input[name="csrfToken"]')).toHaveValue('token-1')
+      expect(document.querySelector('a[href="/b"]')).toBeInTheDocument()
+    })
+
+    test('headingControls sends no token without one', async () => {
+      const headingControls = await filterNamed('headingControls')
+
+      const result = headingControls.call({ ctx: {} }, { href: '/b', bookmarkedTo: null, pin }, 'Intro')
+
+      expect(formOf(result.safe).querySelector('input[name="csrfToken"]')).toBeNull()
+    })
+
+    test('bookmarkedTo names the cases', async () => {
+      const bookmarkedTo = await filterNamed('bookmarkedTo')
+
+      const result = bookmarkedTo({ href: '/b', bookmarkedTo: 'Case W1234567' })
+
+      expect(result.safe).toContain('Case W1234567')
     })
   })
 
