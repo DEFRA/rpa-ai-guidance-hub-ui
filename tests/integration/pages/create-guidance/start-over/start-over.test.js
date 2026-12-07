@@ -53,7 +53,8 @@ async function completeUpload (server, cookie, uploadId = 'u-start-over') {
   nock(GUIDANCE_API_URL).get('/guides/staging/file-1').once().reply(statusCodes.HTTP_STATUS_OK, stagedDocumentResponse({ parsingStatus: 'complete' }))
 
   const second = await server.inject({ method: 'GET', url: PROCESSING_URL, headers: { cookie: sessionCookie } })
-  expect(second.statusCode).toBe(statusCodes.HTTP_STATUS_FOUND)
+  // The page now says the file is checked, and the journey goes on from there.
+  expect(second.statusCode).toBe(statusCodes.HTTP_STATUS_OK)
 
   return { uploadId, cookie: mergeCookies(sessionCookie, second.headers['set-cookie']) }
 }

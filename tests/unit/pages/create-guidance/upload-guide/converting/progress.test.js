@@ -61,6 +61,19 @@ describe('conversion progress', () => {
     }))
   })
 
+  test('names the guide the document was saved as, only once it is saved', async () => {
+    const getStagedDocument = vi.spyOn(stagedDocumentsService, 'getStagedDocumentById')
+
+    getStagedDocument.mockResolvedValue(stagedDocument({ saveStepsCompleted: 37, saveStepsTotal: 74 }))
+    const saving = await getConversionProgress('file-1')
+
+    getStagedDocument.mockResolvedValue(stagedDocument({ savingStatus: 'complete', saveStepsCompleted: 74, saveStepsTotal: 74 }))
+    const saved = await getConversionProgress('file-1')
+
+    expect(saving.guideId).toBeNull()
+    expect(saved.guideId).toBe('document-1')
+  })
+
   test('tells the user what to do next when the save fails', async () => {
     vi.spyOn(stagedDocumentsService, 'getStagedDocumentById')
       .mockResolvedValue(stagedDocument({ savingStatus: 'failed', saveStepsCompleted: 3, saveStepsTotal: 74, saveError: 'refused' }))

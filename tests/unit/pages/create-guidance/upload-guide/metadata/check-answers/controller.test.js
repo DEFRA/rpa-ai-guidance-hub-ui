@@ -192,17 +192,17 @@ describe('upload-guide metadata check-answers controller', () => {
       expect(clearSpy).not.toHaveBeenCalled()
     })
 
-    test('carries the converted upload over to the confirmation', async () => {
+    test('carries the converted upload, and the guide it made, over to the confirmation', async () => {
       const upload = mockUpload(validMetadata())
       mockReferenceData()
       guidesService.createGuide
-        .mockResolvedValue({ code: guidesService.RESULTS.GUIDE_CREATED })
+        .mockResolvedValue({ code: guidesService.RESULTS.GUIDE_CREATED, guideId: 'document-1' })
       session.flashConvertedGuide.mockReturnValue()
       request.auth = { credentials: { profile: { id: 'user-1', displayName: 'A User' } } }
 
       await convertDocument(request, h)
 
-      expect(session.flashConvertedGuide).toHaveBeenCalledWith(request, upload)
+      expect(session.flashConvertedGuide).toHaveBeenCalledWith(request, upload, 'document-1')
     })
 
     test('clears the upload from the session once the guide is created, so the next guide starts afresh', async () => {

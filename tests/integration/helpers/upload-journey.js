@@ -93,7 +93,8 @@ async function completeParse (server, cookie, uploadId = 'u-check') {
     headers: { cookie: sessionCookie }
   })
 
-  expect(second.statusCode).toBe(statusCodes.HTTP_STATUS_FOUND)
+  // The page now says the file is checked, and the journey goes on from there.
+  expect(second.statusCode).toBe(statusCodes.HTTP_STATUS_OK)
 
   return mergeCookies(sessionCookie, second.headers['set-cookie'])
 }

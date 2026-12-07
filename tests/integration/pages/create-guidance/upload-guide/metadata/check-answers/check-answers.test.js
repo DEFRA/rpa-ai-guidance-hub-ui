@@ -549,6 +549,14 @@ describe('#checkAnswersController Integration', () => {
           expect(main).not.toHaveTextContent(/draft/)
         })
 
+        test('links View the guidance to the guide the new version is of', async () => {
+          const { cookie } = await convert(statusCodes.HTTP_STATUS_OK, createdGuideResponse({ id: GUIDE_ID }))
+
+          const main = await confirmation(cookie)
+
+          expect(main.querySelector(`a[href="/guides/${GUIDE_ID}"]`)).toHaveTextContent('View the guidance')
+        })
+
         test('says the new version is live for everyone, and not a draft, once its save in the background is complete', async () => {
           const { response, cookie: submittedCookie } = await convertInBackground()
 
@@ -736,6 +744,16 @@ describe('#checkAnswersController Integration', () => {
         expect(shown.document.querySelector('[data-module="app-progress"]')).toHaveAttribute('data-poll-url', '/create-guidance/upload-guide/converting/status')
       })
 
+      test('the converting page has a link to check progress, which opens the converting page again', async () => {
+        const { cookie } = await submit()
+
+        const page = await converting(cookie, saving({ saveStepsCompleted: 37, saveStepsTotal: 74 }))
+
+        const shown = pageOf(page.result)
+        expect(shown.getByRole('link', { name: 'check progress' })).toHaveAttribute('href', CONVERTING_URL)
+        expect(shown.document.querySelector('noscript')).not.toBeInTheDocument()
+      })
+
       test('the page gets the progress again from the status the browser polls', async () => {
         const { cookie } = await submit()
         nock(GUIDANCE_API_BASE_URL)
@@ -761,6 +779,20 @@ describe('#checkAnswersController Integration', () => {
 
         expect(confirmation.statusCode).toBe(statusCodes.HTTP_STATUS_OK)
         expect(pageOf(confirmation.result).getByText('Complete Guide Title')).toHaveClass('govuk-panel__body')
+      })
+
+      test('when the save is complete, the View the guidance button links to the guide the save made', async () => {
+        const { cookie } = await submit()
+        const saved = saving({ savingStatus: 'complete', saveStepsCompleted: 74, saveStepsTotal: 74 })
+
+        const page = await converting(cookie, saved)
+        const confirmation = await server.inject({
+          method: 'GET',
+          url: CONVERTED_URL,
+          headers: { cookie: mergeCookies(cookie, page.headers['set-cookie']) }
+        })
+
+        expect(pageOf(confirmation.result).getByRole('button', { name: 'View the guidance' })).toHaveAttribute('href', `/guides/${saved.documentId}`)
       })
 
       test('when the save fails, the page shows an error that tells the user what to do next', async () => {

@@ -19,11 +19,11 @@ const guide = {
   }
 }
 
-function mockApiResponse (status) {
+function mockApiResponse (status, data = {}) {
   return guidesApi.createGuide.mockResolvedValue({
     ok: status < statusCodes.HTTP_STATUS_BAD_REQUEST,
     status,
-    data: {}
+    data
   })
 }
 
@@ -85,12 +85,13 @@ describe('guides service', () => {
     expect(result).toEqual({ code: guideService.RESULTS.SAVE_STARTED })
   })
 
-  test('reports the guide created when the API answers the guide this upload already made', async () => {
-    mockApiResponse(statusCodes.HTTP_STATUS_OK)
+  test('reports the guide created, and its id, when the API answers the guide this upload already made', async () => {
+    const created = guidanceApiFixtures.createdGuideResponse()
+    mockApiResponse(statusCodes.HTTP_STATUS_OK, created)
 
     const result = await guideService.createGuide(guide)
 
-    expect(result).toEqual({ code: guideService.RESULTS.GUIDE_CREATED })
+    expect(result).toEqual({ code: guideService.RESULTS.GUIDE_CREATED, guideId: created.id })
   })
 
   test('reports the upload expired when the API has no staged file for it', async () => {

@@ -165,7 +165,7 @@ async function convertDocument (request, h) {
     metadata: upload.metadata,
     user: request.auth.credentials.profile
   }
-  const { code } = upload.updatesGuideId
+  const { code, guideId } = upload.updatesGuideId
     ? await createVersion(upload.updatesGuideId, { ...conversion, replacesVersionId: upload.replacesVersionId })
     : await createGuide(conversion)
 
@@ -190,7 +190,7 @@ async function convertDocument (request, h) {
 
   // The upload is now a guide, so the next guide starts with a new upload.
   clearGuideUpload(request)
-  flashConvertedGuide(request, upload)
+  flashConvertedGuide(request, upload, guideId)
 
   return h.redirect(CONVERTED_URL)
 }

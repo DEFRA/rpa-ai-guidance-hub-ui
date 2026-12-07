@@ -64,14 +64,25 @@ describe('processingController', () => {
       expect(h.redirect).toHaveBeenCalledWith('/create-guidance/upload-guide')
     })
 
-    test('redirects straight to the new-or-update page when all steps are complete', async () => {
+    test('renders the processing view as complete, without redirecting, when all steps are complete', async () => {
       getUploadOutcome.mockResolvedValue({ code: RESULTS.UPLOAD_COMPLETE, status: null })
-      getGuideUploadProgress.mockResolvedValue({ isComplete: true })
+      getGuideUploadProgress.mockResolvedValue({
+        ...pendingProgress,
+        statusId: 'uploader:complete',
+        label: 'File scanned successfully',
+        percentage: 100,
+        isComplete: true
+      })
 
       await getStatusPage(request, h)
 
-      expect(h.redirect).toHaveBeenCalledWith('/create-guidance/upload-guide/new-or-update')
-      expect(h.view).not.toHaveBeenCalled()
+      expect(h.view).toHaveBeenCalledWith(PROCESSING_VIEW, expect.objectContaining({
+        label: 'File scanned successfully',
+        percentage: 100,
+        isComplete: true,
+        redirectUrl: '/create-guidance/upload-guide/new-or-update'
+      }))
+      expect(h.redirect).not.toHaveBeenCalled()
     })
 
     test('renders the processing view when scanning is complete but parsing is still in progress', async () => {

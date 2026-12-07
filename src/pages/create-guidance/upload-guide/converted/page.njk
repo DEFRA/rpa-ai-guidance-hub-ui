@@ -23,15 +23,16 @@
         </p>
       {% endif %}
 
-      <p class="govuk-body">
-        Have a look at how it converted before you take it any further.
-      </p>
+      {% if guideUrl %}
+        <p class="govuk-body">
+          Have a look at how it converted before you take it any further.
+        </p>
 
-      {# A placeholder until RAI-116 (View a guidance document) gives it the guide to open. #}
-      {{ govukButton({
-        text: "View the guidance",
-        href: "#"
-      }) }}
+        {{ govukButton({
+          text: "View the guidance",
+          href: guideUrl
+        }) }}
+      {% endif %}
 
       <p class="govuk-body">
         <a class="govuk-link" href="/create-guidance/upload-guide">Convert another document</a>
