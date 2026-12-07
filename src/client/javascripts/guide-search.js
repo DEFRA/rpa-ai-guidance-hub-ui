@@ -2,8 +2,10 @@
  * @module Search in a guide, in the browser: the matches the API found are
  * painted in the guide's text, one of them current; a page opened at a
  * section's heading, as a result in the hub links to one, starts at the first
- * match in that section, or between matches when it holds none; Previous and
- * Next, and Enter and Shift+Enter in the search box (with the same words),
+ * match in that section, or between matches when it holds none; a page that
+ * comes back with a notice above it starts before the first match, and leaves
+ * the notice the focus and in view; Previous and Next, and Enter and
+ * Shift+Enter in the search box (with the same words),
  * step between them, showing the page that holds one in the stepper, and a
  * contents entry's count goes to the first match under it; Ctrl+F (Cmd+F)
  * comes to the search box, and a second press is the browser's own find.
@@ -40,6 +42,14 @@ const STEPS_CLASS = 'app-guide-contents__count--steps'
 
 // The parts of a guide a search reads: each page's title and its text.
 const READ = '[data-guide-page] .app-guide-heading-1, [data-guide-page] .app-guide-markdown'
+
+// A notice the layout shows above the page's content (layout.njk), such as a
+// pin that was not saved.
+const NOTICE = '.app-layout__notice'
+
+// Half way to the first match: every match marked, none current, and Next
+// goes to the first.
+const BEFORE_FIRST = 0.5
 
 /**
  * @param {number} current - The current match's number, from 1; or, before
@@ -271,7 +281,7 @@ class GuideSearch {
   start () {
     this.form.querySelector('[data-guide-search-controls]')?.removeAttribute('hidden')
     this.matches = placeMatches(this.found, this.starts)
-    const opened = _openedAt(this.found, [...this.starts], _addressedId())
+    const opened = _hasNotice() ? BEFORE_FIRST : _openedAt(this.found, [...this.starts], _addressedId())
 
     this._open(opened ?? this._firstShown())
     this._listen()
@@ -464,6 +474,15 @@ function holdFocus (input, win = window) {
 }
 
 /**
+ * @private
+ * @returns {boolean} Whether the layout shows a notice above the page's
+ *   content
+ */
+function _hasNotice () {
+  return document.querySelector(NOTICE) !== null
+}
+
+/**
  * Search in a guide, on the guide's page: see the module's description.
  *
  * @returns {void}
@@ -479,7 +498,7 @@ function initGuideSearch () {
 
   const input = form.querySelector(WORDS_INPUT)
 
-  if (input.value.trim()) {
+  if (input.value.trim() && !_hasNotice()) {
     holdFocus(input)
   }
 
