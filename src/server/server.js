@@ -5,8 +5,6 @@ import { secureContext } from '@defra/hapi-secure-context'
 
 import Hapi from '@hapi/hapi'
 import HapiCookie from '@hapi/cookie'
-import Crumb from '@hapi/crumb'
-import { CSRF_NAME } from '../constants/csrf.js'
 import HapiInert from '@hapi/inert'
 import Scooter from '@hapi/scooter'
 import HapiPino from 'hapi-pino'
@@ -19,6 +17,7 @@ import { options as loggerOptions } from '../infra/logging/options.js'
 import { cookieConsent } from './cookie-consent.js'
 import { auth } from './plugins/auth/auth.js'
 import { contentSecurityPolicy } from './plugins/content-security-policy.js'
+import { crumb } from './plugins/crumb.js'
 import { guideTiming } from './plugins/guide-timing.js'
 import { requestTracing } from './plugins/request-tracing.js'
 import { router } from './plugins/router.js'
@@ -35,7 +34,29 @@ import { proxyAgents } from './plugins/proxy-agents.js'
  * @returns {Promise<Hapi.Server>} A promise representing a Hapi server instance
  */
 async function createServer () {
-  const server = Hapi.server({
+  const server = _buildServer()
+
+  await server.register({
+    plugin: HapiPino,
+    options: loggerOptions
+  })
+
+  server.app.cache = server.cache({
+    cache: config.get('session.cache.name'),
+    segment: 'auth-session',
+    expiresIn: config.get('session.cache.ttl')
+  })
+
+  await server.register(_plugins())
+
+  server.ext('onPreResponse', addSideNavLists)
+  server.ext('onPreResponse', catchAll)
+
+  return server
+}
+
+function _buildServer () {
+  return Hapi.server({
     host: config.get('host'),
     port: config.get('port'),
     routes: {
@@ -75,12 +96,9 @@ async function createServer () {
       strictHeader: false
     }
   })
+}
 
-  await server.register({
-    plugin: HapiPino,
-    options: loggerOptions
-  })
-
+function _plugins () {
   const plugins = [
     proxyAgents,
     requestTracing,
@@ -96,20 +114,7 @@ async function createServer () {
     cookieConsent,
     viewPlugin,
     auth,
-    {
-      plugin: Crumb,
-      options: {
-        key: CSRF_NAME,
-        // The token is only ever in the form body, so keep views out of it:
-        // views.js hands it to the templates.
-        addToViewContext: false,
-        cookieOptions: {
-          path: '/',
-          isSecure: config.get('session.cookie.secure'),
-          isSameSite: 'Strict'
-        }
-      }
-    },
+    crumb,
     router
   ]
 
@@ -119,18 +124,7 @@ async function createServer () {
     plugins.push(contentSecurityPolicy)
   }
 
-  server.app.cache = server.cache({
-    cache: config.get('session.cache.name'),
-    segment: 'auth-session',
-    expiresIn: config.get('session.cache.ttl')
-  })
-
-  await server.register(plugins)
-
-  server.ext('onPreResponse', addSideNavLists)
-  server.ext('onPreResponse', catchAll)
-
-  return server
+  return plugins
 }
 
 /**
