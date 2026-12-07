@@ -32,7 +32,7 @@ const nunjucksEnvironment = nunjucks.configure(
 // than have autoescape mangle it.
 nunjucksEnvironment.addFilter('jsonScript', value => nunjucks.runtime.markSafe(jsonScript(value)))
 nunjucksEnvironment.addFilter('markdownFallback', function (markdown, headingIds, headingBookmarks, linkPages) {
-  return nunjucks.runtime.markSafe(renderMarkdownFallback(markdown, headingIds, headingBookmarks, linkPages, csrfOf(this.ctx)))
+  return nunjucks.runtime.markSafe(renderMarkdownFallback(markdown, { headingIds, headingBookmarks, linkPages, csrf: csrfOf(this.ctx) }))
 })
 nunjucksEnvironment.addFilter('headingControls', function (controls, heading) {
   return nunjucks.runtime.markSafe(headingControlsHtml(controls, heading, csrfOf(this.ctx)))

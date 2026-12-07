@@ -3,6 +3,7 @@ import nock from 'nock'
 
 import { config } from '../../../src/config/config.js'
 import { mergeCookies } from './cookies.js'
+import { postWithCrumb } from './crumb.js'
 import { loginAsDevUser } from './login.js'
 import { pageOf } from './page.js'
 import {
@@ -122,8 +123,7 @@ async function chooseToUpdate (server, cookie, guide) {
     .reply(statusCodes.HTTP_STATUS_OK, guide)
   mockStagedFileRead()
 
-  const response = await server.inject({
-    method: 'POST',
+  const response = await postWithCrumb(server, {
     url: CHOICE_URL,
     payload: { kind: 'update', guideId: guide.id, q: '' },
     headers: { cookie }
@@ -189,8 +189,7 @@ async function completeDetails (server, cookie, { sourceLink } = {}) {
       .reply(statusCodes.HTTP_STATUS_OK, checkedSourceLinkResponse())
   }
 
-  const guideDetailsResponse = await server.inject({
-    method: 'POST',
+  const guideDetailsResponse = await postWithCrumb(server, {
     url: '/create-guidance/upload-guide/metadata',
     payload: {
       guideTitle: 'Complete Guide Title',
@@ -214,8 +213,7 @@ async function completeDetails (server, cookie, { sourceLink } = {}) {
     .get('/reference/audiences')
     .reply(statusCodes.HTTP_STATUS_OK, audiencesResponse())
 
-  const purposeResponse = await server.inject({
-    method: 'POST',
+  const purposeResponse = await postWithCrumb(server, {
     url: '/create-guidance/upload-guide/metadata/purpose',
     payload: {
       owner: 'designer@example.com',

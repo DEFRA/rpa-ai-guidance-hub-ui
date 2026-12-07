@@ -7,8 +7,8 @@ import { config } from '../../../../src/config/config.js'
 import { CSRF_NAME } from '../../../../src/constants/csrf.js'
 import { createServer } from '../../../../src/server/server.js'
 import { guideResponse, pinResponse, userResponse, versionResponse } from '../../../fixtures/guidance-api.js'
+import { postWithCrumb } from '../../helpers/crumb.js'
 import { mergeCookies } from '../../helpers/cookies.js'
-import { NO_CRUMB } from '../../helpers/send-crumb.js'
 import { loginAsDevUser } from '../../helpers/login.js'
 import { pageOf, sideNavOf } from '../../helpers/page.js'
 import { keepPreferencesInTheApi } from '../../helpers/preferences-api.js'
@@ -395,7 +395,7 @@ describe('#guideController', () => {
     }
 
     function post (payload) {
-      return server.inject({ method: 'POST', url: '/pin-toggle', headers: { cookie, ...FORM }, payload })
+      return postWithCrumb(server, { url: '/pin-toggle', headers: { cookie, ...FORM }, payload })
     }
 
     test('is offered by a star before the bookmark of each heading, the section\'s own and those inside it', async () => {
@@ -430,7 +430,7 @@ describe('#guideController', () => {
       const { statusCode } = await server.inject({
         method: 'POST',
         url: '/pin-toggle',
-        headers: { cookie, ...FORM, [NO_CRUMB]: 'true' },
+        headers: { cookie, ...FORM },
         payload: new URLSearchParams(new form.ownerDocument.defaultView.FormData(form)).toString()
       })
 
@@ -630,8 +630,7 @@ describe('#guideController', () => {
     })
 
     async function choose (width, returnTo = `${GUIDE_URL}?section=assign-case`) {
-      const response = await server.inject({
-        method: 'POST',
+      const response = await postWithCrumb(server, {
         url: '/guides/reading-width',
         headers: { cookie },
         payload: { width, returnTo }

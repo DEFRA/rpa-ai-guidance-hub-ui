@@ -6,6 +6,7 @@ import nock from 'nock'
 import { createServer } from '../../../../../../src/server/server.js'
 import { config } from '../../../../../../src/config/config.js'
 import { CSRF_NAME } from '../../../../../../src/constants/csrf.js'
+import { postWithCrumb } from '../../../../helpers/crumb.js'
 import { mergeCookies } from '../../../../helpers/cookies.js'
 import { loginAsDevUser } from '../../../../helpers/login.js'
 import { errorSummaryOf, pageOf } from '../../../../helpers/page.js'
@@ -136,8 +137,7 @@ describe('Choosing whether an upload is a new guide or a new version of one', ()
   async function choose (cookie, payload, documentIdLink = null) {
     mockFileTitle(documentIdLink)
 
-    const response = await server.inject({
-      method: 'POST',
+    const response = await postWithCrumb(server, {
       url: CHOICE_URL,
       payload,
       headers: { cookie }
@@ -199,8 +199,7 @@ describe('Choosing whether an upload is a new guide or a new version of one', ()
       .get('/reference/schemes')
       .reply(statusCodes.HTTP_STATUS_OK, schemesResponse())
 
-    const response = await server.inject({
-      method: 'POST',
+    const response = await postWithCrumb(server, {
       url: METADATA_URL,
       payload: {
         guideTitle: FILE_TITLE,
@@ -227,8 +226,7 @@ describe('Choosing whether an upload is a new guide or a new version of one', ()
   })
 
   test('sends a choice with no upload, as from a form left open once the session is cleared, back to the upload page', async () => {
-    const response = await server.inject({
-      method: 'POST',
+    const response = await postWithCrumb(server, {
       url: CHOICE_URL,
       payload: { kind: 'new', q: FILE_TITLE },
       headers: { cookie: await loginAsDevUser(server) }
@@ -338,8 +336,7 @@ describe('Choosing whether an upload is a new guide or a new version of one', ()
     const cookie = await processed()
     mockFileTitle()
 
-    const response = await server.inject({
-      method: 'POST',
+    const response = await postWithCrumb(server, {
       url: CHOICE_URL,
       payload: { kind: 'new', q: FILE_TITLE },
       headers: { cookie }
@@ -354,8 +351,7 @@ describe('Choosing whether an upload is a new guide or a new version of one', ()
     mockGuide(CHOSEN_GUIDE)
     mockFileTitle()
 
-    const response = await server.inject({
-      method: 'POST',
+    const response = await postWithCrumb(server, {
       url: CHOICE_URL,
       payload: { kind: 'update', guideId: GUIDE_ID, q: FILE_TITLE },
       headers: { cookie }
@@ -369,8 +365,7 @@ describe('Choosing whether an upload is a new guide or a new version of one', ()
     const cookie = await processed()
     mockGuidesLike(FILE_TITLE, LIKE_THE_FILE)
 
-    const response = await server.inject({
-      method: 'POST',
+    const response = await postWithCrumb(server, {
       url: CHOICE_URL,
       payload: { q: FILE_TITLE },
       headers: { cookie }
@@ -386,8 +381,7 @@ describe('Choosing whether an upload is a new guide or a new version of one', ()
     const cookie = await processed()
     mockSearchFails(FILE_TITLE)
 
-    const response = await server.inject({
-      method: 'POST',
+    const response = await postWithCrumb(server, {
       url: CHOICE_URL,
       payload: { q: FILE_TITLE },
       headers: { cookie }
@@ -404,8 +398,7 @@ describe('Choosing whether an upload is a new guide or a new version of one', ()
     const cookie = await processed()
     mockGuidesLike(FILE_TITLE, LIKE_THE_FILE)
 
-    const response = await server.inject({
-      method: 'POST',
+    const response = await postWithCrumb(server, {
       url: CHOICE_URL,
       payload: { kind: 'update', q: FILE_TITLE },
       headers: { cookie }
@@ -422,8 +415,7 @@ describe('Choosing whether an upload is a new guide or a new version of one', ()
   test('asks again when an update names no guide and none is offered, with the error on the search box', async () => {
     const cookie = await processed()
 
-    const response = await server.inject({
-      method: 'POST',
+    const response = await postWithCrumb(server, {
       url: CHOICE_URL,
       payload: { kind: 'update', q: '' },
       headers: { cookie }
@@ -525,8 +517,7 @@ describe('Choosing whether an upload is a new guide or a new version of one', ()
       .get('/reference/schemes')
       .reply(statusCodes.HTTP_STATUS_OK, schemesResponse())
 
-    const changed = await server.inject({
-      method: 'POST',
+    const changed = await postWithCrumb(server, {
       url: METADATA_URL,
       payload: {
         guideTitle: 'Claiming the SFI payment, 2026',
@@ -561,8 +552,7 @@ describe('Choosing whether an upload is a new guide or a new version of one', ()
         .reply(statusCodes.HTTP_STATUS_OK, checkedSourceLinkResponse())
     }
 
-    const changed = await server.inject({
-      method: 'POST',
+    const changed = await postWithCrumb(server, {
       url: METADATA_URL,
       payload: { guideTitle: FILE_TITLE, versionNumber: '2.0', schemes: ['sustainable-farming-incentive-sfi'], sourceLink },
       headers: { cookie: guideChosen }

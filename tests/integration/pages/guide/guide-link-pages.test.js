@@ -6,6 +6,7 @@ import nock from 'nock'
 import { config } from '../../../../src/config/config.js'
 import { createServer } from '../../../../src/server/server.js'
 import { guideLinksResponse, guideResponse, linkNowResponse, linkedGuideResponse } from '../../../fixtures/guidance-api.js'
+import { postWithCrumb } from '../../helpers/crumb.js'
 import { mergeCookies } from '../../helpers/cookies.js'
 import { loginAsDevUser } from '../../helpers/login.js'
 import { pageOf } from '../../helpers/page.js'
@@ -207,8 +208,7 @@ describe('the icon beside a guide\'s link', () => {
       .put(`/guides/${GUIDE_ID}/links/version-1.1/choice`)
       .reply(statusCodes.HTTP_STATUS_OK, linkNowResponse({ goesTo: linkedGuideResponse() }))
     let cookie = await loginAsDevUser(server)
-    const posted = await server.inject({
-      method: 'POST',
+    const posted = await postWithCrumb(server, {
       url: `/guides/${GUIDE_ID}/links/version-1.1`,
       payload: { guideId: 'guide-2' },
       headers: { cookie }

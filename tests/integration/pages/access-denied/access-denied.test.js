@@ -6,6 +6,7 @@ import nock from 'nock'
 import { config } from '../../../../src/config/config.js'
 import { createServer } from '../../../../src/server/server.js'
 import { guidePageResponse, schemesResponse } from '../../../fixtures/guidance-api.js'
+import { postWithCrumb } from '../../helpers/crumb.js'
 import { loginAsDevUser } from '../../helpers/login.js'
 import { pageOf, sideNavOf } from '../../helpers/page.js'
 
@@ -49,8 +50,7 @@ describe('Access control (Hub.Viewer)', () => {
     test('POST requests are redirected to the access-denied page', async () => {
       const cookie = await loginWithRoles(roles)
 
-      const response = await server.inject({
-        method: 'POST',
+      const response = await postWithCrumb(server, {
         url: '/side-nav/toggle',
         headers: { cookie },
         payload: { collapsed: 'true', returnTo: '/hub' }

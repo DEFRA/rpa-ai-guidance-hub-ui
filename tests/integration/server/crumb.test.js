@@ -2,8 +2,7 @@ import { constants as statusCodes } from 'node:http2'
 
 import { CSRF_NAME } from '../../../src/constants/csrf.js'
 import { createServer } from '../../../src/server/server.js'
-import { NO_CRUMB } from '../helpers/send-crumb.js'
-import { crumbCookieOf } from '../helpers/crumb.js'
+import { crumbCookieOf, crumbOf, crumbsOf, postWithCrumb } from '../helpers/crumb.js'
 import { loginAsDevUser } from '../helpers/login.js'
 import { pageOf } from '../helpers/page.js'
 
@@ -28,7 +27,7 @@ describe('crumb', () => {
     return server.inject({
       method: 'POST',
       url: BANNER_URL,
-      headers: { ...headers, [NO_CRUMB]: 'true' },
+      headers,
       payload
     })
   }
@@ -57,17 +56,26 @@ describe('crumb', () => {
   })
 
   test('rejects a token with no cookie', async () => {
-    const token = cookie.split('=')[1]
+    const token = crumbOf(cookie)
     const response = await post({ [KEY]: token, returnUrl: '/' }, {})
 
     expect(response.statusCode).toBe(statusCodes.HTTP_STATUS_FORBIDDEN)
   })
 
   test('accepts a post with the token', async () => {
-    const token = cookie.split('=')[1]
+    const token = crumbOf(cookie)
     const response = await post({ [KEY]: token, returnUrl: '/' })
 
     expect(response.statusCode).toBe(statusCodes.HTTP_STATUS_FOUND)
+  })
+
+  test.each([
+    ['a form', { [KEY]: 'not-the-token', returnUrl: '/' }],
+    ['encoded', `${KEY}=not-the-token&returnUrl=%2F`]
+  ])('keeps the token a test posts, %s', async (_name, payload) => {
+    const response = await postWithCrumb(server, { url: BANNER_URL, headers: { cookie }, payload })
+
+    expect(response.statusCode).toBe(statusCodes.HTTP_STATUS_FORBIDDEN)
   })
 
   test('rejects a signed-in post with no token', async () => {
@@ -75,28 +83,22 @@ describe('crumb', () => {
     const response = await server.inject({
       method: 'POST',
       url: '/side-nav/toggle',
-      headers: { cookie: signedIn, [NO_CRUMB]: 'true' },
+      headers: { cookie: signedIn },
       payload: {}
     })
 
     expect(response.statusCode).toBe(statusCodes.HTTP_STATUS_FORBIDDEN)
   })
 
-  test('puts the token in every form that posts', async () => {
+  test('puts the token in the cookies page forms', async () => {
     const signedIn = await loginAsDevUser(server)
     const { payload } = await server.inject({
       method: 'GET',
       url: '/cookies',
       headers: { cookie: signedIn }
     })
-    const { document } = pageOf(payload)
-    const token = signedIn.split('; ').find((each) => each.startsWith(`${KEY}=`)).split('=')[1]
-    const forms = [...document.querySelectorAll('form[method="post"]')]
 
-    expect(forms.length).toBeGreaterThan(0)
-    for (const form of forms) {
-      expect(form.querySelector(`input[type="hidden"][name="${KEY}"]`)).toHaveValue(token)
-    }
+    expect(crumbsOf(pageOf(payload).document)).toEqual(new Set([crumbOf(signedIn)]))
   })
 
   test('puts the token in the page for scripts', async () => {
@@ -109,7 +111,7 @@ describe('crumb', () => {
     const meta = pageOf(payload).document.querySelector('meta[name="csrf-token"]')
 
     expect(meta).toHaveAttribute('data-field', KEY)
-    expect(meta.content).toBe(signedIn.match(new RegExp(`${KEY}=([^;]+)`))[1])
+    expect(meta.content).toBe(crumbOf(signedIn))
   })
 })
 
@@ -137,10 +139,9 @@ describe('crumb with the Entra provider', () => {
     const response = await server.inject({
       method: 'POST',
       url: '/login/callback',
-      headers: { [NO_CRUMB]: 'true' },
       payload: {}
     })
 
-    expect(response.statusCode).not.toBe(statusCodes.HTTP_STATUS_FORBIDDEN)
+    expect(response.statusCode).toBe(statusCodes.HTTP_STATUS_UNAUTHORIZED)
   })
 })

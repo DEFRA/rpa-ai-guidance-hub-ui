@@ -175,18 +175,23 @@ const COLOURED_SPAN_EXTENSION = {
  * (or without) the client viewer.
  *
  * @param {string} markdown
- * @param {string[]} [headingIds] - The ids to give the headings, in order, so
- *   the guide's links to them work without the client viewer
- * @param {Array<import('../../constants/heading-bookmarks.js').HeadingBookmark>} [headingBookmarks]
+ * @param {object} [options]
+ * @param {string[]} [options.headingIds] - The ids to give the headings, in
+ *   order, so the guide's links to them work without the client viewer
+ * @param {Array<import('../../constants/heading-bookmarks.js').HeadingBookmark>} [options.headingBookmarks]
  *   - Each heading's controls, in order; a heading without them has none
- * @param {Array<import('../../constants/link-pages.js').LinkPage>} [linkPages]
+ * @param {Array<import('../../constants/link-pages.js').LinkPage>} [options.linkPages]
  *   - The links that have the icon to their page beside them
- * @param {{ name: string, value: string }} [csrf] - The token the pin forms send
+ * @param {{ name: string, value: string }} [options.csrf] - The token the pin
+ *   forms send
  * @returns {string} HTML that is safe to output unescaped
  */
-function renderMarkdownFallback (markdown, headingIds = [], headingBookmarks = [], linkPages = [], csrf) {
+function renderMarkdownFallback (markdown, options = {}) {
+  const headingIds = options.headingIds ?? []
+  const headingBookmarks = options.headingBookmarks ?? []
+  const csrf = options.csrf
+  const linkPageOf = linkPageFinder(options.linkPages ?? [])
   let headings = 0
-  const linkPageOf = linkPageFinder(linkPages)
 
   const renderer = new Marked({
     extensions: [COLOURED_SPAN_EXTENSION],

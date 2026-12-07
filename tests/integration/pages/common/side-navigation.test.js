@@ -16,6 +16,7 @@ import {
   schemesResponse,
   userResponse
 } from '../../../fixtures/guidance-api.js'
+import { crumbOf, crumbsOf, postWithCrumb } from '../../helpers/crumb.js'
 import { mergeCookies } from '../../helpers/cookies.js'
 import { loginAsDevUser } from '../../helpers/login.js'
 import { pageOf, sideNavOf } from '../../helpers/page.js'
@@ -206,6 +207,14 @@ describe('Side navigation', () => {
       expect(formOf(second, 'Move down')).toHaveAttribute('hidden')
     })
 
+    test('send the CSRF token', async () => {
+      const cookie = await signedInWith([pinResponse({ id: FIRST }), pinResponse({ id: SECOND })])
+
+      const page = await pageAt('/hub', cookie)
+
+      expect(crumbsOf(page.document)).toEqual(new Set([crumbOf(cookie)]))
+    })
+
     test('list a pinned section by its heading, with its guide\'s title, linking to the section', async () => {
       const section = await pinnedSection([pinResponse({ id: FIRST, title: 'Claiming a payment' }), pinResponse({ id: SECOND, title: 'Closing a case', sectionId: SECTION, section: '2-close-it', heading: '2 Close it' })])
       const [first, second] = itemsOf(within(section).getByRole('list'))
@@ -257,8 +266,8 @@ describe('Side navigation', () => {
         .reply(statusCodes.HTTP_STATUS_NO_CONTENT)
       const cookie = await loginAsDevUser(server)
 
-      const { statusCode } = await server.inject({
-        method: 'POST', url: '/pin-order', headers: { cookie, ...FORM }, payload: `order=${FIRST}&order=${SECOND}%2F${SECTION}&from=1&to=0&returnTo=%2Fhub`
+      const { statusCode } = await postWithCrumb(server, {
+        url: '/pin-order', headers: { cookie, ...FORM }, payload: `order=${FIRST}&order=${SECOND}%2F${SECTION}&from=1&to=0&returnTo=%2Fhub`
       })
 
       expect(moving.isDone()).toBe(true)
@@ -272,8 +281,8 @@ describe('Side navigation', () => {
     ])('refuse an order that names a pin by %s', async (_name, key) => {
       const cookie = await loginAsDevUser(server)
 
-      const { statusCode } = await server.inject({
-        method: 'POST', url: '/pin-order', headers: { cookie, ...FORM }, payload: `order=${encodeURIComponent(key)}&from=0&to=0&returnTo=%2Fhub`
+      const { statusCode } = await postWithCrumb(server, {
+        url: '/pin-order', headers: { cookie, ...FORM }, payload: `order=${encodeURIComponent(key)}&from=0&to=0&returnTo=%2Fhub`
       })
 
       expect(statusCode).toBe(statusCodes.HTTP_STATUS_BAD_REQUEST)
@@ -299,8 +308,8 @@ describe('Side navigation', () => {
         .reply(statusCodes.HTTP_STATUS_NO_CONTENT)
       const cookie = await loginAsDevUser(server)
 
-      const { statusCode, headers } = await server.inject({
-        method: 'POST', url: '/pin-order', headers: { cookie, ...FORM }, payload: `order=${FIRST}&order=${SECOND}&from=0&to=1&returnTo=%2Fhub`
+      const { statusCode, headers } = await postWithCrumb(server, {
+        url: '/pin-order', headers: { cookie, ...FORM }, payload: `order=${FIRST}&order=${SECOND}&from=0&to=1&returnTo=%2Fhub`
       })
 
       expect(moving.isDone()).toBe(true)
@@ -311,8 +320,8 @@ describe('Side navigation', () => {
     test('refuse a move that does not send the order the page showed', async () => {
       const cookie = await loginAsDevUser(server)
 
-      const { statusCode } = await server.inject({
-        method: 'POST', url: '/pin-order', headers: { cookie }, payload: { from: '0', to: '1', returnTo: '/hub' }
+      const { statusCode } = await postWithCrumb(server, {
+        url: '/pin-order', headers: { cookie }, payload: { from: '0', to: '1', returnTo: '/hub' }
       })
 
       expect(statusCode).toBe(statusCodes.HTTP_STATUS_BAD_REQUEST)
@@ -328,8 +337,8 @@ describe('Side navigation', () => {
         .patch(`/users/${USER_ID}/pins`).reply(answered)
       const cookie = await loginAsDevUser(server)
 
-      const { statusCode } = await server.inject({
-        method: 'POST', url: '/pin-order', headers: { cookie, ...FORM }, payload: `order=${FIRST}&order=${SECOND}&from=0&to=1`
+      const { statusCode } = await postWithCrumb(server, {
+        url: '/pin-order', headers: { cookie, ...FORM }, payload: `order=${FIRST}&order=${SECOND}&from=0&to=1`
       })
 
       expect(statusCode).toBe(expected)
@@ -440,7 +449,7 @@ describe('Side navigation', () => {
           .get(`/users/${USER_ID}`).reply(statusCodes.HTTP_STATUS_OK, userResponse({ cases }))
         const cookie = await loginAsDevUser(server)
 
-        return server.inject({ method: 'POST', url, headers: { cookie }, payload })
+        return postWithCrumb(server, { url, headers: { cookie }, payload })
       }
 
       function patching (operations) {
@@ -460,6 +469,17 @@ describe('Side navigation', () => {
         expect(moveDown).toHaveAttribute('data-reorder-move', '1')
         expect(moveDown).toHaveFormValues({ from: '0', to: '1' })
         expect(moveDown).toSendInOrder('order', [K1, K2])
+      })
+
+      test('send the CSRF token', async () => {
+        nock(GUIDANCE_API_BASE_URL)
+          .post('/users').reply(statusCodes.HTTP_STATUS_CREATED, userResponse())
+          .get(`/users/${USER_ID}`).reply(statusCodes.HTTP_STATUS_OK, userResponse({ cases: [W1, SBI] }))
+        const cookie = await loginAsDevUser(server)
+
+        const page = await pageAt('/hub', cookie)
+
+        expect(crumbsOf(page.document)).toEqual(new Set([crumbOf(cookie)]))
       })
 
       test('give each guide a menu to remove it or move it, and each section one to remove it', async () => {
@@ -758,8 +778,7 @@ describe('Side navigation', () => {
     })
 
     async function fold (cookie, collapsed, returnTo) {
-      const response = await server.inject({
-        method: 'POST',
+      const response = await postWithCrumb(server, {
         url: '/side-nav/toggle',
         headers: { cookie },
         payload: { collapsed, returnTo }

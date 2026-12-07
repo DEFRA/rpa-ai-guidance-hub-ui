@@ -1,7 +1,7 @@
 import { within } from '@testing-library/dom'
 
 import { createServer } from '../../../../src/server/server.js'
-import { crumbCookieOf } from '../../helpers/crumb.js'
+import { crumbCookieOf, postWithCrumb } from '../../helpers/crumb.js'
 import { loginAsDevUser } from '../../helpers/login.js'
 import { pageOf } from '../../helpers/page.js'
 
@@ -20,8 +20,7 @@ function footerOf (page) {
 }
 
 function postBanner (server, action, payload, headers) {
-  return server.inject({
-    method: 'POST',
+  return postWithCrumb(server, {
     url: `/cookies/${action}`,
     payload,
     headers
@@ -348,8 +347,7 @@ describe('cookies', () => {
 
   describe('saving the form on /cookies', () => {
     test('stores the choice and confirms it', async () => {
-      const response = await server.inject({
-        method: 'POST',
+      const response = await postWithCrumb(server, {
         url: '/cookies',
         headers: withCookie(crumb),
         payload: { analytics: 'yes' }
