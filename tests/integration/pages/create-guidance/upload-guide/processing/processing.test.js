@@ -99,7 +99,6 @@ describe('upload guide processing page', () => {
       expect(page.getByRole('heading', { level: 1, name: 'Document upload' })).toBeInTheDocument()
       expect(page.getByRole('progressbar', { name: 'Scanning for viruses' })).toHaveAttribute('aria-valuenow', '50')
       expect(progress).toHaveAttribute('data-poll-url', STATUS_URL)
-      expect(progress).toHaveAttribute('data-redirect-url', '/create-guidance/upload-guide/new-or-update')
       // The bar's width comes from the nonced style, as the CSP allows no inline style.
       expect(page.document.querySelector('style[data-progress-style]')).toHaveTextContent('--progress-width: 50%')
       expect(page.document.querySelector('[style*="width"]')).not.toBeInTheDocument()
@@ -107,7 +106,20 @@ describe('upload guide processing page', () => {
       expect(nock.pendingMocks()).toEqual([])
     })
 
-    test('shows the parsing stage once scanning is clean, then redirects to the new-or-update question once parsing completes', async () => {
+    test('has a link to check progress, and none to continue, while the scan is pending', async () => {
+      const { uploadId, cookie } = await startMigration(server, await loginAsDevUser(server))
+
+      nock(CDP_UPLOADER_URL).get(`/status/${uploadId}`).reply(statusCodes.HTTP_STATUS_OK, uploadStatusResponse({ uploadStatus: 'pending' }))
+
+      const res = await server.inject({ method: 'GET', url: PROCESSING_URL, headers: { cookie } })
+
+      const page = pageOf(res.payload)
+      expect(page.getByRole('link', { name: 'check progress' })).toHaveAttribute('href', PROCESSING_URL)
+      expect(page.queryByRole('link', { name: 'Continue to the guide\'s details' })).not.toBeInTheDocument()
+      expect(page.document.querySelector('noscript')).not.toBeInTheDocument()
+    })
+
+    test('shows the parsing stage once scanning is clean, then the file as checked, with a link to continue, once parsing completes', async () => {
       const { uploadId, cookie } = await startMigration(server, await loginAsDevUser(server))
 
       nock(CDP_UPLOADER_URL)
@@ -135,8 +147,11 @@ describe('upload guide processing page', () => {
         headers: { cookie: mergeCookies(cookie, first.headers['set-cookie']) }
       })
 
-      expect(second.statusCode).toBe(statusCodes.HTTP_STATUS_FOUND)
-      expect(second.headers.location).toBe('/create-guidance/upload-guide/new-or-update')
+      const checked = pageOf(second.payload)
+      expect(second.statusCode).toBe(statusCodes.HTTP_STATUS_OK)
+      expect(checked.getByRole('progressbar', { name: 'File scanned successfully' })).toHaveAttribute('aria-valuenow', '100')
+      expect(checked.getByRole('link', { name: 'Continue to the guide\'s details' })).toHaveAttribute('href', '/create-guidance/upload-guide/new-or-update')
+      expect(checked.queryByRole('link', { name: 'check progress' })).not.toBeInTheDocument()
       expect(nock.pendingMocks()).toEqual([])
     })
 

@@ -67,8 +67,8 @@ async function completeParse (server, cookie, uploadId = 'u-metadata') {
     headers: { cookie: sessionCookie }
   })
 
-  expect(second.statusCode).toBe(statusCodes.HTTP_STATUS_FOUND)
-  expect(second.headers.location).toBe('/create-guidance/upload-guide/new-or-update')
+  // The page now says the file is checked, and the journey goes on from there.
+  expect(second.statusCode).toBe(statusCodes.HTTP_STATUS_OK)
 
   return mergeCookies(sessionCookie, second.headers['set-cookie'])
 }
