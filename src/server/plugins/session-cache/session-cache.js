@@ -24,7 +24,7 @@ const sessionCache = {
       ttl: sessionConfig.cookie.ttl,
       isSecure: config.get('session.cookie.secure'),
       isHttpOnly: true,
-      isSameSite: 'Strict',
+      isSameSite: 'Lax',
       clearInvalid: true
     }
   }

@@ -13,7 +13,7 @@ describe('sessionCache plugin', () => {
       ttl: config.get('session.cookie.ttl'),
       isSecure: config.get('session.cookie.secure'),
       isHttpOnly: true,
-      isSameSite: 'Strict',
+      isSameSite: 'Lax',
       clearInvalid: true
     })
   })

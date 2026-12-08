@@ -185,7 +185,7 @@ See `.env.example` for a complete list of all configurable variables and their d
 
 The server-side entries expire after `SESSION_AUTH_CACHE_TTL` (default 8 hours) and `SESSION_CACHE_TTL` (default 4 hours). Every TTL is in milliseconds, and the two cache TTLs cannot exceed 7 days (604800000).
 
-Both cookies are `HttpOnly`. `userSessionCookie` is `SameSite=Lax`, because Entra's redirect back to the service is cross-site. `session` is `SameSite=Strict`.
+Both cookies are `HttpOnly`. Both are `SameSite=Lax`, so they are still sent when the user arrives from another site, such as Entra's redirect back to the service or a link from an email.
 
 Sign-in lasts a fixed time from the moment the user signs in, not from their last activity. With `ENTRA_USE_REFRESH_TOKENS=true` the access token is refreshed silently inside that window.
 

@@ -143,10 +143,10 @@ async function logout (request, h) {
   if (request.auth.isAuthenticated) {
     const { sessionId } = request.auth.credentials
 
-    await request.yar.reset()
     await request.server.app.cache.drop(`auth-session:${sessionId}`)
   }
 
+  await request.yar.reset()
   request.cookieAuth.clear()
 
   if (config.get('auth.provider') !== 'entra') {

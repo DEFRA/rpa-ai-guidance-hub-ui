@@ -144,6 +144,20 @@ describe('#loginController', () => {
       expect(headers.location).toBe('/')
     })
 
+    test('Should reset the form session when not authenticated', async () => {
+      let reset
+
+      server.ext('onPreHandler', (request, h) => {
+        reset = vi.spyOn(request.yar, 'reset')
+
+        return h.continue
+      })
+
+      await server.inject({ method: 'GET', url: '/logout' })
+
+      expect(reset).toHaveBeenCalledTimes(1)
+    })
+
     test('Should expire the sign-in cookie', async () => {
       const cookie = await loginAsDevUser(server)
 
