@@ -9,6 +9,7 @@ import { HubViewModel } from '../../../../src/pages/hub/view-models.js'
 import * as searchApi from '../../../fixtures/search-api.js'
 import { bookmarkedGuidesResponse, caseResponse, guidePageResponse, guideResponse, guideSummaryResponse, pinnedGuidesResponse, pinnedSummaryResponse, pinResponse, recentlyOpenedResponse, refusalResponse, userResponse, versionResponse } from '../../../fixtures/guidance-api.js'
 import { mergeCookies } from '../../helpers/cookies.js'
+import { crumbOf, crumbsOf, postWithCrumb } from '../../helpers/crumb.js'
 import { loginAsDevUser } from '../../helpers/login.js'
 import { errorSummaryOf, filterGroupOf, filtersToggleOf, pageOf, sideNavOf, textOf } from '../../helpers/page.js'
 import { BOOKMARK_MESSAGES, HUB_MESSAGES, PIN_MESSAGES } from '../../../fixtures/messages.js'
@@ -796,6 +797,18 @@ describe('#hubController', () => {
       expect(second.getByRole('button', { name: /^Pin / })).toHaveAttribute('id', `pin-${OTHER}`)
     })
 
+    test('send the CSRF token', async () => {
+      nock.cleanAll()
+      nock(GUIDANCE_API_BASE_URL).get('/guides').query(true).reply(statusCodes.HTTP_STATUS_OK, guidePageResponse({
+        items: [guideSummaryResponse({ id: OTHER }), guideSummaryResponse({ id: PINNED })]
+      }))
+      const cookie = await signedIn({ pinned: [pinResponse({ id: PINNED })] })
+
+      const { payload } = await server.inject({ method: 'GET', url: '/hub', headers: { cookie } })
+
+      expect(crumbsOf(pageOf(payload).document)).toEqual(new Set([crumbOf(cookie)]))
+    })
+
     test('count a guide as pinned only when it is pinned whole, at its own place among the pins', async () => {
       nock.cleanAll()
       nock(GUIDANCE_API_BASE_URL).get('/guides').query(true).reply(statusCodes.HTTP_STATUS_OK, guidePageResponse({
@@ -829,8 +842,7 @@ describe('#hubController', () => {
       const cookie = await signedIn({})
       const patching = nock(GUIDANCE_API_BASE_URL).patch(`/users/${USER_ID}/pins`, patch).reply(statusCodes.HTTP_STATUS_NO_CONTENT)
 
-      const { statusCode, headers } = await server.inject({
-        method: 'POST',
+      const { statusCode, headers } = await postWithCrumb(server, {
         url: '/pin-toggle',
         headers: { cookie },
         payload: { guideId: OTHER, returnTo: '/hub?system=CRM', anchor: `pin-${OTHER}`, ...form }
@@ -852,8 +864,7 @@ describe('#hubController', () => {
         .get(`/users/${USER_ID}`).reply(statusCodes.HTTP_STATUS_OK, userResponse())
         .get('/guides').query(true).times(2).reply(statusCodes.HTTP_STATUS_OK, guidePageResponse())
 
-      const refused = await server.inject({
-        method: 'POST',
+      const refused = await postWithCrumb(server, {
         url: '/pin-toggle',
         headers: { cookie },
         payload: { guideId: OTHER, returnTo: '/hub?system=CRM', anchor: `pin-${OTHER}`, ...form }
@@ -885,8 +896,7 @@ describe('#hubController', () => {
         .patch(`/users/${USER_ID}/pins`).reply(statusCodes.HTTP_STATUS_NO_CONTENT)
         .get('/guides').query(true).reply(statusCodes.HTTP_STATUS_OK, guidePageResponse())
 
-      const saved = await server.inject({
-        method: 'POST',
+      const saved = await postWithCrumb(server, {
         url: '/pin-toggle',
         headers: { cookie },
         payload: { guideId: OTHER, pin: 'true', returnTo: '/hub' }
@@ -1018,8 +1028,8 @@ describe('#hubController', () => {
     test('an unpin without the position the page showed is refused', async () => {
       const cookie = await loginAsDevUser(server)
 
-      const { statusCode } = await server.inject({
-        method: 'POST', url: '/pin-toggle', headers: { cookie }, payload: { guideId: OTHER, pin: 'false', returnTo: '/hub' }
+      const { statusCode } = await postWithCrumb(server, {
+        url: '/pin-toggle', headers: { cookie }, payload: { guideId: OTHER, pin: 'false', returnTo: '/hub' }
       })
 
       expect(statusCode).toBe(statusCodes.HTTP_STATUS_BAD_REQUEST)

@@ -3,9 +3,11 @@ import { constants as statusCodes } from 'node:http2'
 import { within } from '@testing-library/dom'
 import nock from 'nock'
 
+import { CSRF_NAME } from '../../../../../src/constants/csrf.js'
 import { config } from '../../../../../src/config/config.js'
 import { createServer } from '../../../../../src/server/server.js'
 import { guideTitlesResponse, linkNowResponse, linkedGuideResponse, refusalResponse } from '../../../../fixtures/guidance-api.js'
+import { postWithCrumb } from '../../../helpers/crumb.js'
 import { loginAsDevUser } from '../../../helpers/login.js'
 import { pageOf } from '../../../helpers/page.js'
 
@@ -48,7 +50,7 @@ describe('a link\'s page', () => {
 
   async function choose (payload) {
     const cookie = await loginAsDevUser(server)
-    const response = await server.inject({ method: 'POST', url: LINK_URL, payload, headers: { cookie } })
+    const response = await postWithCrumb(server, { url: LINK_URL, payload, headers: { cookie } })
 
     return { response, page: pageOf(response.payload) }
   }
@@ -158,7 +160,7 @@ describe('a link\'s page', () => {
     const change = nock(GUIDANCE_API_BASE_URL)[method](`/guides/${GUIDE_ID}/links/${LINK_ID}/choice`).reply(statusCodes.HTTP_STATUS_OK, linkNowResponse())
     const cookie = await loginAsDevUser(server)
 
-    const response = await server.inject({ method: 'POST', url, payload, headers: { cookie } })
+    const response = await postWithCrumb(server, { url, payload, headers: { cookie } })
 
     expect([response.statusCode, response.headers.location]).toEqual([statusCodes.HTTP_STATUS_FOUND, '/access-denied/role-required'])
     expect(change.isDone()).toBe(false)
@@ -183,6 +185,20 @@ describe('a link\'s page', () => {
 
       expect(page.getByRole('searchbox', { name: 'Search for the guide it should go to' })).toHaveValue('claims')
       expect(page.getByRole('radio', { name: 'Claims in brief' })).toBeInTheDocument()
+    })
+
+    test('searches without sending the CSRF token', async () => {
+      mockLink()
+      mockTitles()
+
+      const { page } = await linkPage()
+
+      const search = page.getByRole('button', { name: 'Search' })
+      expect(search.form).toHaveAttribute('method', 'get')
+      expect(search.form).toHaveAttribute('action', LINK_URL)
+      expect(search.form.elements.namedItem(CSRF_NAME)).toBeNull()
+      expect(search.form.elements.namedItem('q')).toHaveValue('the claim form')
+      expect(page.getByRole('button', { name: 'Choose this guide' }).form.elements.namedItem(CSRF_NAME)).toBeInTheDocument()
     })
 
     test('is not offered for a link a guide came from, with no choice made', async () => {
@@ -332,7 +348,7 @@ describe('a link\'s page', () => {
         .reply(statusCodes.HTTP_STATUS_OK, linkNowResponse())
       const cookie = await loginAsDevUser(server)
 
-      const response = await server.inject({ method: 'POST', url: `${LINK_URL}/remove`, headers: { cookie } })
+      const response = await postWithCrumb(server, { url: `${LINK_URL}/remove`, headers: { cookie } })
 
       expect([response.statusCode, response.headers.location, removed.isDone()]).toEqual([statusCodes.HTTP_STATUS_FOUND, LINK_URL, true])
     })

@@ -14,6 +14,8 @@
  * the next page just shows the preference as it was.
  */
 
+import { withCsrf } from './csrf.js'
+
 // The least time from one request starting to the next, in milliseconds.
 const GAP_MS = 1000
 
@@ -98,7 +100,7 @@ class PreferenceSaver {
   }
 
   async #send (changes, init) {
-    const body = new URLSearchParams(changes)
+    const body = withCsrf(new URLSearchParams(changes))
 
     const res = await window.fetch(PREFERENCES_PATH, { ...init, method: 'post', body })
 

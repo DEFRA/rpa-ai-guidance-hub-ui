@@ -38,6 +38,7 @@
       {% endif %}
 
       <form method="post">
+        {% include "common/csrf-field.njk" %}
         {# An error that says to select it again links to it by its id. #}
         {{ govukButton({ text: "Convert document", id: "convert-document" }) }}
       </form>

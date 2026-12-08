@@ -17,6 +17,7 @@
       </p>
 
       <form method="post">
+        {% include "common/csrf-field.njk" %}
         {{ govukButton({
           text: "Yes, rebuild the search index",
           preventDoubleClick: true
