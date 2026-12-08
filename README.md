@@ -165,6 +165,8 @@ When using local authentication:
 | `GUIDANCE_API_AUDIENCE` | No | `rpa_ai_guidance_hub_api` | Audience requested for the STS web identity token sent to the guidance API |
 | `ENTRA_AUTHORITY_HOST` | No | `https://login.microsoftonline.com` | Entra authority host used to build authorization endpoints |
 | `ENTRA_REDIRECT_HOST` | Yes* | `null` | Base URL for the OIDC redirect URI `<host>/login/callback`, which must match the app registration (e.g., `http://localhost:3000` for dev, `https://your-domain.gov.uk` for prod) |
+| `ENTRA_USE_REFRESH_TOKENS` | No | `false` | Refresh the Entra access token when it expires (about an hour), so a session lasts until `SESSION_AUTH_COOKIE_TTL`. When false, users are signed out at access token expiry |
+| `ENTRA_REFRESH_TOKEN_ACQUISITION_TIMEOUT` | No | `5000` | Timeout in milliseconds for requests to the Entra token endpoint |
 | `DEV_USER_ROLES` | No | `null` | Comma-separated roles assigned to the local mock user when `AUTH_PROVIDER=local` (defaults to no roles if unset) |
 | `FEATURE_SBI_BOOKMARKS` | No | `false` | Whether a guide can be bookmarked to an SBI as well as to a case ID. When false, the SBI choices are shown, disabled. Turn it on in the guidance API too, which otherwise refuses SBIs |
 
@@ -173,6 +175,21 @@ When using local authentication:
 **† Required in every environment when `AUTH_PROVIDER=entra` and `ENTRA_CLIENT_AUTH=secret` - the app fails at config load without it. Not needed with `AUTH_PROVIDER=local` or `ENTRA_CLIENT_AUTH=federated`.**
 
 See `.env.example` for a complete list of all configurable variables and their documentation.
+
+## Sessions and cookies
+
+| Cookie | Holds | Lifetime |
+| --- | --- | --- |
+| `userSessionCookie` | The id of the signed-in user's server-side session (profile and Entra tokens). Keeps the user signed in | `SESSION_AUTH_COOKIE_TTL`, default 8 hours, counted from sign-in |
+| `session` | In-progress form data | `SESSION_COOKIE_TTL`, default 4 hours |
+
+The server-side entries expire after `SESSION_AUTH_CACHE_TTL` (default 8 hours) and `SESSION_CACHE_TTL` (default 4 hours). Every TTL is in milliseconds, and the two cache TTLs cannot exceed 7 days (604800000).
+
+Both cookies are `HttpOnly`. Both are `SameSite=Lax`, so they are still sent when the user arrives from another site, such as Entra's redirect back to the service or a link from an email.
+
+Sign-in lasts a fixed time from the moment the user signs in, not from their last activity. With `ENTRA_USE_REFRESH_TOKENS=true` the access token is refreshed silently inside that window.
+
+Signing out (`/logout`) clears both local sessions, then redirects to Entra's end-session endpoint so the user is also signed out of Entra. `<ENTRA_REDIRECT_HOST>/` must be registered as a logout URL on the Entra app registration.
 
 ## Server-side Caching
 
@@ -191,7 +208,7 @@ to how services might have a database (or MongoDB). All frontend services are gi
 matches the service name. e.g. `my-service` will have access to everything in Redis that is prefixed with `my-service`.
 
 If your service does not require a session cache to be shared between instances or if you don't require Redis, you can
-disable setting `SESSION_CACHE_ENGINE=false` or changing the default value in `src/config/index.js`.
+use the in-memory cache, set `SESSION_CACHE_ENGINE=memory`. It is not suitable for production.
 
 ## Proxy
 

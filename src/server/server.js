@@ -45,7 +45,7 @@ async function createServer () {
   server.app.cache = server.cache({
     cache: config.get('session.cache.name'),
     segment: 'auth-session',
-    expiresIn: config.get('session.cache.ttl')
+    expiresIn: config.get('session.auth.cacheTtl')
   })
 
   await server.register(_plugins())

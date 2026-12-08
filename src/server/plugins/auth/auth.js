@@ -1,3 +1,4 @@
+import Iron from '@hapi/iron'
 import Jwt from '@hapi/jwt'
 
 import { config } from '../../../config/config.js'
@@ -9,6 +10,9 @@ import { createLogger } from '../../../infra/logging/logger.js'
 const logger = createLogger()
 
 const OIDC_STATE_COOKIE = 'entra-oidc'
+
+/** Keeps the user signed in. Holds only the id of the server-side session. */
+const AUTH_COOKIE = 'userSessionCookie'
 
 const tenMinutesMs = 10 * 60 * 1000
 
@@ -106,13 +110,22 @@ function _getOidcStateCookieOptions () {
  * @returns {object} CookieAuthOptions
  */
 function _getCookieOptions () {
+  const cookieTtl = config.get('session.auth.cookieTtl')
+
   return {
     cookie: {
+      name: AUTH_COOKIE,
       password: config.get('session.cookie.password'),
+      // The browser's Max-Age is not enforced server-side. Sealing the cookie
+      // with an expiry makes a replayed copy fail to unseal after the limit.
+      // Iron tolerates 60s of clock skew by default, which would extend it.
+      iron: { ...Iron.defaults, ttl: cookieTtl, timestampSkewSec: 0 },
       path: '/',
       isSecure: config.get('session.cookie.secure'),
+      isHttpOnly: true,
       isSameSite: 'Lax',
-      ttl: config.get('session.cookie.ttl')
+      ttl: cookieTtl,
+      clearInvalid: true
     },
     redirectTo: '/',
     validate: _validateSessionToken
@@ -252,4 +265,4 @@ async function _tryRefreshTokens (refreshToken) {
   }
 }
 
-export { auth, OIDC_STATE_COOKIE }
+export { auth, AUTH_COOKIE, OIDC_STATE_COOKIE }

@@ -39,6 +39,51 @@ describe('#config', () => {
     })
   })
 
+  describe('#session ttls', () => {
+    afterEach(() => {
+      vi.unstubAllEnvs()
+      vi.resetModules()
+    })
+
+    test('defaults the signed-in user to 8 hours', async () => {
+      const { config } = await import('../../../src/config/config.js')
+
+      expect(config.get('session.auth.cookieTtl')).toBe(28800000)
+      expect(config.get('session.auth.cacheTtl')).toBe(28800000)
+    })
+
+    test('defaults the form data to 4 hours', async () => {
+      const { config } = await import('../../../src/config/config.js')
+
+      expect(config.get('session.cookie.ttl')).toBe(14400000)
+      expect(config.get('session.cache.ttl')).toBe(14400000)
+    })
+
+    test.each([
+      ['SESSION_CACHE_TTL', 'session.cache.ttl'],
+      ['SESSION_AUTH_CACHE_TTL', 'session.auth.cacheTtl'],
+      ['SESSION_AUTH_COOKIE_TTL', 'session.auth.cookieTtl']
+    ])('accepts %s of 7 days', async (name, key) => {
+      vi.stubEnv(name, '604800000')
+
+      const { config } = await import('../../../src/config/config.js')
+
+      expect(config.get(key)).toBe(604800000)
+    })
+
+    test.each([
+      ['SESSION_CACHE_TTL', 'session.cache.ttl'],
+      ['SESSION_AUTH_CACHE_TTL', 'session.auth.cacheTtl'],
+      ['SESSION_AUTH_COOKIE_TTL', 'session.auth.cookieTtl']
+    ])('rejects %s above 7 days', async (name, key) => {
+      vi.stubEnv(name, '604800001')
+
+      await expect(import('../../../src/config/config.js')).rejects.toThrow(
+        `${key}: must not exceed 7 days`
+      )
+    })
+  })
+
   describe('#searchApi.baseUrl', () => {
     afterEach(() => {
       vi.unstubAllEnvs()
