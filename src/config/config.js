@@ -8,6 +8,7 @@ import * as formats from './formats.js'
 const dirname = path.dirname(url.fileURLToPath(import.meta.url))
 
 const fourHoursMs = 14400000
+const eightHoursMs = 28800000
 const oneWeekMs = 604800000
 
 const isProduction = process.env.NODE_ENV === 'production'
@@ -143,15 +144,29 @@ const config = convict({
         env: 'SESSION_CACHE_NAME'
       },
       ttl: {
-        doc: 'server side session cache ttl',
-        format: Number,
+        doc: 'server side form data cache ttl, capped at 7 days',
+        format: 'sessionTtl',
         default: fourHoursMs,
         env: 'SESSION_CACHE_TTL'
       }
     },
+    auth: {
+      cacheTtl: {
+        doc: 'server side signed-in user cache ttl, capped at 7 days',
+        format: 'sessionTtl',
+        default: eightHoursMs,
+        env: 'SESSION_AUTH_CACHE_TTL'
+      },
+      cookieTtl: {
+        doc: 'signed-in user cookie ttl, an absolute limit from sign-in',
+        format: 'sessionTtl',
+        default: eightHoursMs,
+        env: 'SESSION_AUTH_COOKIE_TTL'
+      }
+    },
     cookie: {
       ttl: {
-        doc: 'Session cookie ttl',
+        doc: 'Form data session cookie ttl',
         format: Number,
         default: fourHoursMs,
         env: 'SESSION_COOKIE_TTL'
@@ -408,7 +423,7 @@ const config = convict({
         env: 'ENTRA_FEDERATED_AUDIENCE'
       },
       authorityHost: {
-        doc: 'Entra authority host used to build the authorize/token/JWKS/logout endpoints',
+        doc: 'Entra authority host used to build the authorize/token/JWKS/end-session endpoints',
         format: String,
         default: 'https://login.microsoftonline.com',
         env: 'ENTRA_AUTHORITY_HOST'
@@ -421,7 +436,7 @@ const config = convict({
         env: 'ENTRA_REDIRECT_HOST'
       },
       useRefreshTokens: {
-        doc: 'Toggle whether to refresh tokens on expiration. If false, the user will be logged out when the access token expires.',
+        doc: 'Refresh the access token when it expires, so the session lasts until session.auth.cookieTtl. If false, the user is signed out when the access token expires (about an hour).',
         format: Boolean,
         default: false,
         env: 'ENTRA_USE_REFRESH_TOKENS'

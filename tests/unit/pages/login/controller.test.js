@@ -451,7 +451,7 @@ describe('#loginController', () => {
 
       expect(response.statusCode).toBe(401)
       expect(response.headers['set-cookie']).not.toEqual(
-        expect.arrayContaining([expect.stringMatching(/^sid/)])
+        expect.arrayContaining([expect.stringMatching(/^userSessionCookie/)])
       )
       expectFailureLogged('entra_token_verification_failed')
 

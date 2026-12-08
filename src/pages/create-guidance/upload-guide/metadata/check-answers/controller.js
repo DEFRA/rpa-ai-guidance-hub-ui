@@ -12,6 +12,10 @@ const METADATA_URL = '/create-guidance/upload-guide/metadata'
 const PURPOSE_URL = '/create-guidance/upload-guide/metadata/purpose'
 const CONVERTED_URL = '/create-guidance/upload-guide/converted'
 const CONVERTING_URL = '/create-guidance/upload-guide/converting'
+const CHOICE_URL = '/create-guidance/upload-guide/new-or-update'
+const CHECK_ANSWERS_URL = '/create-guidance/upload-guide/metadata/check-answers'
+// As the page's own "Start over" link goes, to come back here if cancelled.
+const START_OVER_URL = `/create-guidance/start-over?returnUrl=${encodeURIComponent(CHECK_ANSWERS_URL)}`
 
 // Why the API would not convert the upload, as the user is told it, given the
 // title of the guide it is a new version of: named once, by the API's answer,
@@ -22,6 +26,18 @@ const REFUSAL_MESSAGES = Object.freeze({
   [GUIDE_RESULTS.PARSE_FAILED]: () => 'The uploaded document cannot be opened. Check you selected the correct file and that it has not been corrupted, then start over and upload it again. If this keeps happening, contact the support team',
   [GUIDE_RESULTS.REPLACED_FIRST]: (guideTitle) => `Someone saved a newer version of ‘${guideTitle}’ after you chose it. Check the newer version, then upload your file again`,
   [GUIDE_RESULTS.KEPT_FOR_ANOTHER]: () => 'This document is already being converted into the guide you chose first. Choose that guide again, or start again and upload the document again'
+})
+
+// Where each refusal's message links to, given the guide the upload is a new
+// version of: the place the user can do what the message says. Starting over,
+// the Convert document button, the newer version to check, or the question of
+// which guide it is.
+const REFUSAL_LINKS = Object.freeze({
+  [GUIDE_RESULTS.UPLOAD_EXPIRED]: () => START_OVER_URL,
+  [GUIDE_RESULTS.PARSE_PENDING]: () => '#convert-document',
+  [GUIDE_RESULTS.PARSE_FAILED]: () => START_OVER_URL,
+  [GUIDE_RESULTS.REPLACED_FIRST]: (guideId) => `/guides/${encodeURIComponent(guideId)}`,
+  [GUIDE_RESULTS.KEPT_FOR_ANOTHER]: () => CHOICE_URL
 })
 
 // Which screen owns each field, so an incomplete/invalid answer sends the
@@ -137,7 +153,7 @@ async function getCheckAnswers (request, h) {
  * it in the background, so the user follows the save on the converting page,
  * which keeps the upload in the session until the save is complete. If the
  * API refuses, the answers are shown again with what went wrong and what to
- * do about it.
+ * do about it, linked to where to do it.
  */
 async function convertDocument (request, h) {
   const upload = getGuideUpload(request)
@@ -180,7 +196,8 @@ async function convertDocument (request, h) {
     const summary = await _summaryData(upload, referenceOptions)
     const viewModel = CheckAnswersViewModel.fromSubmissionError(
       CheckAnswersViewModel.fromSession(summary),
-      REFUSAL_MESSAGES[code](summary.newVersionOf)
+      REFUSAL_MESSAGES[code](summary.newVersionOf),
+      REFUSAL_LINKS[code](upload.updatesGuideId)
     )
 
     return h
@@ -198,5 +215,6 @@ async function convertDocument (request, h) {
 export {
   convertDocument,
   getCheckAnswers,
+  REFUSAL_LINKS,
   REFUSAL_MESSAGES
 }

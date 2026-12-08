@@ -49,7 +49,7 @@ const STEPS = [
 const UPLOAD_STEP_MESSAGES = Object.freeze({
   notChecked: 'The selected file could not be checked. Upload it again.',
   notUploaded: 'The selected file could not be uploaded. Upload a different file.',
-  noFile: 'Select a Word document to upload.',
+  noFile: 'Select a Word document to upload',
   notFound: 'Your upload could not be found. Upload the document again.',
   cannotOpen: 'This file cannot be opened',
   cannotOpenDetail: 'Check you selected the correct file and that it has not been corrupted, then upload it again. If this keeps happening, contact the support team.'
