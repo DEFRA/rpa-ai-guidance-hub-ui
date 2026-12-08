@@ -57,6 +57,31 @@ describe('#HubViewModel', () => {
     })
   })
 
+  test('calls the page of every guide by the hub\'s own name', () => {
+    const viewModel = new HubViewModel()
+
+    expect(viewModel.heading).toBe('RPA Guidance hub')
+    expect(viewModel.pageTitle).toBe('RPA Guidance Hub')
+  })
+
+  test.each([
+    ['recentlyOpened', 'Recently opened guidance'],
+    ['pinned', 'Pinned guidance'],
+    ['bookmarkedGuides', 'Bookmarked guidance']
+  ])('calls the page of the %s list "%s", in its heading and its title', (shown, name) => {
+    const viewModel = new HubViewModel({ shown })
+
+    expect(viewModel.heading).toBe(name)
+    expect(viewModel.pageTitle).toBe(name)
+  })
+
+  test('leaves the case that the bookmarked guides are narrowed to out of the page\'s heading and title', () => {
+    const viewModel = new HubViewModel({ shown: 'bookmarkedGuides', narrowedTo: { key: 'key-1', text: 'Case: W1234567' } })
+
+    expect(viewModel.heading).toBe('Bookmarked guidance')
+    expect(viewModel.pageTitle).toBe('Bookmarked guidance')
+  })
+
   describe('bookmarkedGuides', () => {
     const guide = {
       id: 'guide-1',
@@ -339,11 +364,19 @@ describe('HubViewModel search', () => {
   })
 
   describe('across every guide', () => {
+    test('names the page by the words searched for, in its heading and its title', () => {
+      const viewModel = searched({ total: 1, sectionTotal: 1, results: [guide] })
+
+      expect(viewModel.heading).toBe('Search results for ‘claim’')
+      expect(viewModel.pageTitle).toBe('Search results for ‘claim’')
+    })
+
     test('counts the guides and their sections, and shows each guide with its sections', () => {
       const viewModel = searched({ total: 1, sectionTotal: 1, results: [guide] })
 
       expect(viewModel.search).toEqual({
         words: 'claim',
+        name: 'Search results for ‘claim’',
         heading: '1 guide',
         summary: '1 match',
         backLink: null,
@@ -549,11 +582,33 @@ describe('HubViewModel search', () => {
   })
 
   describe('inside one guide', () => {
+    test('names the page by the words and the guide, in its heading and its title', () => {
+      const viewModel = searched({ total: 1, results: [result] }, 1, GUIDE)
+
+      expect(viewModel.heading).toBe('Search results for ‘claim’ in CS final payments')
+      expect(viewModel.pageTitle).toBe('Search results for ‘claim’ in CS final payments')
+    })
+
+    test('names the page by the words and "this guide" when its sections give an empty title', () => {
+      const viewModel = searched({ total: 1, results: [{ ...result, documentTitle: '' }] }, 1, GUIDE)
+
+      expect(viewModel.heading).toBe('Search results for ‘claim’ in this guide')
+      expect(viewModel.search.summary).toBeNull()
+    })
+
+    test('names the page by the words and "this guide" when the guide has no sections to give its title', () => {
+      const viewModel = searched({ total: 0, results: [] }, 1, GUIDE)
+
+      expect(viewModel.heading).toBe('Search results for ‘claim’ in this guide')
+      expect(viewModel.pageTitle).toBe('Search results for ‘claim’ in this guide')
+    })
+
     test('counts its sections, names it, and links back to every guide', () => {
       const viewModel = searched({ total: 1, results: [result] }, 1, GUIDE)
 
       expect(viewModel.search).toEqual({
         words: 'claim',
+        name: 'Search results for ‘claim’ in CS final payments',
         heading: '1 match',
         summary: 'In CS final payments',
         backLink: { href: '/hub?q=claim', text: 'All guides with these words' },
@@ -594,5 +649,15 @@ describe('HubViewModel search', () => {
     const viewModel = new HubViewModel({ wordsTooLong: true })
 
     expect(viewModel.wordsTooLong).toBe(true)
+  })
+
+  test.each([
+    ['search is unavailable', { searchUnavailable: true }],
+    ['the words are too long to search for', { wordsTooLong: true }]
+  ])('says "Error: " first in the title of the list of every guide, and not in its heading, when %s', (_why, data) => {
+    const viewModel = new HubViewModel({ words: 'claim', ...data })
+
+    expect(viewModel.heading).toBe('RPA Guidance hub')
+    expect(viewModel.pageTitle).toBe('Error: RPA Guidance Hub')
   })
 })

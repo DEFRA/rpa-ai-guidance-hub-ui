@@ -125,6 +125,23 @@ describe('#metadataController Integration', () => {
       expect(errors.getByRole('link', { name: METADATA_MESSAGES.titleRequired })).toBeInTheDocument()
     })
 
+    test('POST /create-guidance/upload-guide/metadata says "Error: " first in the page title, and not in the heading, when the details have errors', async () => {
+      const cookie = await loginAsDevUser(server)
+      // one call to build the validation schema, one to re-render the form on failure
+      mockSchemes()
+      mockSchemes()
+
+      const response = await postWithCrumb(server, {
+        url: '/create-guidance/upload-guide/metadata',
+        payload: { guideTitle: '', scheme: '' },
+        headers: { cookie }
+      })
+
+      const page = pageOf(response.payload)
+      expect(page.document.title).toBe('Error: The guide\'s details | RPA Guidance Hub')
+      expect(page.getByRole('heading', { level: 1, name: 'The guide\'s details' })).toBeInTheDocument()
+    })
+
     test('POST /create-guidance/upload-guide/metadata normalizes "none" out and redirects when submitted alongside another scheme', async () => {
       const devCookie = await loginAsDevUser(server)
       const cookie = await startMigration(server, devCookie)

@@ -23,7 +23,7 @@ class UploadGuidanceViewModel {
     }
   }
 
-  pageTitle = 'Upload a single guidance document'
+  pageTitle = 'Upload guidance'
   page = 'upload single guidance document'
 }
 

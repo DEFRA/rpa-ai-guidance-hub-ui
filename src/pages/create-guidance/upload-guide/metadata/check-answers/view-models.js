@@ -1,10 +1,11 @@
-import { mapValidationError } from '../../../form-errors.js'
+import { mapValidationError, titleFor } from '../../../form-errors.js'
 import { buildGuideSummaryCards, buildNewOrUpdateCard } from '../../../guide-summary.js'
 
 const BACK_URL = '/create-guidance/upload-guide/metadata/purpose'
 const HUB_URL = '/hub'
 const METADATA_URL = '/create-guidance/upload-guide/metadata'
 const PURPOSE_URL = '/create-guidance/upload-guide/metadata/purpose'
+const HEADING = 'Check the details before you convert'
 
 const FIELD_HREF_MAP = {
   guideTitle: `${METADATA_URL}?from=check`,
@@ -39,6 +40,7 @@ class CheckAnswersViewModel {
     this.backUrl = data.backUrl || BACK_URL
     this.hubUrl = HUB_URL
     this.errorList = data.errorList || []
+    this.pageTitle = titleFor(HEADING, this.errorList)
   }
 
   /**
@@ -81,7 +83,6 @@ class CheckAnswersViewModel {
     return new CheckAnswersViewModel({ guideDetailsCard, ownerPurposeCard, newVersionOf, errorList })
   }
 
-  pageTitle = 'Check the details before you convert'
   page = 'upload-guide-metadata'
 }
 

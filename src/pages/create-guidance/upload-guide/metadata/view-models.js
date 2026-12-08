@@ -1,10 +1,11 @@
 import { SCHEME_YEAR } from '../../../../constants/scheme-year.js'
 import { NOT_SCHEME_SPECIFIC } from '../../../../services/reference-data.js'
-import { mapValidationError } from '../../form-errors.js'
+import { mapValidationError, titleFor } from '../../form-errors.js'
 import { formatStagedDocumentDate, toCheckboxOptions, toOptionValue, toOptionValues } from './view-helpers.js'
 
 const BACK_URL = '/create-guidance/upload-guide/new-or-update'
 const NOT_AVAILABLE = 'Not available'
+const HEADING = 'The guide\'s details'
 
 const FIELD_HREF_MAP = {
   guideTitle: '#guide-title',
@@ -42,6 +43,7 @@ class GuideDetailsViewModel {
     this.backUrl = data.backUrl || BACK_URL
     this.formAction = data.formAction || '/create-guidance/upload-guide/metadata'
     this.notification = data.notification || null
+    this.pageTitle = titleFor(HEADING, this.errorList)
   }
 
   /**
@@ -124,7 +126,6 @@ class GuideDetailsViewModel {
     })
   }
 
-  pageTitle = "The guide's details"
   page = 'upload-guide-metadata'
 }
 

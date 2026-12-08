@@ -59,7 +59,7 @@
         {{ govukRadios({
           idPrefix: "kind",
           name: "kind",
-          fieldset: { legend: { text: pageTitle, isPageHeading: true, classes: "govuk-fieldset__legend--l" } },
+          fieldset: { legend: { text: heading, isPageHeading: true, classes: "govuk-fieldset__legend--l" } },
           errorMessage: { text: errors.kind } if errors.kind,
           items: [
             { value: "new", text: "New guide", checked: kind == "new" },

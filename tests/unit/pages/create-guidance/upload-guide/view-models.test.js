@@ -14,7 +14,7 @@ describe('UploadGuidanceViewModel', () => {
 
     expect(viewModel.errorMessage).toBeNull()
     expect(viewModel.errorList).toEqual([])
-    expect(viewModel.pageTitle).toBe('Upload a single guidance document')
+    expect(viewModel.pageTitle).toBe('Upload guidance')
   })
 
   test('links the error to the file field, and says in its title that there is one', () => {
@@ -22,6 +22,6 @@ describe('UploadGuidanceViewModel', () => {
 
     expect(viewModel.errorMessage).toBe(UPLOAD_STEP_MESSAGES.noFile)
     expect(viewModel.errorList).toEqual([{ text: UPLOAD_STEP_MESSAGES.noFile, href: '#guidanceDocumentUpload' }])
-    expect(viewModel.pageTitle).toBe('Error: Upload a single guidance document')
+    expect(viewModel.pageTitle).toBe('Error: Upload guidance')
   })
 })
