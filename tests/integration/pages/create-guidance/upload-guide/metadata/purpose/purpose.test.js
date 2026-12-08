@@ -2,6 +2,7 @@ import { constants as statusCodes } from 'node:http2'
 import { within } from '@testing-library/dom'
 import nock from 'nock'
 import { createServer } from '../../../../../../../src/server/server.js'
+import { crumbOf, crumbsOf, postWithCrumb } from '../../../../../helpers/crumb.js'
 import { loginAsDevUser } from '../../../../../helpers/login.js'
 import { mergeCookies } from '../../../../../helpers/cookies.js'
 import { errorSummaryOf, pageOf, summaryValueOf } from '../../../../../helpers/page.js'
@@ -59,8 +60,7 @@ async function startMigration (server, cookie, uploadId = 'u-purpose') {
 async function completeGuideDetails (server, cookie) {
   mockSchemes()
 
-  const post = await server.inject({
-    method: 'POST',
+  const post = await postWithCrumb(server, {
     url: '/create-guidance/upload-guide/metadata',
     payload: { guideTitle: 'A valid title', versionNumber: '1.0', schemes: ['sustainable-farming-incentive-sfi'] },
     headers: { cookie }
@@ -166,11 +166,20 @@ describe('#purposeController Integration', () => {
       const cookie = await reachPurposeScreen(server)
       mockReferenceOptions(2)
 
-      const response = await server.inject({ method: 'POST', url: PURPOSE_URL, payload: {}, headers: { cookie } })
+      const response = await postWithCrumb(server, { url: PURPOSE_URL, payload: {}, headers: { cookie } })
 
       const page = pageOf(response.payload)
       expect(page.document.title).toBe('Error: Owner and purpose | RPA Guidance Hub')
       expect(page.getByRole('heading', { level: 1, name: 'Owner and purpose' })).toBeInTheDocument()
+    })
+
+    test('GET sends the CSRF token', async () => {
+      const cookie = await reachPurposeScreen(server)
+      mockReferenceOptions()
+
+      const { payload } = await server.inject({ method: 'GET', url: PURPOSE_URL, headers: { cookie } })
+
+      expect(crumbsOf(pageOf(payload).document)).toEqual(new Set([crumbOf(cookie)]))
     })
 
     test('POST with an empty payload re-renders 400 listing every error in page order', async () => {
@@ -178,7 +187,7 @@ describe('#purposeController Integration', () => {
 
       mockReferenceOptions(2)
 
-      const response = await server.inject({ method: 'POST', url: PURPOSE_URL, payload: {}, headers: { cookie } })
+      const response = await postWithCrumb(server, { url: PURPOSE_URL, payload: {}, headers: { cookie } })
 
       const errors = errorSummaryOf(pageOf(response.payload))
       expect(response.statusCode).toBe(statusCodes.HTTP_STATUS_BAD_REQUEST)
@@ -196,8 +205,7 @@ describe('#purposeController Integration', () => {
       const cookie = await reachPurposeScreen(server)
       mockReferenceOptions(2)
 
-      const response = await server.inject({
-        method: 'POST',
+      const response = await postWithCrumb(server, {
         url: PURPOSE_URL,
         payload: validPayload({ owner: 'not-an-email', systems: 'siti-agri' }),
         headers: { cookie }
@@ -216,7 +224,7 @@ describe('#purposeController Integration', () => {
       const cookie = await reachPurposeScreen(server)
       mockReferenceOptions()
 
-      const post = await server.inject({ method: 'POST', url: PURPOSE_URL, payload: validPayload(), headers: { cookie } })
+      const post = await postWithCrumb(server, { url: PURPOSE_URL, payload: validPayload(), headers: { cookie } })
 
       expect(post.statusCode).toBe(statusCodes.HTTP_STATUS_FOUND)
       expect(post.headers.location).toBe(CHECK_ANSWERS_URL)

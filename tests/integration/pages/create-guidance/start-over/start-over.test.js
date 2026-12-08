@@ -5,6 +5,7 @@ import nock from 'nock'
 import { initiateUploadResponse, rejectedFile, uploadStatusResponse } from '../../../../fixtures/cdp-uploader.js'
 import { audiencesResponse, schemesResponse, stagedDocumentResponse, systemsResponse } from '../../../../fixtures/guidance-api.js'
 import { createServer } from '../../../../../src/server/server.js'
+import { crumbOf, crumbsOf, postWithCrumb } from '../../../helpers/crumb.js'
 import { loginAsDevUser } from '../../../helpers/login.js'
 import { mergeCookies } from '../../../helpers/cookies.js'
 import { pageOf, summaryValueOf } from '../../../helpers/page.js'
@@ -152,6 +153,16 @@ describe('start-over', () => {
       expect(stillThere.headers.location).toBe('/create-guidance/upload-guide/new-or-update')
     })
 
+    test('sends the CSRF token', async () => {
+      const { cookie } = await completeUpload(server, await loginAsDevUser(server))
+      mockReferenceData()
+      nock(GUIDANCE_API_URL).get('/guides/staging/file-1').reply(statusCodes.HTTP_STATUS_OK, stagedDocumentResponse({ parsingStatus: 'complete' }))
+
+      const { payload } = await server.inject({ method: 'GET', url: START_OVER_URL, headers: { cookie } })
+
+      expect(crumbsOf(pageOf(payload).document)).toEqual(new Set([crumbOf(cookie)]))
+    })
+
     test('sends "cancel" back to the page the link was followed from', async () => {
       const { cookie } = await completeUpload(server, await loginAsDevUser(server))
 
@@ -172,7 +183,7 @@ describe('start-over', () => {
     test('clears session and redirects to the upload form, starting fresh', async () => {
       const { cookie } = await completeUpload(server, await loginAsDevUser(server))
 
-      const res = await server.inject({ method: 'POST', url: START_OVER_URL, headers: { cookie } })
+      const res = await postWithCrumb(server, { url: START_OVER_URL, headers: { cookie } })
 
       expect(res.statusCode).toBe(statusCodes.HTTP_STATUS_FOUND)
       expect(res.headers.location).toBe(UPLOAD_GUIDE_URL)

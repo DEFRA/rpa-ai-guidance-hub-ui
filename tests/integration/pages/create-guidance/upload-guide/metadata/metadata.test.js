@@ -1,6 +1,7 @@
 import { constants as statusCodes } from 'node:http2'
 import nock from 'nock'
 import { createServer } from '../../../../../../src/server/server.js'
+import { crumbOf, crumbsOf, postWithCrumb } from '../../../../helpers/crumb.js'
 import { loginAsDevUser } from '../../../../helpers/login.js'
 import { mergeCookies } from '../../../../helpers/cookies.js'
 import { errorSummaryOf, pageOf, summaryValueOf } from '../../../../helpers/page.js'
@@ -112,8 +113,7 @@ describe('#metadataController Integration', () => {
       mockSchemes()
       mockSchemes()
 
-      const response = await server.inject({
-        method: 'POST',
+      const response = await postWithCrumb(server, {
         url: '/create-guidance/upload-guide/metadata',
         payload: { guideTitle: '', scheme: '' },
         headers: { cookie }
@@ -131,8 +131,7 @@ describe('#metadataController Integration', () => {
       mockSchemes()
       mockSchemes()
 
-      const response = await server.inject({
-        method: 'POST',
+      const response = await postWithCrumb(server, {
         url: '/create-guidance/upload-guide/metadata',
         payload: { guideTitle: '', scheme: '' },
         headers: { cookie }
@@ -149,8 +148,7 @@ describe('#metadataController Integration', () => {
 
       mockSchemes()
 
-      const response = await server.inject({
-        method: 'POST',
+      const response = await postWithCrumb(server, {
         url: '/create-guidance/upload-guide/metadata',
         payload: { guideTitle: 'A valid title', versionNumber: '1.0', schemes: ['not-scheme-specific', 'sustainable-farming-incentive-sfi'] },
         headers: { cookie }
@@ -197,8 +195,7 @@ describe('#metadataController Integration', () => {
       mockSchemes()
       mockSchemes()
 
-      const response = await server.inject({
-        method: 'POST',
+      const response = await postWithCrumb(server, {
         url: '/create-guidance/upload-guide/metadata',
         payload: { guideTitle: 'A valid title', versionNumber, schemes: ['sustainable-farming-incentive-sfi'] },
         headers: { cookie }
@@ -210,6 +207,16 @@ describe('#metadataController Integration', () => {
       expect(errorSummaryOf(page).getByRole('link', { name: message })).toHaveAttribute('href', '#version-number')
       expect(field).toHaveAccessibleDescription(`For example, 1.0 Error: ${message}`)
       expect(field).toHaveAttribute('value', versionNumber)
+    })
+
+    test('GET sends the CSRF token', async () => {
+      const cookie = await completeParse(server, await loginAsDevUser(server))
+      mockSchemes()
+      nock(GUIDANCE_API_BASE_URL).get('/guides/staging/file-1').once().reply(statusCodes.HTTP_STATUS_OK, stagedDocumentResponse({ parsingStatus: 'complete' }))
+
+      const { payload } = await server.inject({ method: 'GET', url: '/create-guidance/upload-guide/metadata', headers: { cookie } })
+
+      expect(crumbsOf(pageOf(payload).document)).toEqual(new Set([crumbOf(cookie)]))
     })
 
     test('GET /create-guidance/upload-guide/metadata asks for the SharePoint link of the document, saying how to get it', async () => {
@@ -240,8 +247,7 @@ describe('#metadataController Integration', () => {
         .post('/guides/source-link-checks', { link: sourceLink })
         .reply(statusCodes.HTTP_STATUS_OK, checkedSourceLinkResponse({ canonicalLink: null, refusal }))
 
-      const response = await server.inject({
-        method: 'POST',
+      const response = await postWithCrumb(server, {
         url: '/create-guidance/upload-guide/metadata',
         payload: { guideTitle: 'A valid title', versionNumber: '1.0', schemes: ['sustainable-farming-incentive-sfi'], sourceLink },
         headers: { cookie }
@@ -262,8 +268,7 @@ describe('#metadataController Integration', () => {
         .post('/guides/source-link-checks', { link: sourceLink })
         .reply(statusCodes.HTTP_STATUS_OK, checkedSourceLinkResponse())
 
-      const response = await server.inject({
-        method: 'POST',
+      const response = await postWithCrumb(server, {
         url: '/create-guidance/upload-guide/metadata',
         payload: { guideTitle: 'A valid title', versionNumber: '1.0', schemes: ['sustainable-farming-incentive-sfi'], sourceLink },
         headers: { cookie }

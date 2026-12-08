@@ -2,6 +2,7 @@ import { constants as statusCodes } from 'node:http2'
 import nock from 'nock'
 import { createServer } from '../../../../../../src/server/server.js'
 import { config } from '../../../../../../src/config/config.js'
+import { postWithCrumb } from '../../../../helpers/crumb.js'
 import { loginAsDevUser } from '../../../../helpers/login.js'
 import { mergeCookies } from '../../../../helpers/cookies.js'
 import { pageOf } from '../../../../helpers/page.js'
@@ -45,8 +46,7 @@ describe('Guidance converted page', () => {
         .post('/guides')
         .reply(statusCodes.HTTP_STATUS_CREATED, createdGuideResponse())
 
-      const submitted = await server.inject({
-        method: 'POST',
+      const submitted = await postWithCrumb(server, {
         url: CHECK_ANSWERS_URL,
         payload: {},
         headers: { cookie }

@@ -33,6 +33,7 @@
       </p>
 
       <form method="post" action="{{ formAction }}" novalidate>
+        {% include "common/csrf-field.njk" %}
 
         {# The owner's address, seldom the user's own, so the browser is not
            asked to fill in the user's (as autocomplete="email" asks it to). #}

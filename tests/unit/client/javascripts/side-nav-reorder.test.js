@@ -128,6 +128,19 @@ describe('dragging a pinned guide', () => {
     expect(sent(window.fetch.mock.calls[0])).toEqual({ url: '/pin-order', method: 'POST', order: ['a', 'b', 'c'], from: '0', to: '1' })
   })
 
+  test('saves the move with the page\'s CSRF token', async () => {
+    document.head.innerHTML = '<meta name="csrf-token" content="a-token" data-field="csrfToken">'
+
+    drag('a', 180)
+
+    await vi.waitFor(() => expect(window.fetch).toHaveBeenCalledTimes(1))
+    const { body } = window.fetch.mock.calls[0][1]
+    expect(body.get('csrfToken')).toBe('a-token')
+    expect(body.getAll('order')).toEqual(['a', 'b', 'c'])
+
+    document.head.innerHTML = ''
+  })
+
   test('saves one move at a time, in the order they were made, so none overtakes another', async () => {
     let answerFirst
     window.fetch.mockImplementationOnce(() => new Promise((resolve) => { answerFirst = resolve }))

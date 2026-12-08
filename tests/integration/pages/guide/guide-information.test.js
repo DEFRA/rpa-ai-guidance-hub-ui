@@ -6,6 +6,7 @@ import nock from 'nock'
 import { config } from '../../../../src/config/config.js'
 import { createServer } from '../../../../src/server/server.js'
 import { guideResponse } from '../../../fixtures/guidance-api.js'
+import { postWithCrumb } from '../../helpers/crumb.js'
 import { mergeCookies } from '../../helpers/cookies.js'
 import { loginAsDevUser } from '../../helpers/login.js'
 import { pageOf } from '../../helpers/page.js'
@@ -51,7 +52,7 @@ describe('A guide\'s information', () => {
   }
 
   function choose (shown, returnTo = GUIDE_URL, cookieToSend = cookie) {
-    return server.inject({ method: 'POST', url: '/guides/information', headers: { cookie: cookieToSend }, payload: { shown, returnTo } })
+    return postWithCrumb(server, { url: '/guides/information', headers: { cookie: cookieToSend }, payload: { shown, returnTo } })
   }
 
   async function guidePageAfter (...choices) {
