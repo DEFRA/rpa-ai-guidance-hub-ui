@@ -59,7 +59,7 @@ describe('WebIdentityTokenProvider', () => {
     await provider.getToken(AUDIENCE)
 
     expect(mockLoggerInfo).toHaveBeenCalledWith(
-      expect.objectContaining({ event: { type: 'web_identity_token_issued', outcome: 'success' }, audience: AUDIENCE }),
+      { event: { type: 'web_identity_token_issued', outcome: 'success' } },
       'Issued STS web identity token'
     )
   })

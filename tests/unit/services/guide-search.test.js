@@ -37,7 +37,7 @@ describe('matchesInGuide', () => {
 
     expect(found).toBeNull()
     expect(mockLoggerWarn).toHaveBeenCalledWith(
-      expect.objectContaining({ event: expect.objectContaining({ type: 'guide_search_unavailable' }), guideId: GUIDE_ID, status: 404 }),
+      expect.objectContaining({ event: expect.objectContaining({ type: 'guide_search_unavailable', reference: GUIDE_ID }), http: { response: { status_code: 404 } } }),
       expect.stringContaining('404')
     )
   })
@@ -47,8 +47,8 @@ describe('matchesInGuide', () => {
 
     expect(await matchesInGuide(GUIDE_ID, 'pay')).toBeNull()
     expect(mockLoggerWarn).toHaveBeenCalledWith(
-      expect.objectContaining({ guideId: GUIDE_ID }),
-      expect.any(String)
+      expect.objectContaining({ event: expect.objectContaining({ type: 'guide_search_unavailable', reference: GUIDE_ID }) }),
+      expect.stringContaining(GUIDE_ID)
     )
   })
 })

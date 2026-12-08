@@ -121,23 +121,15 @@ describe('#searchGuides', () => {
     expect(found).toEqual({ unavailable: true, total: 0, documentTotal: 0, sectionTotal: 0, tooManyMatches: false, results: [], titles: [] })
   })
 
-  test('logs the search, with how many came back and not the words', async () => {
+  test('logs the search, not the words', async () => {
     nock(SEARCH_API_BASE_URL).get('/v1/search').query(true).reply(200, searchApi.documentSearchResponse({ total: 4 }))
 
     await searchGuides({ words: 'Jo Bloggs', page: 1, perPage: 10 })
 
     expect(mockLoggerInfo).toHaveBeenCalledWith(
-      { event: { type: 'search_hub', outcome: 'success' }, total: 4 },
+      { event: { type: 'search_hub', outcome: 'success' } },
       'Searched the guides'
     )
-  })
-
-  test('logs a search with no results as a total of none', async () => {
-    nock(SEARCH_API_BASE_URL).get('/v1/search').query(true).reply(200, searchApi.documentSearchResponse({ results: [], total: 0 }))
-
-    await searchGuides({ words: 'claim', page: 1, perPage: 10 })
-
-    expect(mockLoggerInfo).toHaveBeenCalledWith(expect.objectContaining({ total: 0 }), 'Searched the guides')
   })
 
   test('does not log a search that failed as one that worked', async () => {
@@ -232,13 +224,13 @@ describe('#searchGuide', () => {
     expect(found).toEqual({ unavailable: true, total: 0, tooManyMatches: false, results: [] })
   })
 
-  test('logs the search, with the guide and how many came back', async () => {
+  test('logs the guide search, not the words', async () => {
     nock(SEARCH_API_BASE_URL).get('/v1/search').query(true).reply(200, searchApi.searchResponse({ total: 2 }))
 
     await searchGuide({ words: 'Jo Bloggs', guideId: 'g-1', page: 1, perPage: 10 })
 
     expect(mockLoggerInfo).toHaveBeenCalledWith(
-      { event: { type: 'search_guide', outcome: 'success' }, total: 2, guideId: 'g-1' },
+      { event: { type: 'search_guide', reference: 'g-1', outcome: 'success' } },
       'Searched the guide'
     )
   })

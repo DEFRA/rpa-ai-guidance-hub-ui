@@ -163,7 +163,7 @@ async function searchGuides (options) {
     })
     const toGuide = (document) => _toGuideResult(document, options.words)
 
-    logger.info({ ...buildEventLog({ type: 'search_hub' }), total: data.total }, 'Searched the guides')
+    logger.info(buildEventLog({ type: 'search_hub' }), 'Searched the guides')
 
     return {
       unavailable: false,
@@ -202,7 +202,7 @@ async function searchGuide (options) {
     })
 
     logger.info(
-      { ...buildEventLog({ type: 'search_guide' }), total: data.total, guideId: options.guideId },
+      buildEventLog({ type: 'search_guide', reference: options.guideId }),
       'Searched the guide'
     )
 

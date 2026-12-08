@@ -40,7 +40,7 @@ const auth = {
 
       if (config.get('auth.provider') === 'entra') {
         logger.info(
-          { ...buildEventLog({ type: 'entra_auth_configured' }), clientAuth: config.get('auth.entra.clientAuth') },
+          buildEventLog({ type: 'entra_auth_configured' }),
           'Using Microsoft Entra ID for authentication'
         )
 
