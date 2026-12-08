@@ -51,6 +51,9 @@
         <p class="govuk-body" data-progress-waiting{% if isError %} hidden{% endif %}>Do not close this page.</p>
 
         <div data-progress-retry{% if not isError %} hidden{% endif %}>
+          <p class="govuk-body">
+            <a class="govuk-link" href="{{ retryUrl }}">Go back to upload a document</a>
+          </p>
           {% include "create-guidance/common/start-over-link.njk" %}
         </div>
 

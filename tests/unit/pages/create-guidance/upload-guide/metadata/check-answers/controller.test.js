@@ -47,6 +47,9 @@ function mockReferenceData () {
   referenceDataService.getAudiences.mockResolvedValue([{ label: 'Processor', shortLabel: 'Processor' }])
 }
 
+// Where the page's own "Start over" link goes.
+const START_OVER_URL = '/create-guidance/start-over?returnUrl=%2Fcreate-guidance%2Fupload-guide%2Fmetadata%2Fcheck-answers'
+
 describe('upload-guide metadata check-answers controller', () => {
   let request, h, code
 
@@ -237,10 +240,10 @@ describe('upload-guide metadata check-answers controller', () => {
     })
 
     test.each([
-      ['its upload has expired', 'UPLOAD_EXPIRED'],
-      ['its parse is unfinished', 'PARSE_PENDING'],
-      ['its parse failed', 'PARSE_FAILED']
-    ])('explains why the document cannot be converted when %s', async (_, result) => {
+      ['its upload has expired', 'to start over', 'UPLOAD_EXPIRED', START_OVER_URL],
+      ['its parse is unfinished', 'to the Convert document button', 'PARSE_PENDING', '#convert-document'],
+      ['its parse failed', 'to start over', 'PARSE_FAILED', START_OVER_URL]
+    ])('explains why the document cannot be converted when %s, with a link %s', async (_why, _where, result, href) => {
       const message = REFUSAL_MESSAGES[guidesService.RESULTS[result]]
       mockUpload(validMetadata())
       mockReferenceData()
@@ -252,7 +255,7 @@ describe('upload-guide metadata check-answers controller', () => {
       await convertDocument(request, h)
 
       expect(h.view).toHaveBeenCalledWith(CHECK_ANSWERS_VIEW, expect.objectContaining({
-        errorList: [{ text: message, href: '#conversion-error' }]
+        errorList: [{ text: message, href }]
       }))
       expect(code).toHaveBeenCalledWith(statusCodes.HTTP_STATUS_BAD_REQUEST)
       expect(h.redirect).not.toHaveBeenCalled()

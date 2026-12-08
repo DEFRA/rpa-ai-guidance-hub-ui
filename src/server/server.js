@@ -11,6 +11,7 @@ import HapiPino from 'hapi-pino'
 
 import { config } from '../config/config.js'
 import { catchAll } from './catch-all.js'
+import { addPinNotSaved } from './pin-not-saved.js'
 import { addSideNavLists } from './side-nav-lists.js'
 import { options as loggerOptions } from '../infra/logging/options.js'
 
@@ -49,6 +50,7 @@ async function createServer () {
 
   await server.register(_plugins())
 
+  server.ext('onPostHandler', addPinNotSaved)
   server.ext('onPreResponse', addSideNavLists)
   server.ext('onPreResponse', catchAll)
 
