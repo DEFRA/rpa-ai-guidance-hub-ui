@@ -18,18 +18,19 @@ vi.mock('../../../../../src/pages/create-guidance/session.js', () => ({
 import { RESULTS, startMigration, getGuideUploadProgress } from '../../../../../src/pages/create-guidance/service.js'
 import { getGuideUpload, createGuideUpload, addGuideUpload } from '../../../../../src/pages/create-guidance/session.js'
 import { getUploadForm } from '../../../../../src/pages/create-guidance/upload-guide/controller.js'
-import { UPLOAD_MESSAGES } from '../../../../fixtures/messages.js'
+import { UPLOAD_MESSAGES, UPLOAD_STEP_MESSAGES } from '../../../../fixtures/messages.js'
 
 const UPLOAD_GUIDANCE_VIEW = 'create-guidance/upload-guide/page.njk'
 
 describe('uploadGuideController', () => {
-  let request, h, code
+  let request, h, code, header
 
   beforeEach(() => {
     request = { yar: { flash: vi.fn() } }
     code = vi.fn()
+    header = vi.fn(() => ({ code }))
     h = {
-      view: vi.fn(() => ({ code })),
+      view: vi.fn(() => ({ header })),
       redirect: vi.fn(() => ({ redirected: true }))
     }
     vi.clearAllMocks()
@@ -69,6 +70,12 @@ describe('uploadGuideController', () => {
         await getUploadForm(request, h)
 
         expect(code).toHaveBeenCalledWith(statusCodes.HTTP_STATUS_OK)
+      })
+
+      test('tells the browser not to keep the form', async () => {
+        await getUploadForm(request, h)
+
+        expect(header).toHaveBeenCalledWith('cache-control', 'no-store')
       })
     })
 
@@ -141,31 +148,10 @@ describe('uploadGuideController', () => {
       })
     })
 
-    describe('when cdp-uploader reports the upload as failed', () => {
-      beforeEach(() => {
-        getGuideUpload.mockReturnValue({ activeUploadId: 'u-1' })
-        startMigration.mockResolvedValue({ code: RESULTS.UPLOAD_FAILED })
-      })
-
-      test('redirects to the processing page rather than rendering a form for the spent upload', async () => {
-        const result = await getUploadForm(request, h)
-
-        expect(h.redirect).toHaveBeenCalledWith('/create-guidance/upload-guide/processing')
-        expect(result).toEqual(h.redirect())
-        expect(h.view).not.toHaveBeenCalled()
-      })
-
-      test('does not record a new upload', async () => {
-        await getUploadForm(request, h)
-
-        expect(addGuideUpload).not.toHaveBeenCalled()
-      })
-    })
-
     describe('when the previous upload failed and a fresh one has been started', () => {
       beforeEach(() => {
         getGuideUpload.mockReturnValue({ activeUploadId: 'u-1' })
-        startMigration.mockResolvedValue({ code: RESULTS.MIGRATION_STARTED, uploadId: 'u-2' })
+        startMigration.mockResolvedValue({ code: RESULTS.MIGRATION_STARTED, uploadId: 'u-2', failedStatusId: 'uploader:rejected' })
       })
 
       test('records the fresh upload and renders the form for it', async () => {
@@ -174,6 +160,33 @@ describe('uploadGuideController', () => {
         expect(addGuideUpload).toHaveBeenCalledWith(request, 'u-2')
         expect(h.view).toHaveBeenCalledWith(UPLOAD_GUIDANCE_VIEW, expect.objectContaining({
           uploadUrl: expect.stringContaining('/u-2')
+        }))
+        expect(h.redirect).not.toHaveBeenCalled()
+      })
+
+      test('renders the form with no error, as the processing page has said why it failed', async () => {
+        await getUploadForm(request, h)
+
+        expect(h.view).toHaveBeenCalledWith(UPLOAD_GUIDANCE_VIEW, expect.objectContaining({
+          errorMessage: null,
+          errorList: []
+        }))
+      })
+    })
+
+    describe('when the previous upload was sent with no file and a fresh one has been started', () => {
+      beforeEach(() => {
+        getGuideUpload.mockReturnValue({ activeUploadId: 'u-1' })
+        startMigration.mockResolvedValue({ code: RESULTS.MIGRATION_STARTED, uploadId: 'u-2', failedStatusId: 'uploader:no-file' })
+      })
+
+      test('renders the form for the fresh upload, asking for a document, with the error linked to the file field', async () => {
+        await getUploadForm(request, h)
+
+        expect(h.view).toHaveBeenCalledWith(UPLOAD_GUIDANCE_VIEW, expect.objectContaining({
+          uploadUrl: expect.stringContaining('/u-2'),
+          errorMessage: UPLOAD_STEP_MESSAGES.noFile,
+          errorList: [{ text: UPLOAD_STEP_MESSAGES.noFile, href: '#guidanceDocumentUpload' }]
         }))
       })
     })

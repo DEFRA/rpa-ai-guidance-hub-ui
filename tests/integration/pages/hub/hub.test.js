@@ -8,10 +8,11 @@ import { createServer } from '../../../../src/server/server.js'
 import { HubViewModel } from '../../../../src/pages/hub/view-models.js'
 import * as searchApi from '../../../fixtures/search-api.js'
 import { bookmarkedGuidesResponse, caseResponse, guidePageResponse, guideResponse, guideSummaryResponse, pinnedGuidesResponse, pinnedSummaryResponse, pinResponse, recentlyOpenedResponse, refusalResponse, userResponse, versionResponse } from '../../../fixtures/guidance-api.js'
+import { mergeCookies } from '../../helpers/cookies.js'
 import { crumbOf, crumbsOf, postWithCrumb } from '../../helpers/crumb.js'
 import { loginAsDevUser } from '../../helpers/login.js'
 import { errorSummaryOf, filterGroupOf, filtersToggleOf, pageOf, sideNavOf, textOf } from '../../helpers/page.js'
-import { BOOKMARK_MESSAGES, HUB_MESSAGES } from '../../../fixtures/messages.js'
+import { BOOKMARK_MESSAGES, HUB_MESSAGES, PIN_MESSAGES } from '../../../fixtures/messages.js'
 
 const GUIDANCE_API_BASE_URL = config.get('guidanceApi.baseUrl')
 const SEARCH_API_BASE_URL = config.get('searchApi.baseUrl')
@@ -894,6 +895,64 @@ describe('#hubController', () => {
       expect(patching.isDone()).toBe(true)
       expect(statusCode).toBe(statusCodes.HTTP_STATUS_FOUND)
       expect(headers.location).toBe(`/hub?system=CRM#pin-${OTHER}`)
+    })
+
+    test.each([
+      ['pin', { pin: 'true' }, statusCodes.HTTP_STATUS_UNPROCESSABLE_ENTITY],
+      ['unpin', { pin: 'false', position: '2' }, statusCodes.HTTP_STATUS_CONFLICT]
+    ])('a star whose %s the API refuses goes back to the hub at a notice that says once that the pin was not saved', async (_name, form, refusal) => {
+      nock.cleanAll()
+      const cookie = await signedIn({})
+      nock(GUIDANCE_API_BASE_URL)
+        .patch(`/users/${USER_ID}/pins`).reply(refusal)
+        .get(`/users/${USER_ID}`).reply(statusCodes.HTTP_STATUS_OK, userResponse())
+        .get('/guides').query(true).times(2).reply(statusCodes.HTTP_STATUS_OK, guidePageResponse())
+
+      const refused = await postWithCrumb(server, {
+        url: '/pin-toggle',
+        headers: { cookie },
+        payload: { guideId: OTHER, returnTo: '/hub?system=CRM', anchor: `pin-${OTHER}`, ...form }
+      })
+      const refusedCookie = mergeCookies(cookie, refused.headers['set-cookie'])
+      const back = await server.inject({ method: 'GET', url: refused.headers.location, headers: { cookie: refusedCookie } })
+      const again = await server.inject({
+        method: 'GET',
+        url: refused.headers.location,
+        headers: { cookie: mergeCookies(refusedCookie, back.headers['set-cookie']) }
+      })
+
+      expect(refused.statusCode).toBe(statusCodes.HTTP_STATUS_FOUND)
+      expect(refused.headers.location).toBe('/hub?system=CRM#pin-not-saved-title')
+      // Above the page's own content, so found in the whole page.
+      const { document } = pageOf(back.payload)
+      const notice = within(document.body).getByRole('alert')
+      expect(notice).toHaveTextContent(PIN_MESSAGES.notSaved)
+      // Without JavaScript too, the page opens at the notice, not at its top,
+      // where a narrow screen shows the side navigation.
+      expect(notice).toContainElement(document.getElementById('pin-not-saved-title'))
+      expect(within(pageOf(again.payload).document.body).queryByRole('alert')).not.toBeInTheDocument()
+    })
+
+    test('a star whose change is saved comes back to a hub that says nothing of it', async () => {
+      nock.cleanAll()
+      const cookie = await signedIn({})
+      nock(GUIDANCE_API_BASE_URL)
+        .patch(`/users/${USER_ID}/pins`).reply(statusCodes.HTTP_STATUS_NO_CONTENT)
+        .get('/guides').query(true).reply(statusCodes.HTTP_STATUS_OK, guidePageResponse())
+
+      const saved = await postWithCrumb(server, {
+        url: '/pin-toggle',
+        headers: { cookie },
+        payload: { guideId: OTHER, pin: 'true', returnTo: '/hub' }
+      })
+      const back = await server.inject({
+        method: 'GET',
+        url: saved.headers.location,
+        headers: { cookie: mergeCookies(cookie, saved.headers['set-cookie']) }
+      })
+
+      expect(back.statusCode).toBe(statusCodes.HTTP_STATUS_OK)
+      expect(within(pageOf(back.payload).document.body).queryByRole('alert')).not.toBeInTheDocument()
     })
 
     test('list on their own page in the user\'s order, beside the filters, without a sort', async () => {

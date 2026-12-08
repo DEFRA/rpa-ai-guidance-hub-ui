@@ -562,6 +562,19 @@ $app-content-gutter: govuk-spacing(4);
   padding-left: $app-content-gutter;
 }
 
+// Not the prototype's: a notice the layout shows above a page's content (a pin
+// that was not saved, layout.njk) sits clear of the column's top, so that its
+// focus outline is not cut off there, and keeps the gutter on a page that
+// bleeds to the edges.
+.app-layout__notice {
+  margin-top: $app-content-gutter;
+}
+
+.app-width-container--bleed > .app-layout__notice {
+  margin-right: $app-content-gutter;
+  margin-left: $app-content-gutter;
+}
+
 // The hub's banner spans the column from the nav's edge, its content inset by
 // the same gutter, in place of the 100vw band it is on a page without the nav.
 .app-layout__main .defra-hero {

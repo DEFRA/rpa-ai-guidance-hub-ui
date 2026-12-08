@@ -53,10 +53,18 @@ class CheckAnswersViewModel {
     })
   }
 
-  static fromSubmissionError (data, message) {
+  /**
+   * Build the summary view for a conversion the API refused, adding the
+   * error summary above the summary cards.
+   *
+   * @param {Object} data - A view model built by `fromSession`
+   * @param {string} message - Why it was refused, and what to do about it
+   * @param {string} href - Where the user can do it
+   */
+  static fromSubmissionError (data, message, href) {
     return new CheckAnswersViewModel({
       ...data,
-      errorList: [{ text: message, href: '#conversion-error' }]
+      errorList: [{ text: message, href }]
     })
   }
 
