@@ -1,3 +1,4 @@
+import Iron from '@hapi/iron'
 import Jwt from '@hapi/jwt'
 
 import { config } from '../../../config/config.js'
@@ -109,15 +110,21 @@ function _getOidcStateCookieOptions () {
  * @returns {object} CookieAuthOptions
  */
 function _getCookieOptions () {
+  const cookieTtl = config.get('session.auth.cookieTtl')
+
   return {
     cookie: {
       name: AUTH_COOKIE,
       password: config.get('session.cookie.password'),
+      // The browser's Max-Age is not enforced server-side. Sealing the cookie
+      // with an expiry makes a replayed copy fail to unseal after the limit.
+      // Iron tolerates 60s of clock skew by default, which would extend it.
+      iron: { ...Iron.defaults, ttl: cookieTtl, timestampSkewSec: 0 },
       path: '/',
       isSecure: config.get('session.cookie.secure'),
       isHttpOnly: true,
       isSameSite: 'Lax',
-      ttl: config.get('session.auth.cookieTtl'),
+      ttl: cookieTtl,
       clearInvalid: true
     },
     redirectTo: '/',

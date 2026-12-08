@@ -97,7 +97,9 @@ describe('#startServer', () => {
     test('Auth outlives form data', async () => {
       await server.app.cache.set('user', { token: 'abc' })
       const setResponse = await server.inject({ method: 'GET', url: '/test-form-set' })
-      const cookie = setResponse.headers['set-cookie'][0].split(';')[0]
+      const cookie = setResponse.headers['set-cookie']
+        .map((header) => header.split(';')[0])
+        .join('; ')
       const readForm = () => server.inject({ method: 'GET', url: '/test-form-get', headers: { cookie } })
 
       expect((await readForm()).payload).toBe('kept')

@@ -308,6 +308,50 @@ describe('#auth', () => {
     })
   })
 
+  describe('when the auth cookie ttl has passed', () => {
+    let server
+
+    beforeEach(async () => {
+      process.env.SESSION_AUTH_COOKIE_TTL = '1000'
+      vi.resetModules()
+      server = await buildServerWithSession()
+    })
+
+    afterEach(async () => {
+      vi.useRealTimers()
+      await server.stop({ timeout: 0 })
+    })
+
+    test('Should reject a replayed cookie while the cache and token are still valid', async () => {
+      const cookie = await loginWithToken(server, { token: generateEntraJwt() })
+
+      vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 1500 })
+
+      const { statusCode, headers } = await server.inject({
+        method: 'GET',
+        url: '/protected',
+        headers: { cookie }
+      })
+
+      expect(statusCode).toBe(302)
+      expect(headers.location).toBe('/')
+    })
+
+    test('Should accept the cookie before the ttl', async () => {
+      const cookie = await loginWithToken(server, { token: generateEntraJwt() })
+
+      vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 500 })
+
+      const { statusCode } = await server.inject({
+        method: 'GET',
+        url: '/protected',
+        headers: { cookie }
+      })
+
+      expect(statusCode).toBe(200)
+    })
+  })
+
   describe('when session auth strategy is used with ENTRA_USE_REFRESH_TOKENS overridden to true', () => {
     let server
 
