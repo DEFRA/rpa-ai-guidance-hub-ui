@@ -5,6 +5,13 @@ import * as searchApi from '../../fixtures/search-api.js'
 import * as searchSectionsApi from '../../../src/infra/search-api/search.js'
 import { searchGuide, searchGuides } from '../../../src/services/search.js'
 
+const mockLoggerError = vi.hoisted(() => vi.fn())
+const mockLoggerInfo = vi.hoisted(() => vi.fn())
+
+vi.mock('../../../src/infra/logging/logger.js', () => ({
+  createLogger: () => ({ error: mockLoggerError, info: mockLoggerInfo })
+}))
+
 const SEARCH_API_BASE_URL = process.env.SEARCH_API_BASE_URL
 
 beforeAll(() => {
@@ -17,6 +24,8 @@ afterAll(() => {
 
 afterEach(() => {
   nock.cleanAll()
+  mockLoggerError.mockClear()
+  mockLoggerInfo.mockClear()
 })
 
 describe('#searchGuides', () => {
@@ -111,6 +120,44 @@ describe('#searchGuides', () => {
 
     expect(found).toEqual({ unavailable: true, total: 0, documentTotal: 0, sectionTotal: 0, tooManyMatches: false, results: [], titles: [] })
   })
+
+  test('logs the search, with how many came back and not the words', async () => {
+    nock(SEARCH_API_BASE_URL).get('/v1/search').query(true).reply(200, searchApi.documentSearchResponse({ total: 4 }))
+
+    await searchGuides({ words: 'Jo Bloggs', page: 1, perPage: 10 })
+
+    expect(mockLoggerInfo).toHaveBeenCalledWith(
+      { event: { type: 'search_hub', outcome: 'success' }, total: 4 },
+      'Searched the guides'
+    )
+  })
+
+  test('logs a search with no results as a total of none', async () => {
+    nock(SEARCH_API_BASE_URL).get('/v1/search').query(true).reply(200, searchApi.documentSearchResponse({ results: [], total: 0 }))
+
+    await searchGuides({ words: 'claim', page: 1, perPage: 10 })
+
+    expect(mockLoggerInfo).toHaveBeenCalledWith(expect.objectContaining({ total: 0 }), 'Searched the guides')
+  })
+
+  test('does not log a search that failed as one that worked', async () => {
+    nock(SEARCH_API_BASE_URL).get('/v1/search').query(true).reply(500)
+
+    await searchGuides({ words: 'claim', page: 1, perPage: 10 })
+
+    expect(mockLoggerInfo).not.toHaveBeenCalled()
+  })
+
+  test('logs the failure as a hub search', async () => {
+    nock(SEARCH_API_BASE_URL).get('/v1/search').query(true).reply(500)
+
+    await searchGuides({ words: 'claim', page: 1, perPage: 10 })
+
+    expect(mockLoggerError).toHaveBeenCalledWith(
+      expect.objectContaining({ event: { type: 'search_hub', outcome: 'failure' } }),
+      'Search is unavailable'
+    )
+  })
 })
 
 describe('#searchGuide', () => {
@@ -183,6 +230,28 @@ describe('#searchGuide', () => {
     const found = await searchGuide({ guideId: 'g-1', words: 'claim', page: 1, perPage: 10 })
 
     expect(found).toEqual({ unavailable: true, total: 0, tooManyMatches: false, results: [] })
+  })
+
+  test('logs the search, with the guide and how many came back', async () => {
+    nock(SEARCH_API_BASE_URL).get('/v1/search').query(true).reply(200, searchApi.searchResponse({ total: 2 }))
+
+    await searchGuide({ words: 'Jo Bloggs', guideId: 'g-1', page: 1, perPage: 10 })
+
+    expect(mockLoggerInfo).toHaveBeenCalledWith(
+      { event: { type: 'search_guide', outcome: 'success' }, total: 2, guideId: 'g-1' },
+      'Searched the guide'
+    )
+  })
+
+  test('logs the failure as a guide search', async () => {
+    nock(SEARCH_API_BASE_URL).get('/v1/search').query(true).reply(500)
+
+    await searchGuide({ words: 'claim', guideId: 'g-1', page: 1, perPage: 10 })
+
+    expect(mockLoggerError).toHaveBeenCalledWith(
+      expect.objectContaining({ event: { type: 'search_guide', outcome: 'failure' } }),
+      'Search is unavailable'
+    )
   })
 
   test('says search is unavailable when the service can\'t be reached', async () => {

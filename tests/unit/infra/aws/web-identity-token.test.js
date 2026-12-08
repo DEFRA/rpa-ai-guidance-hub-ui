@@ -9,8 +9,10 @@ import { WebIdentityTokenProvider } from '../../../../src/infra/aws/web-identity
 
 const AUDIENCE = 'test-audience'
 
+const mockLoggerInfo = vi.hoisted(() => vi.fn())
+
 vi.mock('../../../../src/infra/logging/logger.js', () => ({
-  createLogger: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() })
+  createLogger: () => ({ info: mockLoggerInfo, warn: vi.fn(), error: vi.fn() })
 }))
 
 function createProvider (overrides = {}) {
@@ -48,6 +50,18 @@ describe('WebIdentityTokenProvider', () => {
     const provider = createProvider()
 
     await expect(provider.getToken(AUDIENCE)).resolves.toBe('sts-jwt-a')
+  })
+
+  test('logs the issue as an event', async () => {
+    sts.interceptGetWebIdentityToken()
+
+    const provider = createProvider()
+    await provider.getToken(AUDIENCE)
+
+    expect(mockLoggerInfo).toHaveBeenCalledWith(
+      expect.objectContaining({ event: { type: 'web_identity_token_issued', outcome: 'success' }, audience: AUDIENCE }),
+      'Issued STS web identity token'
+    )
   })
 
   test('sends a GetWebIdentityToken request for an RS256 token with the given audience', async () => {

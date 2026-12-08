@@ -302,7 +302,7 @@ describe('#auth', () => {
       expect(statusCode).toBe(302)
       expect(headers.location).toBe('/')
       expect(mockLoggerWarn).toHaveBeenCalledWith(
-        { type: 'entra_token_expired', error: expect.any(Error) },
+        expect.objectContaining({ event: expect.objectContaining({ type: 'entra_token_expired' }) }),
         'Session token invalid and cannot be refreshed'
       )
     })
@@ -512,7 +512,7 @@ describe('#auth', () => {
       expect(headers.location).toBe('/')
       expect(refreshScope.isDone()).toBe(false)
       expect(mockLoggerWarn).toHaveBeenCalledWith(
-        { type: 'entra_token_expired', error: expect.any(Error) },
+        expect.objectContaining({ event: expect.objectContaining({ type: 'entra_token_expired' }) }),
         'Session token invalid and cannot be refreshed'
       )
     })

@@ -37,7 +37,7 @@ describe('matchesInGuide', () => {
 
     expect(found).toBeNull()
     expect(mockLoggerWarn).toHaveBeenCalledWith(
-      expect.objectContaining({ event: expect.objectContaining({ type: 'guide_search_unavailable' }) }),
+      expect.objectContaining({ event: expect.objectContaining({ type: 'guide_search_unavailable' }), guideId: GUIDE_ID, status: 404 }),
       expect.stringContaining('404')
     )
   })
@@ -46,6 +46,9 @@ describe('matchesInGuide', () => {
     nock(GUIDANCE_API).get(SEARCH_PATH).query({ q: 'pay' }).reply(500, {})
 
     expect(await matchesInGuide(GUIDE_ID, 'pay')).toBeNull()
-    expect(mockLoggerWarn).toHaveBeenCalled()
+    expect(mockLoggerWarn).toHaveBeenCalledWith(
+      expect.objectContaining({ guideId: GUIDE_ID }),
+      expect.any(String)
+    )
   })
 })

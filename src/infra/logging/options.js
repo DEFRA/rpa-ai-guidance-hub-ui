@@ -1,6 +1,7 @@
 import { ecsFormat } from '@elastic/ecs-pino-format'
 
 import { config } from '../../config/config.js'
+import { redactRequest } from './utils/redact-request.js'
 
 const formatters = {
   ecs: {
@@ -20,6 +21,7 @@ const options = {
     remove: true
   },
   level: config.get('log.level'),
+  serializers: { req: redactRequest },
   ...formatters[config.get('log.format')],
   nesting: true
 }
