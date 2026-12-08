@@ -2,6 +2,7 @@ import { constants as statusCodes } from 'node:http2'
 import { within } from '@testing-library/dom'
 import nock from 'nock'
 import { createServer } from '../../../../../../../src/server/server.js'
+import { crumbOf, crumbsOf, postWithCrumb } from '../../../../../helpers/crumb.js'
 import { loginAsDevUser } from '../../../../../helpers/login.js'
 import { mergeCookies } from '../../../../../helpers/cookies.js'
 import { errorSummaryOf, pageOf, summaryValueOf } from '../../../../../helpers/page.js'
@@ -148,6 +149,16 @@ describe('#checkAnswersController Integration', () => {
       expect(purpose.getByRole('link', { name: /^Change/ })).toHaveAttribute('href', '/create-guidance/upload-guide/metadata/purpose?from=check')
     })
 
+    test('GET sends the CSRF token', async () => {
+      const cookie = await completeAllMetadata(server, await loginAsDevUser(server))
+      mockReferenceData()
+      nock(GUIDANCE_API_BASE_URL).get('/guides/staging/file-1').once().reply(statusCodes.HTTP_STATUS_OK, stagedDocumentResponse({ parsingStatus: 'complete' }))
+
+      const { payload } = await server.inject({ method: 'GET', url: CHECK_ANSWERS_URL, headers: { cookie } })
+
+      expect(crumbsOf(pageOf(payload).document)).toEqual(new Set([crumbOf(cookie)]))
+    })
+
     test('GET says in a card that the upload is a new guide, with a Change link to choose again', async () => {
       const cookie = await uploadReadyToConvert(server)
 
@@ -205,8 +216,7 @@ describe('#checkAnswersController Integration', () => {
        * Select Convert document on the check page.
        */
       function submit (cookie) {
-        return server.inject({
-          method: 'POST',
+        return postWithCrumb(server, {
           url: CHECK_ANSWERS_URL,
           payload: {},
           headers: { cookie }
@@ -237,8 +247,7 @@ describe('#checkAnswersController Integration', () => {
       }
 
       async function chooseNewGuide (cookie) {
-        const response = await server.inject({
-          method: 'POST',
+        const response = await postWithCrumb(server, {
           url: CHOICE_URL,
           payload: { kind: 'new', q: '' },
           headers: { cookie }
@@ -348,8 +357,7 @@ describe('#checkAnswersController Integration', () => {
           .get('/reference/schemes')
           .reply(statusCodes.HTTP_STATUS_OK, schemesResponse())
 
-        const changed = await server.inject({
-          method: 'POST',
+        const changed = await postWithCrumb(server, {
           url: '/create-guidance/upload-guide/metadata',
           payload: {
             guideTitle: 'Another Guide Title',
@@ -625,8 +633,7 @@ describe('#checkAnswersController Integration', () => {
         .get('/reference/schemes')
         .reply(statusCodes.HTTP_STATUS_OK, schemesResponse())
 
-      const postChangeResponse = await server.inject({
-        method: 'POST',
+      const postChangeResponse = await postWithCrumb(server, {
         url: '/create-guidance/upload-guide/metadata?from=check',
         payload: { guideTitle: 'Updated Guide Title', versionNumber: '1.0', schemes: ['sustainable-farming-incentive-sfi'] },
         headers: { cookie }
@@ -646,8 +653,7 @@ describe('#checkAnswersController Integration', () => {
         .post('/guides', CONVERSION_REQUEST)
         .reply(statusCodes.HTTP_STATUS_CREATED, createdGuideResponse())
 
-      const response = await server.inject({
-        method: 'POST',
+      const response = await postWithCrumb(server, {
         url: CHECK_ANSWERS_URL,
         payload: {},
         headers: { cookie }
@@ -677,8 +683,7 @@ describe('#checkAnswersController Integration', () => {
         .post('/guides', { ...CONVERSION_REQUEST, sourceLink })
         .reply(statusCodes.HTTP_STATUS_CREATED, createdGuideResponse())
 
-      const response = await server.inject({
-        method: 'POST',
+      const response = await postWithCrumb(server, {
         url: CHECK_ANSWERS_URL,
         payload: {},
         headers: { cookie }
@@ -711,7 +716,7 @@ describe('#checkAnswersController Integration', () => {
           .post('/guides')
           .reply(statusCodes.HTTP_STATUS_ACCEPTED, saving({}), { location: '/guides/staging/file-1' })
 
-        const response = await server.inject({ method: 'POST', url: CHECK_ANSWERS_URL, payload: {}, headers: { cookie } })
+        const response = await postWithCrumb(server, { url: CHECK_ANSWERS_URL, payload: {}, headers: { cookie } })
 
         return { response, cookie: mergeCookies(cookie, response.headers['set-cookie']) }
       }
@@ -819,8 +824,7 @@ describe('#checkAnswersController Integration', () => {
         .post('/guides')
         .reply(statusCodes.HTTP_STATUS_NOT_FOUND, { detail: 'No staged file file-1: never delivered, or expired' })
 
-      const response = await server.inject({
-        method: 'POST',
+      const response = await postWithCrumb(server, {
         url: CHECK_ANSWERS_URL,
         payload: {},
         headers: { cookie }
@@ -846,8 +850,7 @@ describe('#checkAnswersController Integration', () => {
         .times(2)
         .reply(statusCodes.HTTP_STATUS_OK, stagedDocumentResponse({ parsingStatus }))
 
-      const response = await server.inject({
-        method: 'POST',
+      const response = await postWithCrumb(server, {
         url: CHECK_ANSWERS_URL,
         payload: {},
         headers: { cookie }
@@ -870,8 +873,7 @@ describe('#checkAnswersController Integration', () => {
           .delay(300)
           .reply(statusCodes.HTTP_STATUS_CREATED, createdGuideResponse())
 
-        const response = await server.inject({
-          method: 'POST',
+        const response = await postWithCrumb(server, {
           url: CHECK_ANSWERS_URL,
           payload: {},
           headers: { cookie }
@@ -908,8 +910,7 @@ describe('#checkAnswersController Integration', () => {
         .get('/guides/staging/file-1')
         .reply(statusCodes.HTTP_STATUS_OK, stagedDocumentResponse())
 
-      const response = await server.inject({
-        method: 'POST',
+      const response = await postWithCrumb(server, {
         url: CHECK_ANSWERS_URL,
         payload: {},
         headers: { cookie }
@@ -934,8 +935,7 @@ describe('#checkAnswersController Integration', () => {
     })
 
     test('POST redirects to /', async () => {
-      const response = await server.inject({
-        method: 'POST',
+      const response = await postWithCrumb(server, {
         url: CHECK_ANSWERS_URL,
         payload: {}
       })

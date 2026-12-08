@@ -90,4 +90,21 @@ describe('a heading the viewer draws', () => {
 
     editor.destroy()
   })
+
+  test('has a star that sends the page\'s CSRF token', () => {
+    document.head.innerHTML = '<meta name="csrf-token" content="a-token" data-field="csrfToken">'
+    const element = document.createElement('div')
+    const pin = { guideId: 'g', section: 'one', returnTo: '/guides/g?page=1', pinned: null }
+    const editor = new Editor({
+      element,
+      extensions: extensionsWithBookmarks(EXTENSIONS, [{ href: '/guides/g/bookmark?section=one', bookmarkedTo: null, pin }]),
+      content: { type: 'doc', content: [{ type: 'heading', attrs: { level: 3 }, content: [{ type: 'text', text: 'One' }] }] },
+      editable: false
+    })
+
+    expect(element.querySelector('.app-guide-section-pin input[name="csrfToken"]').value).toBe('a-token')
+
+    editor.destroy()
+    document.head.innerHTML = ''
+  })
 })

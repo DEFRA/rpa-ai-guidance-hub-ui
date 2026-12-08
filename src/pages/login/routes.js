@@ -22,6 +22,9 @@ const routes = [
         path: '/login/callback',
         options: {
           auth: false,
+          // Entra posts from its own origin, so the browser has no token to send.
+          // The state cookie and the signed code already guard this route.
+          plugins: { crumb: false },
           validate: {
             payload: callbackPayloadSchema,
             failAction: controller.rejectInvalidCallback

@@ -17,6 +17,7 @@ import { options as loggerOptions } from '../infra/logging/options.js'
 import { cookieConsent } from './cookie-consent.js'
 import { auth } from './plugins/auth/auth.js'
 import { contentSecurityPolicy } from './plugins/content-security-policy.js'
+import { crumb } from './plugins/crumb.js'
 import { guideTiming } from './plugins/guide-timing.js'
 import { requestTracing } from './plugins/request-tracing.js'
 import { router } from './plugins/router.js'
@@ -33,14 +34,37 @@ import { proxyAgents } from './plugins/proxy-agents.js'
  * @returns {Promise<Hapi.Server>} A promise representing a Hapi server instance
  */
 async function createServer () {
-  const server = Hapi.server({
+  const server = _buildServer()
+
+  await server.register({
+    plugin: HapiPino,
+    options: loggerOptions
+  })
+
+  server.app.cache = server.cache({
+    cache: config.get('session.cache.name'),
+    segment: 'auth-session',
+    expiresIn: config.get('session.cache.ttl')
+  })
+
+  await server.register(_plugins())
+
+  server.ext('onPreResponse', addSideNavLists)
+  server.ext('onPreResponse', catchAll)
+
+  return server
+}
+
+function _buildServer () {
+  return Hapi.server({
     host: config.get('host'),
     port: config.get('port'),
     routes: {
       validate: {
         options: {
           abortEarly: false,
-          // Forms include a hidden `_csrf` field (template convention); strip
+          // Crumb takes its token out of the payload before validation, but
+          // forms may still carry other fields a schema doesn't name; strip
           // unvalidated keys so they don't fail strict object validation.
           stripUnknown: true
         }
@@ -72,12 +96,9 @@ async function createServer () {
       strictHeader: false
     }
   })
+}
 
-  await server.register({
-    plugin: HapiPino,
-    options: loggerOptions
-  })
-
+function _plugins () {
   const plugins = [
     proxyAgents,
     requestTracing,
@@ -93,6 +114,7 @@ async function createServer () {
     cookieConsent,
     viewPlugin,
     auth,
+    crumb,
     router
   ]
 
@@ -102,18 +124,7 @@ async function createServer () {
     plugins.push(contentSecurityPolicy)
   }
 
-  server.app.cache = server.cache({
-    cache: config.get('session.cache.name'),
-    segment: 'auth-session',
-    expiresIn: config.get('session.cache.ttl')
-  })
-
-  await server.register(plugins)
-
-  server.ext('onPreResponse', addSideNavLists)
-  server.ext('onPreResponse', catchAll)
-
-  return server
+  return plugins
 }
 
 /**

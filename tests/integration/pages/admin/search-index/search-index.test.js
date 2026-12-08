@@ -4,6 +4,7 @@ import nock from 'nock'
 
 import { config } from '../../../../../src/config/config.js'
 import { createServer } from '../../../../../src/server/server.js'
+import { postWithCrumb } from '../../../helpers/crumb.js'
 import { findTheUserInTheApi } from '../../../helpers/admin-api.js'
 import { mergeCookies } from '../../../helpers/cookies.js'
 import { loginAsDevUser } from '../../../helpers/login.js'
@@ -86,16 +87,14 @@ describe('Index management page', () => {
         .post(`${SEARCH_INDEX_URL}/rebuild`)
         .reply(statusCodes.HTTP_STATUS_CREATED, {})
 
-      const deleted = await server.inject({
-        method: 'POST',
+      const deleted = await postWithCrumb(server, {
         url: `${SEARCH_INDEX_URL}/delete`,
         headers: { cookie },
         payload: {}
       })
       const afterDelete = mergeCookies(cookie, deleted.headers['set-cookie'])
 
-      const rebuilt = await server.inject({
-        method: 'POST',
+      const rebuilt = await postWithCrumb(server, {
         url: `${SEARCH_INDEX_URL}/rebuild`,
         headers: { cookie: afterDelete },
         payload: {}
