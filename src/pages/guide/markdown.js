@@ -225,9 +225,10 @@ function _cellHtml (parser, tokens) {
   }
 
   const lead = lines.slice(0, first).map((line) => parser.parseInline(line)).join('<br>')
+  const paragraph = lead ? `<p>${lead}</p>` : ''
   const items = lines.slice(first).map((line) => _cellItemHtml(parser, line)).join('')
 
-  return `${lead ? `<p>${lead}</p>` : ''}<ul>${items}</ul>`
+  return `${paragraph}<ul>${items}</ul>`
 }
 
 /**
