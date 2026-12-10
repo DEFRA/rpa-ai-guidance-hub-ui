@@ -1,7 +1,8 @@
 /**
  * @module Which of a guide's links open in a new tab, and the words that say
- * so. Shared by the server-drawn guide and the viewer, so a link behaves the
- * same whichever drew it. The icon is the stylesheet's.
+ * so. Shared by the guide's page and the guide editor's link
+ * (tiptap/extensions.js), so a link behaves the same whichever drew it. The
+ * icon is the stylesheet's.
  */
 
 // How an address with a host of its own starts: one that leaves the hub. The

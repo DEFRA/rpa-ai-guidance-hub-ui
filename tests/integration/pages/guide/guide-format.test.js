@@ -93,12 +93,6 @@ describe('A guide\'s format', () => {
       expect(page.queryByRole('navigation', { name: 'Pagination' })).not.toBeInTheDocument()
     })
 
-    test('hands every section to the viewer', async () => {
-      const page = await guidePage()
-
-      expect(page.document.querySelectorAll('[data-tiptap-markdown]')).toHaveLength(SECTIONS.length)
-    })
-
     test('links the contents to each section on the page, marking none as current', async () => {
       const contents = within((await guidePage()).getByRole('navigation', { name: 'Contents' }))
 

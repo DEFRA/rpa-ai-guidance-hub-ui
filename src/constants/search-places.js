@@ -1,6 +1,6 @@
 /**
  * @module Where the API's search matches fall in a page's own rendering of a
- * guide, for the browser to paint them over the viewer's text.
+ * guide, for the browser to paint them over the guide's text.
  *
  * The API reads a guide a section at a time, from a heading to the next of
  * any level, and each section a block at a time (a heading, a paragraph, a

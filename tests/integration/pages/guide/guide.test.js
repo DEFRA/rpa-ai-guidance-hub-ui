@@ -57,7 +57,7 @@ function pagesOf (page) {
   return [...page.document.querySelectorAll('[data-guide-page]')]
 }
 
-/** The section being read, as drawn without the viewer, for a browser without JavaScript. */
+/** The section being read, as the server draws it. */
 function fallbackOf (page) {
   return pagesOf(page).find((guidePage) => !guidePage.hidden).querySelector('.app-guide-markdown__fallback')
 }
@@ -167,15 +167,35 @@ describe('#guideController', () => {
       expect(third).toHaveTextContent('Close it.')
     })
 
-    test('gives only the section being read to the viewer', async () => {
+    test('gives no script the guide\'s Markdown, and loads none to draw the guide again', async () => {
       mockGuide()
 
-      const page = await guideInStepperAt()
-      const markdown = page.document.querySelectorAll('[data-tiptap-markdown] script[type="application/json"]')
+      const page = await guideAt()
 
-      expect(page.document.querySelectorAll('[data-tiptap-markdown]')).toHaveLength(1)
-      expect(markdown).toHaveLength(1)
-      expect(JSON.parse(markdown[0].textContent)).not.toContain('Assign it.')
+      expect(fallbackOf(page)).toHaveTextContent('Start here.')
+      expect(page.document.querySelectorAll('script[type="application/json"]')).toHaveLength(0)
+      expect(page.document.querySelectorAll('script[src*="tiptap"]')).toHaveLength(0)
+    })
+
+    test('draws a section\'s headings from h3 down, skipping no level, whatever levels the guide gave them', async () => {
+      mockGuide({ markdown: '## Section\n\n##### Too deep\n\n###### Deeper\n\n#### Back up' })
+
+      const headings = within(fallbackOf(await guideAt())).getAllByRole('heading')
+
+      expect(headings.map((heading) => [heading.tagName, heading.textContent]))
+        .toEqual([['H3', 'Too deep'], ['H4', 'Deeper'], ['H3', 'Back up']])
+    })
+
+    test('marks a table\'s header row as its columns\' headers, and gives the table a wrapper of its own', async () => {
+      mockGuide({ markdown: '## Section\n\n| Code | Meaning |\n| --- | --- |\n| H1 | On hold |' })
+
+      const section = within(fallbackOf(await guideAt()))
+      const table = section.getByRole('table')
+
+      expect(section.getAllByRole('columnheader').map((cell) => [cell.textContent, cell.getAttribute('scope'), cell.closest('thead') !== null]))
+        .toEqual([['Code', 'col', true], ['Meaning', 'col', true]])
+      expect(section.getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['H1', 'On hold'])
+      expect(table.parentElement).toHaveClass('app-guide-table')
     })
 
     test('lists every section in the contents, linking to each', async () => {
@@ -233,18 +253,17 @@ describe('#guideController', () => {
       expect(last.queryByRole('link', { name: /^Next/, hidden: true })).not.toBeInTheDocument()
     })
 
-    test('renders the section as a fallback and for the viewer, its images served by the app', async () => {
+    test('renders the section, its headings with their ids and its images served by the app', async () => {
       mockGuide()
 
       const page = await guideAt()
       const fallback = fallbackOf(page)
 
-      expect(fallback.closest('[data-tiptap-markdown]').querySelector('script[type="application/json"]')).toBeInTheDocument()
       expect(within(fallback).getByRole('heading', { level: 3, name: 'Before you begin' })).toHaveAttribute('id', 'before-you-begin')
       expect(fallback.querySelector('img')).toHaveAttribute('src', `${GUIDE_URL}/assets/abc123.png`)
     })
 
-    test('colours the parts of a note to fill in without the viewer, by class and not by style', async () => {
+    test('colours the parts of a note to fill in, by class and not by style', async () => {
       mockGuide({ markdown: '## Section\n\nComplete the parts in [red]{.red}.\n\n> Version used:[&lt;version&gt;]{.red}' })
 
       const fallback = fallbackOf(await guideAt())
@@ -264,7 +283,6 @@ describe('#guideController', () => {
       expect(fallback.getByRole('link', { name: '2 Assign case' })).toHaveAttribute('href', `${GUIDE_URL}?section=assign-case#assign-case`)
       expect(fallback.getByRole('link', { name: 'Before you begin' })).toHaveAttribute('href', '#before-you-begin')
       expect(page.getByRole('heading', { level: 2, name: 'Introduction' })).toHaveAttribute('id', 'introduction')
-      expect(page.document.querySelector('[data-tiptap-markdown]')).toHaveAttribute('data-heading-ids', '["before-you-begin"]')
     })
 
     test('keeps the id of a section heading that cannot be bookmarked, so links to it still arrive', async () => {
@@ -323,16 +341,6 @@ describe('#guideController', () => {
       expect(page.document.querySelector('img[src="x"]')).toBeNull()
       expect(page.document.querySelector('a[href^="javascript:"]')).toBeNull()
       expect(page.getByRole('heading', { level: 1, name: '<script>alert("title")</script>' })).toBeInTheDocument()
-    })
-
-    test('does not let Markdown close the script element carrying it', async () => {
-      mockGuide({ markdown: '## Section\n\n</script><script>alert(1)</script>' })
-
-      const page = await guideAt()
-      const [markdown] = page.document.querySelectorAll('[data-tiptap-markdown] script[type="application/json"]')
-
-      expect(JSON.parse(markdown.textContent)).toContain('</script><script>alert(1)</script>')
-      expect([...page.document.querySelectorAll('script')].map((script) => script.textContent)).not.toContain('alert(1)')
     })
 
     test('says the guide is not found when the API has none', async () => {

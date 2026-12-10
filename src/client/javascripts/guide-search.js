@@ -12,9 +12,9 @@
  *
  * The server hands over the matches in order, each by the id its section's
  * heading has on the page (empty for an Introduction), and the ids of the headings that start a section as the
- * search reads the guide. The viewer replaces the server's HTML, so the
- * matches are placed in the page as it is (search-places.js) and painted
- * with the CSS Custom Highlight API, which leaves the viewer's text alone. A
+ * search reads the guide. The matches are placed in the page as it is
+ * (search-places.js) and painted with the CSS Custom Highlight API, which
+ * leaves the guide's own elements alone. A
  * match whose words in the page are not the search's is not painted. Where
  * the browser cannot paint highlights, the page shows the counts only.
  */
@@ -456,24 +456,6 @@ function _isSelected (input) {
 }
 
 /**
- * Keep the focus in the search box of a page loaded with a search, so Enter
- * there steps through the matches: a new search loads the page again. The
- * focus is put back once the page has loaded, since the viewer redrawing the
- * guide can take it.
- *
- * @param {{focus: Function}} input - The search box
- * @param {Window} [win]
- */
-function holdFocus (input, win = window) {
-  const focus = () => input.focus({ preventScroll: true })
-
-  focus()
-  if (win.document.readyState !== 'complete') {
-    win.addEventListener('load', () => win.setTimeout(focus, 0), { once: true })
-  }
-}
-
-/**
  * @private
  * @returns {boolean} Whether the layout shows a notice above the page's
  *   content
@@ -498,8 +480,10 @@ function initGuideSearch () {
 
   const input = form.querySelector(WORDS_INPUT)
 
+  // A page loaded with a search starts with the focus in the search box, so
+  // Enter there steps through the matches: a new search loads the page again.
   if (input.value.trim() && !_hasNotice()) {
-    holdFocus(input)
+    input.focus({ preventScroll: true })
   }
 
   if (form.dataset.guideSearchMatches && window.CSS?.highlights) {
@@ -508,7 +492,6 @@ function initGuideSearch () {
 }
 
 export {
-  holdFocus,
   initGuideSearch,
   placeMatches,
   sameWords,

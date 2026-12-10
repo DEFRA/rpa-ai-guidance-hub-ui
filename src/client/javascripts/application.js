@@ -6,6 +6,7 @@ import { initGuideInfo } from './guide-info.js'
 import { initGuidePages } from './guide-pages.js'
 import { initGuidePlace } from './guide-place.js'
 import { initGuideSearch } from './guide-search.js'
+import { initGuideSectionTarget } from './guide-section-target.js'
 import { initFiltersToggle } from './hub-filters.js'
 import { initFocusReturn } from './focus-return.js'
 import { initSideNavDrawer } from './side-nav-drawer.js'
@@ -24,6 +25,7 @@ initRailTooltips()
 initGuideImages()
 initGuidePages()
 initGuidePlace()
+initGuideSectionTarget()
 initGuideContents()
 initGuideInfo()
 initGuideSearch()
