@@ -6,6 +6,7 @@ import { ROLES, knownRoles } from '../../../constants/roles.js'
 import { roleEnforcementEnabled } from '../../access-control/hub-access.js'
 import { profileFromClaims, refreshTokens, GRANT_TYPES, verifyIdToken } from './oidc.js'
 import { createLogger } from '../../../infra/logging/logger.js'
+import { buildErrorLog, buildEventLog } from '../../../infra/logging/utils/build-error-log.js'
 
 const logger = createLogger()
 
@@ -43,7 +44,7 @@ const auth = {
 
       if (config.get('auth.provider') === 'entra') {
         logger.info(
-          { clientAuth: config.get('auth.entra.clientAuth') },
+          buildEventLog({ type: 'entra_auth_configured' }),
           'Using Microsoft Entra ID for authentication'
         )
 
@@ -155,7 +156,7 @@ async function _validateSessionToken (request, session) {
   } catch (error) {
     if (!config.get('auth.entra.useRefreshTokens') || !userSession.refreshToken) {
       logger.warn(
-        { type: 'entra_token_expired', error },
+        buildErrorLog(error, { type: 'entra_token_expired' }),
         'Session token invalid and cannot be refreshed'
       )
 
@@ -221,7 +222,7 @@ function _toCredentials (userSession, sessionId) {
  */
 async function _profileFromRefreshedTokens (tokens) {
   if (!tokens.id_token) {
-    logger.warn({ type: 'entra_refresh_no_id_token' }, 'Refresh response has no id_token; cannot refresh roles')
+    logger.warn({ event: { type: 'entra_refresh_no_id_token', outcome: 'failure' } }, 'Refresh response has no id_token; cannot refresh roles')
 
     return null
   }
@@ -231,7 +232,7 @@ async function _profileFromRefreshedTokens (tokens) {
 
     return profileFromClaims(claims)
   } catch (error) {
-    logger.warn({ type: 'entra_refresh_id_token_invalid', error }, 'Refreshed id_token could not be verified')
+    logger.warn(buildErrorLog(error, { type: 'entra_refresh_id_token_invalid' }), 'Refreshed id_token could not be verified')
 
     return null
   }
@@ -254,12 +255,12 @@ async function _tryRefreshTokens (refreshToken) {
     return await refreshTokens(refreshToken)
   } catch (error) {
     if (!REJECTED_REFRESH_ERRORS.has(error.code)) {
-      logger.error({ type: 'entra_refresh_failed', error }, 'Token refresh failed')
+      logger.error(buildErrorLog(error, { type: 'entra_refresh_failed' }), 'Token refresh failed')
 
       throw error
     }
 
-    logger.warn({ type: 'entra_refresh_rejected', error }, 'Refresh token rejected')
+    logger.warn(buildErrorLog(error, { type: 'entra_refresh_rejected' }), 'Refresh token rejected')
 
     return null
   }

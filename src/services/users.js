@@ -280,7 +280,7 @@ async function recordOpened (request, guideId) {
   try {
     await usersApi.recordOpened(await userIdOf(request), guideId)
   } catch (err) {
-    logger.warn(buildErrorLog(err, { type: 'record_opened_failed' }), `Could not record guide ${guideId} as opened: ${err.message}`)
+    logger.warn(buildErrorLog(err, { type: 'record_opened_failed', reference: guideId }), `Could not record guide ${guideId} as opened: ${err.message}`)
   }
 }
 

@@ -1,5 +1,6 @@
 import * as searchApi from '../infra/search-api/search.js'
 import { createLogger } from '../infra/logging/logger.js'
+import { buildErrorLog, buildEventLog } from '../infra/logging/utils/build-error-log.js'
 import { TOP_OF_GUIDE } from '../constants/top-of-guide.js'
 import { guideSectionHref } from '../pages/common/guide-section-href.js'
 
@@ -162,6 +163,8 @@ async function searchGuides (options) {
     })
     const toGuide = (document) => _toGuideResult(document, options.words)
 
+    logger.info(buildEventLog({ type: 'search_hub' }), 'Searched the guides')
+
     return {
       unavailable: false,
       total: data.total,
@@ -172,7 +175,7 @@ async function searchGuides (options) {
       titles: data.titles.map(toGuide)
     }
   } catch (err) {
-    logger.error({ err }, 'Search is unavailable')
+    logger.error(buildErrorLog(err, { type: 'search_hub' }), 'Search is unavailable')
 
     return GUIDES_UNAVAILABLE
   }
@@ -198,6 +201,11 @@ async function searchGuide (options) {
       offset: (options.page - 1) * options.perPage
     })
 
+    logger.info(
+      buildEventLog({ type: 'search_guide', reference: options.guideId }),
+      'Searched the guide'
+    )
+
     return {
       unavailable: false,
       total: data.total,
@@ -205,7 +213,7 @@ async function searchGuide (options) {
       results: data.results.map((section) => _toResult(section, options.words))
     }
   } catch (err) {
-    logger.error({ err }, 'Search is unavailable')
+    logger.error(buildErrorLog(err, { type: 'search_guide' }), 'Search is unavailable')
 
     return UNAVAILABLE
   }

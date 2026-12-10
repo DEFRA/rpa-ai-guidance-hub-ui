@@ -4,6 +4,7 @@ import * as clientSts from '@aws-sdk/client-sts'
 
 import { config } from '../../config/config.js'
 import { createLogger } from '../logging/logger.js'
+import { buildEventLog } from '../logging/utils/build-error-log.js'
 
 const logger = createLogger()
 
@@ -62,7 +63,7 @@ class WebIdentityTokenProvider {
       throw new Error(`STS returned no web identity token for audience ${audience}`)
     }
 
-    logger.info({ audience, expiration }, 'Issued STS web identity token')
+    logger.info(buildEventLog({ type: 'web_identity_token_issued' }), 'Issued STS web identity token')
 
     return {
       token,
