@@ -14,7 +14,7 @@ const isProduction = process.env.NODE_ENV === 'production'
 const isTest = process.env.NODE_ENV === 'test'
 const isDevelopment = process.env.NODE_ENV === 'development'
 
-const PERF_TEST_ENVIRONMENT = 'perf-test'
+const PERF_TEST_SIGN_IN_ENVIRONMENTS = ['dev', 'test', 'perf-test']
 
 const isLocalAuth = process.env.AUTH_PROVIDER === 'local'
 const isFederatedAuth = process.env.ENTRA_CLIENT_AUTH === 'federated'
@@ -447,8 +447,14 @@ const config = convict({
       }
     },
     perfTest: {
+      enabled: {
+        doc: 'Lets the perf test suite sign in as the perf test user. Needs the secret too; the app refuses to start if it is on outside dev, test and perf-test',
+        format: Boolean,
+        default: false,
+        env: 'PERF_TEST_SIGN_IN_ENABLED'
+      },
       secret: {
-        doc: 'Shared secret the perf test suite sends to sign in as the perf test user. The app refuses to start if it is set and CDP_ENVIRONMENT is not "perf-test"; null turns it off',
+        doc: 'Shared secret the perf test suite sends to sign in as the perf test user. The app refuses to start if it is set outside dev, test and perf-test',
         format: (value) => {
           if (value && value.length < 32) {
             throw new TypeError('must be at least 32 characters long')
@@ -464,23 +470,41 @@ const config = convict({
 
 config.validate({ allowed: 'strict' })
 
-_assertPerfTestSecretOnlyOnPerfTest()
+_assertPerfTestSignInAllowed()
 
 /**
  * @private
- * Refuses to start when the perf test secret is set outside perf-test, so a
- * misplaced secret stops the deploy instead of opening a sign-in bypass.
+ * Refuses to start when perf test sign-in is configured outside the allowed
+ * environments, or switched on without a secret, so a misplaced setting stops
+ * the deploy instead of opening a sign-in bypass.
  */
-function _assertPerfTestSecretOnlyOnPerfTest () {
+function _assertPerfTestSignInAllowed () {
+  if (!_perfTestSignInConfigured()) {
+    return
+  }
+
+  const environment = config.get('cdpEnvironment')
+
+  if (!PERF_TEST_SIGN_IN_ENVIRONMENTS.includes(environment)) {
+    throw new Error(`Perf test sign-in is configured but CDP_ENVIRONMENT is ${
+      environment ? `"${environment}"` : 'not set'}, which does not allow it`)
+  }
+
   if (!config.get('auth.perfTest.secret')) {
-    return
+    throw new Error('PERF_TEST_SIGN_IN_ENABLED is true but PERF_TEST_SIGN_IN_SECRET is not set')
+  }
+}
+
+/**
+ * @private
+ * @returns {boolean}
+ */
+function _perfTestSignInConfigured () {
+  if (config.get('auth.perfTest.enabled')) {
+    return true
   }
 
-  if (config.get('cdpEnvironment') === PERF_TEST_ENVIRONMENT) {
-    return
-  }
-
-  throw new Error('PERF_TEST_SIGN_IN_SECRET is set but CDP_ENVIRONMENT is not "perf-test"')
+  return Boolean(config.get('auth.perfTest.secret'))
 }
 
 export { config }

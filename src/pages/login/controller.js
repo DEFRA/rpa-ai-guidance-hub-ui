@@ -22,7 +22,7 @@ const AUTH_FAIL_MESSAGE = 'Authentication failed. Please try again.'
 
 /**
  * GET /login — 'entra' provider. Signs in the perf test user when the
- * request carries the perf test secret (CDP perf-test only), and otherwise
+ * request carries the perf test secret (CDP dev, test and perf-test only), and otherwise
  * starts the Entra sign-in. A wrong or unusable secret is logged and falls
  * through to Entra, so k6 sees a redirect away from /hub.
  *
@@ -153,7 +153,7 @@ async function loginAsDevUser (request, h) {
 }
 
 /**
- * Signs in the perf test user on CDP perf-test, after `startLogin` has
+ * Signs in the perf test user, after `startLogin` has
  * checked the secret. Like the local mock, there is no OAuth round-trip.
  *
  * @param {Hapi.Request} request

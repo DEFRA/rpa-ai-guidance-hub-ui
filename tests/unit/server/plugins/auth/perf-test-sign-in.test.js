@@ -4,6 +4,7 @@ const PERF_TEST_VALUE = 'perf-test-value-at-least-32-characters'
 
 async function loadModule (options) {
   vi.stubEnv('CDP_ENVIRONMENT', options.environment)
+  vi.stubEnv('PERF_TEST_SIGN_IN_ENABLED', options.enabled ?? 'true')
   vi.stubEnv('PERF_TEST_SIGN_IN_SECRET', options.configured)
   vi.resetModules()
 
@@ -34,10 +35,11 @@ describe('#perfTestSignIn', () => {
       expect(module.perfTestSignInEnabled()).toBe(true)
     })
 
-    test('off without the secret', async () => {
+    test('off without the flag', async () => {
       const module = await loadModule({
         environment: 'perf-test',
-        configured: undefined
+        enabled: 'false',
+        configured: PERF_TEST_VALUE
       })
 
       expect(module.perfTestSignInEnabled()).toBe(false)
@@ -54,10 +56,11 @@ describe('#perfTestSignIn', () => {
       expect(module.hasPerfTestSecret(requestWith(PERF_TEST_VALUE))).toBe(true)
     })
 
-    test('no secret configured', async () => {
+    test('flag off', async () => {
       const module = await loadModule({
         environment: 'perf-test',
-        configured: undefined
+        enabled: 'false',
+        configured: PERF_TEST_VALUE
       })
 
       expect(module.hasPerfTestSecret(requestWith(PERF_TEST_VALUE))).toBe(false)

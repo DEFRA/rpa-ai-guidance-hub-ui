@@ -262,7 +262,7 @@ describe('#config', () => {
     })
   })
 
-  describe('#auth.perfTest.secret', () => {
+  describe('#auth.perfTest', () => {
     afterEach(() => {
       vi.unstubAllEnvs()
       vi.resetModules()
@@ -277,29 +277,53 @@ describe('#config', () => {
     test('off by default', async () => {
       const config = await loadConfig()
 
+      expect(config.get('auth.perfTest.enabled')).toBe(false)
       expect(config.get('auth.perfTest.secret')).toBeNull()
     })
 
-    test('rejects a short value', async () => {
+    test('rejects a short secret', async () => {
       vi.stubEnv('PERF_TEST_SIGN_IN_SECRET', 'too-short')
 
       await expect(loadConfig()).rejects.toThrow(/at least 32 characters/)
     })
 
-    test('allowed on perf-test', async () => {
-      vi.stubEnv('CDP_ENVIRONMENT', 'perf-test')
+    test.each(['dev', 'test', 'perf-test'])('allowed on %s', async (environment) => {
+      vi.stubEnv('CDP_ENVIRONMENT', environment)
+      vi.stubEnv('PERF_TEST_SIGN_IN_ENABLED', 'true')
       vi.stubEnv('PERF_TEST_SIGN_IN_SECRET', PERF_TEST_SECRET)
 
       const config = await loadConfig()
 
+      expect(config.get('auth.perfTest.enabled')).toBe(true)
       expect(config.get('auth.perfTest.secret')).toBe(PERF_TEST_SECRET)
     })
 
-    test('fails outside perf-test', async () => {
-      vi.stubEnv('CDP_ENVIRONMENT', 'prod')
+    test.each(['prod', 'ext-test', 'management', 'infra-dev', 'local'])('secret fails on %s', async (environment) => {
+      vi.stubEnv('CDP_ENVIRONMENT', environment)
       vi.stubEnv('PERF_TEST_SIGN_IN_SECRET', PERF_TEST_SECRET)
 
-      await expect(loadConfig()).rejects.toThrow(/CDP_ENVIRONMENT is not "perf-test"/)
+      await expect(loadConfig()).rejects.toThrow(`CDP_ENVIRONMENT is "${environment}"`)
+    })
+
+    test('flag fails on prod', async () => {
+      vi.stubEnv('CDP_ENVIRONMENT', 'prod')
+      vi.stubEnv('PERF_TEST_SIGN_IN_ENABLED', 'true')
+
+      await expect(loadConfig()).rejects.toThrow('CDP_ENVIRONMENT is "prod"')
+    })
+
+    test('fails without an environment', async () => {
+      vi.stubEnv('CDP_ENVIRONMENT', '')
+      vi.stubEnv('PERF_TEST_SIGN_IN_SECRET', PERF_TEST_SECRET)
+
+      await expect(loadConfig()).rejects.toThrow(/CDP_ENVIRONMENT is not set/)
+    })
+
+    test('flag fails without the secret', async () => {
+      vi.stubEnv('CDP_ENVIRONMENT', 'perf-test')
+      vi.stubEnv('PERF_TEST_SIGN_IN_ENABLED', 'true')
+
+      await expect(loadConfig()).rejects.toThrow(/PERF_TEST_SIGN_IN_SECRET is not set/)
     })
   })
 })

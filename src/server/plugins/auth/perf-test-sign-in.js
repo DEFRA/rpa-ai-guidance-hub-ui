@@ -5,12 +5,17 @@ import { config } from '../../../config/config.js'
 const PERF_TEST_SIGN_IN_HEADER = 'x-perf-test-sign-in-secret'
 
 /**
- * Whether the perf test suite may sign in with the shared secret: once the
- * secret is set, which config only allows on CDP perf-test.
+ * Whether the perf test suite may sign in with the shared secret: once it is
+ * switched on and the secret is set, which config only allows in dev, test
+ * and perf-test.
  *
  * @returns {boolean}
  */
 function perfTestSignInEnabled () {
+  if (!config.get('auth.perfTest.enabled')) {
+    return false
+  }
+
   return Boolean(config.get('auth.perfTest.secret'))
 }
 

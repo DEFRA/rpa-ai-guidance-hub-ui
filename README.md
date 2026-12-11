@@ -128,17 +128,18 @@ Each audience has its own cached token. `WEB_IDENTITY_TOKEN_DURATION_SECONDS` an
 
 ### Perf test sign-in
 
-The k6 suite ([rpa-ai-guidance-hub-perf-tests](https://github.com/DEFRA/rpa-ai-guidance-hub-perf-tests)) can't complete an Entra sign-in, so on CDP perf-test it signs in with a shared secret instead. This is a stopgap until there is an Entra stub.
+The k6 suite ([rpa-ai-guidance-hub-perf-tests](https://github.com/DEFRA/rpa-ai-guidance-hub-perf-tests)) can't complete an Entra sign-in, so on CDP it signs in with a shared secret instead. This is a stopgap until there is an Entra stub.
 
 With `AUTH_PROVIDER=entra`, `GET /login` signs in a fixed perf test user (`perf-test-user`, with `Hub.Viewer`, `Hub.Editor` and `Hub.Admin`) when all of these are true:
 
-- `CDP_ENVIRONMENT` is `perf-test`
+- `CDP_ENVIRONMENT` is `dev`, `test` or `perf-test`
+- `PERF_TEST_SIGN_IN_ENABLED` is `true`
 - `PERF_TEST_SIGN_IN_SECRET` is set (at least 32 characters)
 - the request's `x-perf-test-sign-in-secret` header matches it
 
 Otherwise `/login` starts the Entra sign-in as usual, so people can still sign in on perf-test. A header with the wrong value is logged as `perf_test_sign_in_rejected`. The header is redacted from production logs.
 
-Set the same value as a CDP Portal secret in two places: on this service in perf-test only, and on the perf test suite. If the secret is set anywhere `CDP_ENVIRONMENT` is not `perf-test`, the app refuses to start.
+Set the same value as a CDP Portal secret in two places: on this service and on the test suite, in each environment that runs it. Set `PERF_TEST_SIGN_IN_ENABLED=true` on this service there too. If the flag is on or the secret is set in any other environment, or the flag is on without the secret, the app refuses to start.
 
 ### Local Development
 

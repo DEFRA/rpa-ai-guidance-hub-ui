@@ -142,6 +142,7 @@ describe('#loginController perf test sign-in', () => {
   beforeAll(async () => {
     vi.stubEnv('AUTH_PROVIDER', 'entra')
     vi.stubEnv('CDP_ENVIRONMENT', 'perf-test')
+    vi.stubEnv('PERF_TEST_SIGN_IN_ENABLED', 'true')
     vi.stubEnv('PERF_TEST_SIGN_IN_SECRET', PERF_TEST_SECRET)
     vi.resetModules()
 
