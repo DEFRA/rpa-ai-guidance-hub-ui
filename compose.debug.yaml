@@ -1,0 +1,7 @@
+services:
+  rpa-ai-guidance-hub-ui:
+    command: ['npm', 'run', 'start:debug']
+    environment:
+      INSPECT_HOST: 0.0.0.0
+    ports:
+      - '127.0.0.1:9229:9229'
