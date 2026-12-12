@@ -3,8 +3,7 @@ const TOOLTIP_DISMISSED_CLASS = 'app-side-nav__rail-item--tooltip-dismissed'
 /**
  * Lets Esc dismiss a tooltip while its control is hovered or focused, until
  * the pointer leaves the control or it loses focus. The page listens for every
- * control, so one drawn later, as the guide viewer draws its headings'
- * controls, works the same.
+ * control, so one drawn later works the same.
  * @returns {void}
  */
 function initRailTooltips () {

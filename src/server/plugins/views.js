@@ -10,7 +10,7 @@ import { ROLES, roleDisplayNames } from '../../constants/roles.js'
 import { isEditor, roleEnforcementEnabled } from '../access-control/hub-access.js'
 import { getConsent, isConsentSet } from '../cookie-consent.js'
 import { bookmarkedToHtml, headingControlsHtml } from '../../constants/heading-bookmarks.js'
-import { jsonScript, renderMarkdownFallback } from '../../pages/guide/markdown.js'
+import { renderMarkdownFallback } from '../../pages/guide/markdown.js'
 import { filtersFrom, listHref, WORDS_MAX_LENGTH } from '../../pages/hub/filters.js'
 import { SIDE_NAV_MESSAGES } from '../../pages/common/side-nav-messages.js'
 import { SIDE_NAV_WIDTH } from '../../pages/side-nav/width.js'
@@ -28,9 +28,8 @@ const nunjucksEnvironment = nunjucks.configure(
   }
 )
 
-// Both filters return markup that is already safe, so mark it as such rather
-// than have autoescape mangle it.
-nunjucksEnvironment.addFilter('jsonScript', value => nunjucks.runtime.markSafe(jsonScript(value)))
+// These filters return markup that is already safe, so mark it as such
+// rather than have autoescape mangle it.
 nunjucksEnvironment.addFilter('markdownFallback', function (markdown, headingIds, headingBookmarks, linkPages) {
   return nunjucks.runtime.markSafe(renderMarkdownFallback(markdown, { headingIds, headingBookmarks, linkPages, csrf: csrfOf(this.ctx) }))
 })

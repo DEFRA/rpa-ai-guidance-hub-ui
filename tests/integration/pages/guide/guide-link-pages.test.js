@@ -34,7 +34,7 @@ function mockGuide (links = guideLinksResponse(), markdown = MARKDOWN) {
     .get(`/guides/${GUIDE_ID}/links`).reply(statusCodes.HTTP_STATUS_OK, links)
 }
 
-/** The section being read, as drawn without the viewer. */
+/** The section being read, as the server draws it. */
 function fallbackOf (page) {
   return page.document.querySelector('.app-guide-markdown__fallback')
 }
@@ -75,21 +75,6 @@ describe('the icon beside a guide\'s link', () => {
     const icon = within(fallbackOf(page)).getByRole('link', { name: 'Where this link goes: the claim form' })
     expect(icon).toHaveAttribute('href', `/guides/${GUIDE_ID}/links/version-1.1`)
     expect(icon.previousElementSibling).toHaveTextContent('the claim form')
-  })
-
-  test('is given to the viewer for the same links, once for the whole page', async () => {
-    mockGuide()
-
-    const page = await guidePage()
-
-    const lists = page.document.querySelectorAll('script[id="guide:link-pages"]')
-    expect(lists).toHaveLength(1)
-    expect(JSON.parse(lists[0].textContent)).toEqual([{
-      href: FORM,
-      text: 'the claim form',
-      picture: null,
-      page: `/guides/${GUIDE_ID}/links/version-1.1`
-    }])
   })
 
   test('is beside no other link', async () => {
@@ -133,7 +118,6 @@ describe('the icon beside a guide\'s link', () => {
     const fallback = within(fallbackOf(page))
     expect(fallback.getByRole('link', { name: /^the claim form/ })).toBeInTheDocument()
     expect(fallback.queryByRole('link', { name: /^Where this link goes/ })).toBeNull()
-    expect(JSON.parse(page.document.getElementById('guide:link-pages').textContent)).toEqual([])
   })
 
   test('is beside each link that holds only a picture, by its picture', async () => {

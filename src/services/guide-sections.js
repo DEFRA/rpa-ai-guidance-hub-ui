@@ -3,8 +3,8 @@ import { Lexer } from 'marked'
 const INTRODUCTION_TITLE = 'Introduction'
 
 /**
- * A guide's Markdown is one document; the viewer reads it a section at a
- * time.
+ * A guide's Markdown is one document; the guide's page shows it a section at
+ * a time.
  *
  * @typedef {Object} GuideSection
  * @property {string} id - 'section-N', numbered from 1

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { sectionTarget } from '../../../../src/client/javascripts/guide-section-target.js'
+import { initGuideSectionTarget, sectionTarget } from '../../../../src/client/javascripts/guide-section-target.js'
 
 const GUIDE = '/guides/guide-1'
 
@@ -35,5 +35,49 @@ describe('sectionTarget', () => {
   test('is none for a section\'s own heading, which is the start of its page, or for no section', () => {
     expect(sectionTarget({ search: '?section=assign-case', hash: '' }, document)).toBeNull()
     expect(sectionTarget({ search: '', hash: '' }, document)).toBeNull()
+  })
+})
+
+describe('initGuideSectionTarget', () => {
+  const address = window.location.href
+  let wentTo
+
+  beforeEach(() => {
+    document.body.innerHTML = `
+      <nav><ol>
+        <li><a class="app-guide-contents__link" data-guide-contents-target="help-1" data-guide-contents-section="help" href="#help-1">Help</a></li>
+      </ol></nav>
+      <h2 id="assign-case">Assign case</h2><h3 id="help-1">Help</h3>`
+    // jsdom lays nothing out, so it has no scrollIntoView of its own.
+    wentTo = []
+    window.Element.prototype.scrollIntoView = function () {
+      wentTo.push(this.id)
+    }
+  })
+
+  afterEach(() => {
+    delete window.Element.prototype.scrollIntoView
+    window.history.replaceState(null, '', address)
+    document.body.innerHTML = ''
+  })
+
+  test('goes to the heading the address names by its section alone', () => {
+    window.history.replaceState(null, '', `${GUIDE}?section=help`)
+
+    initGuideSectionTarget()
+
+    expect(wentTo).toEqual(['help-1'])
+  })
+
+  test.each([
+    ['has a fragment, which the browser goes to', `${GUIDE}?section=help#assign-case`],
+    ['names no heading inside a section', `${GUIDE}?section=assign-case`],
+    ['names no section', GUIDE]
+  ])('goes nowhere where the address %s', (_case, url) => {
+    window.history.replaceState(null, '', url)
+
+    initGuideSectionTarget()
+
+    expect(wentTo).toEqual([])
   })
 })
