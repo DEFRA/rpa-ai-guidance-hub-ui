@@ -1,6 +1,9 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
 
 import { config } from '../../../config/config.js'
+import { createLogger } from '../../../infra/logging/logger.js'
+
+const logger = createLogger()
 
 const PERF_TEST_SIGN_IN_HEADER = 'x-perf-test-sign-in-secret'
 
@@ -20,20 +23,9 @@ function perfTestSignInEnabled () {
 }
 
 /**
- * Whether the request carries the perf test sign-in header at all, right or
- * wrong.
- *
- * @param {import('@hapi/hapi').Request} request
- * @returns {boolean}
- */
-function sentPerfTestSecret (request) {
-  return Boolean(request.headers[PERF_TEST_SIGN_IN_HEADER])
-}
-
-/**
  * Whether the request carries the right perf test secret, while perf test
  * sign-in is enabled. Compares digests in constant time, so neither the
- * secret nor its length leaks through timing.
+ * secret nor its length leaks through timing. Logs a wrong secret.
  *
  * @param {import('@hapi/hapi').Request} request
  * @returns {boolean}
@@ -43,14 +35,24 @@ function hasPerfTestSecret (request) {
     return false
   }
 
-  if (!sentPerfTestSecret(request)) {
+  const sent = request.headers[PERF_TEST_SIGN_IN_HEADER]
+
+  if (!sent) {
     return false
   }
 
-  const sent = _digest(request.headers[PERF_TEST_SIGN_IN_HEADER])
-  const expected = _digest(config.get('auth.perfTest.secret'))
+  const expected = config.get('auth.perfTest.secret')
 
-  return timingSafeEqual(sent, expected)
+  if (!timingSafeEqual(_digest(sent), _digest(expected))) {
+    logger.warn(
+      { type: 'perf_test_sign_in_rejected' },
+      'Perf test sign-in rejected: wrong secret'
+    )
+
+    return false
+  }
+
+  return true
 }
 
 /**
@@ -65,6 +67,5 @@ function _digest (value) {
 export {
   hasPerfTestSecret,
   PERF_TEST_SIGN_IN_HEADER,
-  perfTestSignInEnabled,
-  sentPerfTestSecret
+  perfTestSignInEnabled
 }

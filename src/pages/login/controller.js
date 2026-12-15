@@ -8,10 +8,7 @@ import { config } from '../../config/config.js'
 import { createLogger } from '../../infra/logging/logger.js'
 import { buildErrorLog } from '../../infra/logging/utils/build-error-log.js'
 import { OIDC_STATE_COOKIE } from '../../server/plugins/auth/auth.js'
-import {
-  hasPerfTestSecret,
-  sentPerfTestSecret
-} from '../../server/plugins/auth/perf-test-sign-in.js'
+import { hasPerfTestSecret } from '../../server/plugins/auth/perf-test-sign-in.js'
 import * as usersService from '../../services/users.js'
 import { mockUser } from './mock-user.js'
 import { perfTestUser } from './perf-test-user.js'
@@ -21,28 +18,20 @@ const logger = createLogger()
 const AUTH_FAIL_MESSAGE = 'Authentication failed. Please try again.'
 
 /**
- * GET /login — 'entra' provider. Signs in the perf test user when the
- * request carries the perf test secret (CDP dev, test and perf-test only), and otherwise
- * starts the Entra sign-in. A wrong or unusable secret is logged and falls
- * through to Entra, so k6 sees a redirect away from /hub.
+ * GET /login — 'entra' provider. Starts the Entra sign-in, unless the request
+ * carries the perf test secret (CDP dev, test and perf-test only), which signs
+ * in the perf test user.
  *
  * @param {Hapi.Request} request
  * @param {Hapi.ResponseToolkit} h
  * @returns {Promise<any>}
  */
 async function startLogin (request, h) {
-  if (hasPerfTestSecret(request)) {
-    return loginAsPerfTestUser(request, h)
+  if (!hasPerfTestSecret(request)) {
+    return startEntraLogin(request, h)
   }
 
-  if (sentPerfTestSecret(request)) {
-    logger.warn(
-      { type: 'perf_test_sign_in_rejected' },
-      'Perf test sign-in rejected: wrong secret, or not enabled here'
-    )
-  }
-
-  return startEntraLogin(request, h)
+  return loginAsPerfTestUser(request, h)
 }
 
 /**
