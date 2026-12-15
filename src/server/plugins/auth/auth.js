@@ -5,6 +5,7 @@ import { config } from '../../../config/config.js'
 import { ROLES, knownRoles } from '../../../constants/roles.js'
 import { roleEnforcementEnabled } from '../../access-control/hub-access.js'
 import { profileFromClaims, refreshTokens, GRANT_TYPES, verifyIdToken } from './oidc.js'
+import { perfTestSignInEnabled } from './perf-test-sign-in.js'
 import { createLogger } from '../../../infra/logging/logger.js'
 
 const logger = createLogger()
@@ -48,11 +49,25 @@ const auth = {
         )
 
         server.state(OIDC_STATE_COOKIE, _getOidcStateCookieOptions())
+
+        _logPerfTestSignIn()
       } else {
         logger.info('Using dev authentication strategy (no external identity provider)')
       }
     }
   }
+}
+
+/**
+ * @private
+ * Says at startup when the perf test suite can sign in.
+ */
+function _logPerfTestSignIn () {
+  if (!perfTestSignInEnabled()) {
+    return
+  }
+
+  logger.info('Perf test sign-in is enabled')
 }
 
 /**

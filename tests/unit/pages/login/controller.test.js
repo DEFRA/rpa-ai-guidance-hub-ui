@@ -6,14 +6,15 @@ import nock from 'nock'
 
 import { ENTRA_TEST_KID, generateEntraJwt, getJwks } from '../../../utils/oidc.js'
 
-const { mockLoggerWarn, mockLoggerError } = vi.hoisted(() => ({
+const { mockLoggerInfo, mockLoggerWarn, mockLoggerError } = vi.hoisted(() => ({
+  mockLoggerInfo: vi.fn(),
   mockLoggerWarn: vi.fn(),
   mockLoggerError: vi.fn()
 }))
 
 vi.mock('../../../../src/infra/logging/logger.js', () => ({
   createLogger: () => ({
-    info: vi.fn(),
+    info: mockLoggerInfo,
     warn: mockLoggerWarn,
     error: mockLoggerError
   })

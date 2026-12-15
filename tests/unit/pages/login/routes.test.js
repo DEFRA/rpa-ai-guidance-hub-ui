@@ -54,7 +54,7 @@ describe('#loginRoutes', () => {
       const loginRoute = findRoute(routes, 'GET', '/login')
 
       expect(loginRoute.options.auth).toBe(false)
-      expect(loginRoute.handler).toBe(controller.startEntraLogin)
+      expect(loginRoute.handler).toBe(controller.startLogin)
     })
 
     test('accepts the callback on an unauthenticated POST /login/callback route', async () => {

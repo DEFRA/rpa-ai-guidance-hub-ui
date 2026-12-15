@@ -8,17 +8,36 @@ import { config } from '../../config/config.js'
 import { createLogger } from '../../infra/logging/logger.js'
 import { buildErrorLog } from '../../infra/logging/utils/build-error-log.js'
 import { OIDC_STATE_COOKIE } from '../../server/plugins/auth/auth.js'
+import { hasPerfTestSecret } from '../../server/plugins/auth/perf-test-sign-in.js'
 import * as usersService from '../../services/users.js'
 import { mockUser } from './mock-user.js'
+import { perfTestUser } from './perf-test-user.js'
 
 const logger = createLogger()
 
 const AUTH_FAIL_MESSAGE = 'Authentication failed. Please try again.'
 
 /**
- * GET /login — 'entra' provider. Starts the OIDC authorization code flow:
- * holds the state, nonce and PKCE verifier in the (encrypted) OIDC state
- * cookie and redirects to Entra's authorize endpoint.
+ * GET /login — 'entra' provider. Starts the Entra sign-in, unless the request
+ * carries the perf test secret (CDP dev, test and perf-test only), which signs
+ * in the perf test user.
+ *
+ * @param {Hapi.Request} request
+ * @param {Hapi.ResponseToolkit} h
+ * @returns {Promise<any>}
+ */
+async function startLogin (request, h) {
+  if (!hasPerfTestSecret(request)) {
+    return startEntraLogin(request, h)
+  }
+
+  return loginAsPerfTestUser(request, h)
+}
+
+/**
+ * Starts the Entra OIDC authorization code flow (from `startLogin`): holds
+ * the state, nonce and PKCE verifier in the (encrypted) OIDC state cookie
+ * and redirects to Entra's authorize endpoint.
  *
  * @param {Hapi.Request} _request
  * @param {Hapi.ResponseToolkit} h
@@ -107,21 +126,12 @@ function rejectInvalidCallback (_request, h, error) {
  * development, standing in for a completed Entra ID sign-in without
  * performing any OAuth round-trip.
  *
- * The token must still be a well-formed JWT (with a future `exp`) because
- * `_validateSessionToken` in `auth.js` decodes and time-checks whatever
- * token is stored in the session on every subsequent request, regardless
- * of provider - it just isn't signature-verified for local auth.
- *
  * @param {Hapi.Request} request
  * @param {Hapi.ResponseToolkit} h
  * @returns {Promise<any>}
  */
 async function loginAsDevUser (request, h) {
-  const token = Jwt.token.generate(
-    { sub: 'dev-user-123' },
-    { key: 'dev-auth-mock-key', algorithm: 'HS256' },
-    { ttlSec: config.get('session.auth.cookieTtl') / 1000 }
-  )
+  const token = _mockSessionToken(mockUser.id)
 
   const profile = {
     ...mockUser,
@@ -129,6 +139,22 @@ async function loginAsDevUser (request, h) {
   }
 
   return _startSession(request, h, { profile, token })
+}
+
+/**
+ * Signs in the perf test user, after `startLogin` has
+ * checked the secret. Like the local mock, there is no OAuth round-trip.
+ *
+ * @param {Hapi.Request} request
+ * @param {Hapi.ResponseToolkit} h
+ * @returns {Promise<any>}
+ */
+async function loginAsPerfTestUser (request, h) {
+  logger.info({ type: 'perf_test_sign_in' }, 'Perf test user signed in')
+
+  const token = _mockSessionToken(perfTestUser.id)
+
+  return _startSession(request, h, { profile: perfTestUser, token })
 }
 
 /**
@@ -154,6 +180,24 @@ async function logout (request, h) {
   }
 
   return h.redirect(oidc.buildLogoutUrl())
+}
+
+/**
+ * @private
+ * A well-formed JWT with a future `exp` for the mock sign-ins.
+ * `_validateSessionToken` in `auth.js` decodes and time-checks the
+ * session's token on every request, whatever the provider, but does not
+ * verify its signature for the mock users.
+ *
+ * @param {string} sub - The user's id
+ * @returns {string}
+ */
+function _mockSessionToken (sub) {
+  return Jwt.token.generate(
+    { sub },
+    { key: 'dev-auth-mock-key', algorithm: 'HS256' },
+    { ttlSec: config.get('session.auth.cookieTtl') / 1000 }
+  )
 }
 
 /**
@@ -286,7 +330,9 @@ function _invalidCallbackReason (request, params, oidcState) {
 export {
   handleEntraCallback,
   loginAsDevUser,
+  loginAsPerfTestUser,
   logout,
   rejectInvalidCallback,
-  startEntraLogin
+  startEntraLogin,
+  startLogin
 }

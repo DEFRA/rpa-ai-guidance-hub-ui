@@ -15,6 +15,7 @@ services:
     environment:
       PORT: 3000
       NODE_ENV: development
+      CDP_ENVIRONMENT: local
       REDIS_HOST: redis
       FLOCI_ENDPOINT: http://floci:4566
       USE_SINGLE_INSTANCE_CACHE: true

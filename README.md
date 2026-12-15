@@ -126,6 +126,21 @@ Entra is only used for user sign-in. Requests to the guidance API are authentica
 
 Each audience has its own cached token. `WEB_IDENTITY_TOKEN_DURATION_SECONDS` and `WEB_IDENTITY_TOKEN_EARLY_REFRESH_MS` apply to all of them.
 
+### Perf test sign-in
+
+The k6 suite ([rpa-ai-guidance-hub-perf-tests](https://github.com/DEFRA/rpa-ai-guidance-hub-perf-tests)) can't complete an Entra sign-in, so on CDP it signs in with a shared secret instead. This is a stopgap until there is an Entra stub.
+
+With `AUTH_PROVIDER=entra`, `GET /login` signs in a fixed perf test user (`perf-test-user`, with `Hub.Viewer`, `Hub.Editor` and `Hub.Admin`) when all of these are true:
+
+- `CDP_ENVIRONMENT` is `dev`, `test` or `perf-test`
+- `PERF_TEST_SIGN_IN_ENABLED` is `true`
+- `PERF_TEST_SIGN_IN_SECRET` is set (at least 32 characters)
+- the request's `x-perf-test-sign-in-secret` header matches it
+
+Otherwise `/login` starts the Entra sign-in as usual, so people can still sign in on perf-test. A header with the wrong value is logged as `perf_test_sign_in_rejected`. The header is redacted from production logs.
+
+Set the same value as a CDP Portal secret in two places: on this service and on the test suite, in each environment that runs it. Set `PERF_TEST_SIGN_IN_ENABLED=true` on this service there too. If the flag is on or the secret is set in any other environment, or the flag is on without the secret, the app refuses to start.
+
 ### Local Development
 
 **Local** authentication is available for development purposes only and should never be used in production.
@@ -153,6 +168,7 @@ When using local authentication:
 | Variable | Required | Default | Description |
 |----------|----------|---------|-------------|
 | `SERVICE_VERSION` | No | `null` | Service version (injected by CDP environments) |
+| `CDP_ENVIRONMENT` | Yes | none | The CDP environment (e.g. `perf-test`), set in each environment's CDP app config. The app fails to start without it: set `local` outside CDP |
 | `AUTH_PROVIDER` | No | `entra` | Authentication provider: `entra` (default) or `local` |
 | `ENTRA_TENANT_ID` | Yes* | `null` | Entra ID tenant GUID that issues tokens for this app registration (e.g., `00000000-0000-0000-0000-000000000000`) |
 | `ENTRA_CLIENT_ID` | Yes* | `null` | Entra ID application (client) ID registered for this portal |
@@ -168,6 +184,7 @@ When using local authentication:
 | `ENTRA_USE_REFRESH_TOKENS` | No | `false` | Refresh the Entra access token when it expires (about an hour), so a session lasts until `SESSION_AUTH_COOKIE_TTL`. When false, users are signed out at access token expiry |
 | `ENTRA_REFRESH_TOKEN_ACQUISITION_TIMEOUT` | No | `5000` | Timeout in milliseconds for requests to the Entra token endpoint |
 | `DEV_USER_ROLES` | No | `null` | Comma-separated roles assigned to the local mock user when `AUTH_PROVIDER=local` (defaults to no roles if unset) |
+| `PERF_TEST_SIGN_IN_SECRET` | No | `null` | Lets the perf test suite sign in on perf-test - see [Perf test sign-in](#perf-test-sign-in). At least 32 characters. The app refuses to start if it is set outside perf-test |
 | `FEATURE_SBI_BOOKMARKS` | No | `false` | Whether a guide can be bookmarked to an SBI as well as to a case ID. When false, the SBI choices are shown, disabled. Turn it on in the guidance API too, which otherwise refuses SBIs |
 
 **\* Required when `AUTH_PROVIDER=entra` and `NODE_ENV=production`. Optional for development/test environments.**
