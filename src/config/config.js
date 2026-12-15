@@ -15,7 +15,7 @@ const isProduction = process.env.NODE_ENV === 'production'
 const isTest = process.env.NODE_ENV === 'test'
 const isDevelopment = process.env.NODE_ENV === 'development'
 
-const PERF_TEST_SIGN_IN_ENVIRONMENTS = ['dev', 'test', 'perf-test']
+const PERF_TEST_SIGN_IN_ENVIRONMENTS = new Set(['dev', 'test', 'perf-test'])
 
 const isLocalAuth = process.env.AUTH_PROVIDER === 'local'
 const isFederatedAuth = process.env.ENTRA_CLIENT_AUTH === 'federated'
@@ -500,9 +500,10 @@ function _assertPerfTestSignInAllowed () {
 
   const environment = config.get('cdpEnvironment')
 
-  if (!PERF_TEST_SIGN_IN_ENVIRONMENTS.includes(environment)) {
-    throw new Error(`Perf test sign-in is configured but CDP_ENVIRONMENT is ${
-      environment ? `"${environment}"` : 'not set'}, which does not allow it`)
+  if (!PERF_TEST_SIGN_IN_ENVIRONMENTS.has(environment)) {
+    const described = environment ? `"${environment}"` : 'not set'
+
+    throw new Error(`Perf test sign-in is configured but CDP_ENVIRONMENT is ${described}, which does not allow it`)
   }
 
   if (!config.get('auth.perfTest.secret')) {
