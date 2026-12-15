@@ -93,7 +93,8 @@ const ALLOWED_ASSET_CONTENT_TYPES = new Set([
  *   among them
  * @param {{id: string, displayName: string}} guide.user - The signed-in
  *   user's profile
- * @returns {Promise<{code: string}>} One of `RESULTS`
+ * @returns {Promise<{code: string, guideId?: string|null}>} One of `RESULTS`, and
+ *   with `GUIDE_CREATED` the guide the upload made
  */
 async function createGuide (guide) {
   return _convert(guide, guidesApi.createGuide, () => _whyFileRefused(guide.fileId))
@@ -126,7 +127,8 @@ async function createVersion (guideId, version) {
  *   call that converts it
  * @param {() => Promise<{code: string}>} whyConflict - Which of the API's
  *   reasons for a conflict it was
- * @returns {Promise<{code: string}>} One of `RESULTS`
+ * @returns {Promise<{code: string, guideId?: string|null}>} One of `RESULTS`, and
+ *   with `GUIDE_CREATED` the guide the upload made
  */
 async function _convert ({ uploadId, fileId, metadata, user }, send, whyConflict) {
   const { versionNumber, guideTitle, sourceLink, ...details } = metadata
@@ -155,7 +157,7 @@ async function _convert ({ uploadId, fileId, metadata, user }, send, whyConflict
     return { code: RESULTS.SAVE_STARTED }
   }
 
-  return { code: RESULTS.GUIDE_CREATED }
+  return { code: RESULTS.GUIDE_CREATED, guideId: res.data?.id ?? null }
 }
 
 /**

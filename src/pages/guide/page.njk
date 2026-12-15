@@ -61,6 +61,12 @@
              page the contents pane is laid out on. #}
           {{ govukBackLink({ text: "Back", href: "/hub" }) }}
 
+          {% if linkChosen %}
+            {% call govukNotificationBanner({ type: "success" }) %}
+              <h3 class="govuk-notification-banner__heading">{{ linkChosen }}</h3>
+            {% endcall %}
+          {% endif %}
+
           {% if bookmarkAdded %}
             {% call govukNotificationBanner({ type: "success" }) %}
               <h3 class="govuk-notification-banner__heading">{{ bookmarkAdded.text }}</h3>
@@ -81,6 +87,7 @@
                aria-pressed. #}
             {% if pin %}
               <form class="app-pin-form" method="post" action="/pin-toggle"{% if pin.pinned %} data-reorder-follows="{{ guideId }}"{% endif %}>
+                {% include "common/csrf-field.njk" %}
                 <input type="hidden" name="guideId" value="{{ guideId }}">
                 <input type="hidden" name="pin" value="{{ 'false' if pin.pinned else 'true' }}">
                 {% if pin.pinned %}<input type="hidden" name="position" value="{{ pin.position }}">{% endif %}
@@ -92,15 +99,18 @@
               </form>
             {% endif %}
             {# The page width, at the right of the row, with its label in sight,
-               as the guide format has. #}
+               as the guide format has. Once the page is back, focus is on the
+               width chosen (focus-return.js). #}
             <form class="app-guide-reading-width" method="post" action="/guides/reading-width">
+              {% include "common/csrf-field.njk" %}
               <input type="hidden" name="returnTo" value="{{ returnTo }}">
               <span class="app-guide-reading-width__label" id="guide-reading-width-label">Page width</span>
               <div class="app-guide-format-toggle app-guide-reading-width__options" role="group" aria-labelledby="guide-reading-width-label">
                 {% for option in readingWidths %}
                   <button type="submit" name="width" value="{{ option.value }}"
                     class="app-guide-format-toggle__option{{ ' app-guide-format-toggle__option--active' if option.value == readingWidth }}"
-                    aria-pressed="{{ 'true' if option.value == readingWidth else 'false' }}">{{ option.text }}</button>
+                    aria-pressed="{{ 'true' if option.value == readingWidth else 'false' }}"
+                    data-focus-return="reading-width-{{ option.value }}">{{ option.text }}</button>
                 {% endfor %}
               </div>
             </form>
@@ -113,6 +123,7 @@
           <div class="app-guide-title-row">
             <h1 class="app-guide-title">{{ title }}</h1>
             <form class="app-guide-info-form" method="post" action="/guides/information">
+              {% include "common/csrf-field.njk" %}
               <input type="hidden" name="shown" value="{{ 'false' if informationShown else 'true' }}">
               <input type="hidden" name="returnTo" value="{{ returnTo }}">
               <button type="submit" class="app-guide-info-toggle" aria-expanded="{{ 'true' if informationShown else 'false' }}" aria-controls="guide:information" data-guide-info-toggle data-side-nav-tooltip>
@@ -148,6 +159,7 @@
              address follows them (guide-contents.js). #}
           <div class="app-guide-contents" id="guide:contents" data-guide-format="{{ format }}">
             <form class="app-guide-format" method="post" action="/guides/format">
+              {% include "common/csrf-field.njk" %}
               <input type="hidden" name="returnTo" value="{{ place }}" data-guide-place>
               <span class="app-guide-reading-width__label" id="guide-format-label">Guide format</span>
               <div class="app-guide-format-toggle app-guide-format__options" role="group" aria-labelledby="guide-format-label">
@@ -221,6 +233,8 @@
             aria-valuenow="{{ contentsWidth }}" aria-valuetext="{{ contentsWidth }} pixels wide"
             data-guide-contents-resize data-default-width="{{ contentsWidthLimits.default }}" tabindex="0" hidden></div>
 
+          {# The links with the icon to their page, once for every section the viewer draws. #}
+          <script type="application/json" id="guide:link-pages">{{ linkPages | jsonScript }}</script>
           {# Every section is here. In the stepper that is so the browser's
              find-in-page can search them all; the ones not being read are
              hidden until it finds a match in one. Only the sections shown are
@@ -252,11 +266,11 @@
               {% if item.isShown %}
                 <div class="app-guide-markdown app-guide-body-text" data-tiptap-markdown data-heading-ids="{{ item.section.headingIds | dump }}" data-heading-bookmarks="{{ item.headingBookmarks | dump }}">
                   <script type="application/json">{{ item.section.markdown | jsonScript }}</script>
-                  <div class="app-guide-markdown__fallback">{{ item.section.markdown | markdownFallback(item.section.headingIds, item.headingBookmarks) }}</div>
+                  <div class="app-guide-markdown__fallback">{{ item.section.markdown | markdownFallback(item.section.headingIds, item.headingBookmarks, linkPages) }}</div>
                 </div>
               {% else %}
                 <div class="app-guide-markdown app-guide-body-text">
-                  <div class="app-guide-markdown__fallback">{{ item.section.markdown | markdownFallback(item.section.headingIds, item.headingBookmarks) }}</div>
+                  <div class="app-guide-markdown__fallback">{{ item.section.markdown | markdownFallback(item.section.headingIds, item.headingBookmarks, linkPages) }}</div>
                 </div>
               {% endif %}
 

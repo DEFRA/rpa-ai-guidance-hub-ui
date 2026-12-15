@@ -25,7 +25,8 @@ const EXPIRED = { message: CONVERSION_MESSAGES.expired, detail: CONVERSION_MESSA
  *
  * @param {string} fileId
  * @returns {Promise<{percentage: number, label: string, isComplete: boolean,
- *   isError: boolean, message: string|null, detail: string|null}>}
+ *   isError: boolean, message: string|null, detail: string|null,
+ *   guideId: string|null}>} `guideId` is the guide a complete save made
  */
 async function getConversionProgress (fileId) {
   const stagedDocument = await getStagedDocumentById(fileId)
@@ -38,7 +39,12 @@ async function getConversionProgress (fileId) {
   const percentage = _percentage(saveStepsCompleted, saveStepsTotal)
 
   if (savingStatus === 'complete') {
-    return _progress({ percentage: PERCENT, label: 'Document converted', isComplete: true })
+    return _progress({
+      percentage: PERCENT,
+      label: 'Document converted',
+      isComplete: true,
+      guideId: stagedDocument.documentId
+    })
   }
 
   if (savingStatus === 'failed') {
@@ -68,8 +74,8 @@ function _percentage (completed, total) {
 /**
  * @private
  */
-function _progress ({ percentage, label, isComplete = false, isError = false, message = null, detail = null }) {
-  return { percentage, label, isComplete, isError, message, detail }
+function _progress ({ percentage, label, isComplete = false, isError = false, message = null, detail = null, guideId = null }) {
+  return { percentage, label, isComplete, isError, message, detail, guideId }
 }
 
 export {

@@ -64,14 +64,34 @@ describe('processingController', () => {
       expect(h.redirect).toHaveBeenCalledWith('/create-guidance/upload-guide')
     })
 
-    test('redirects straight to the new-or-update page when all steps are complete', async () => {
-      getUploadOutcome.mockResolvedValue({ code: RESULTS.UPLOAD_COMPLETE, status: null })
-      getGuideUploadProgress.mockResolvedValue({ isComplete: true })
+    test('redirects to the upload form, which says so, when the upload was sent with no file', async () => {
+      getUploadOutcome.mockResolvedValue({ code: RESULTS.UPLOAD_FAILED, failure: { statusId: 'uploader:no-file' }, status: null })
 
       await getStatusPage(request, h)
 
-      expect(h.redirect).toHaveBeenCalledWith('/create-guidance/upload-guide/new-or-update')
+      expect(h.redirect).toHaveBeenCalledWith('/create-guidance/upload-guide')
       expect(h.view).not.toHaveBeenCalled()
+    })
+
+    test('renders the processing view as complete, without redirecting, when all steps are complete', async () => {
+      getUploadOutcome.mockResolvedValue({ code: RESULTS.UPLOAD_COMPLETE, status: null })
+      getGuideUploadProgress.mockResolvedValue({
+        ...pendingProgress,
+        statusId: 'uploader:complete',
+        label: 'File scanned successfully',
+        percentage: 100,
+        isComplete: true
+      })
+
+      await getStatusPage(request, h)
+
+      expect(h.view).toHaveBeenCalledWith(PROCESSING_VIEW, expect.objectContaining({
+        label: 'File scanned successfully',
+        percentage: 100,
+        isComplete: true,
+        redirectUrl: '/create-guidance/upload-guide/new-or-update'
+      }))
+      expect(h.redirect).not.toHaveBeenCalled()
     })
 
     test('renders the processing view when scanning is complete but parsing is still in progress', async () => {
@@ -125,7 +145,7 @@ describe('processingController', () => {
     })
 
     test('renders the failure with its message when the upload failed', async () => {
-      getUploadOutcome.mockResolvedValue({ code: RESULTS.UPLOAD_FAILED, status: null })
+      getUploadOutcome.mockResolvedValue({ code: RESULTS.UPLOAD_FAILED, failure: { statusId: 'uploader:rejected' }, status: null })
       getGuideUploadProgress.mockResolvedValue({
         ...pendingProgress,
         statusId: 'uploader:rejected',

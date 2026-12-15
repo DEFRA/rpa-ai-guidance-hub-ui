@@ -16,6 +16,26 @@ const HUB_MESSAGES = Object.freeze({
 })
 
 /**
+ * What the hub's own page, of every guide, is called: in its h1, as the
+ * prototype has it, and in its title, which is the service's name.
+ */
+const HUB_HEADING = 'RPA Guidance hub'
+const HUB_TITLE = 'RPA Guidance Hub'
+
+/**
+ * What the page of each of the user's lists is called, in its h1 and its
+ * title, by the HubViewModel list it shows, so that each page has a name of
+ * its own. The case that the bookmarked guides are narrowed to is not in it,
+ * as it is not in the address (case-guides-href.js): analytics records a
+ * page's title too. The list's own heading names the case.
+ */
+const LIST_NAMES = Object.freeze({
+  recentlyOpened: 'Recently opened guidance',
+  pinned: 'Pinned guidance',
+  bookmarkedGuides: 'Bookmarked guidance'
+})
+
+/**
  * One guide as the hub's rows show it: its version's tag, and its link made
  * safe.
  *
@@ -90,6 +110,18 @@ function _searchRow (result, withGuide) {
     hint: withGuide ? `${result.documentTitle} · ${matches}` : matches,
     snippet: result.snippet
   }
+}
+
+/**
+ * @private
+ * What a page of search results is called, in its h1 and its title: by the
+ * words searched for.
+ *
+ * @param {string} words
+ * @returns {string}
+ */
+function _searchName (words) {
+  return `Search results for ‘${words}’`
 }
 
 /**
@@ -411,6 +443,7 @@ function _buildGuidesSearch (search) {
 
   return {
     words: search.words,
+    name: _searchName(search.words),
     heading: _counted(found.documentTotal, 'guide', 'guides'),
     summary: _guidesSummary(found),
     backLink: null,
@@ -444,6 +477,9 @@ function _buildGuideSearch (search) {
 
   return {
     words: search.words,
+    // Its guide too, so it is not taken for the search of every guide; a
+    // guide with no sections to show does not give its title.
+    name: `${_searchName(search.words)} in ${guideTitle || 'this guide'}`,
     heading: _counted(found.total, 'match', 'matches'),
     summary: guideTitle ? `In ${guideTitle}` : null,
     backLink: { href: searchHref({ words: search.words }), text: 'All guides with these words' },
@@ -470,6 +506,30 @@ function _buildGuideSearch (search) {
  */
 function _buildSearch (search) {
   return search.guide ? _buildGuideSearch(search) : _buildGuidesSearch(search)
+}
+
+/**
+ * @private
+ * What the page is called, in its h1 and in its title. A search or one of the
+ * user's lists has a name of its own, which both say; the hub's own page, of
+ * every guide, keeps the hub's. The title says first when the page has an
+ * error, which only the hub's own page shows.
+ *
+ * @param {Object} page
+ * @param {{name: string}|null} page.search - As `_buildSearch` makes it
+ * @param {string} page.shown - The HubViewModel list that the page shows
+ * @param {boolean} page.searchUnavailable
+ * @param {boolean} page.wordsTooLong
+ * @returns {{heading: string, pageTitle: string}}
+ */
+function _pageNames ({ search, shown, searchUnavailable, wordsTooLong }) {
+  const name = search?.name ?? LIST_NAMES[shown]
+  const prefix = searchUnavailable || wordsTooLong ? 'Error: ' : ''
+
+  return {
+    heading: name ?? HUB_HEADING,
+    pageTitle: `${prefix}${name ?? HUB_TITLE}`
+  }
 }
 
 /**
@@ -558,6 +618,11 @@ class HubViewModel {
     this.search = search && _buildSearch(search)
     this.searchUnavailable = searchUnavailable
     this.wordsTooLong = wordsTooLong
+
+    const { heading, pageTitle } = _pageNames({ search: this.search, shown, searchUnavailable, wordsTooLong })
+
+    this.heading = heading
+    this.pageTitle = pageTitle
   }
 }
 

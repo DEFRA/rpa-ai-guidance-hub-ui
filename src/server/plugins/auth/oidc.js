@@ -69,6 +69,26 @@ function getRedirectUri () {
 }
 
 /**
+ * The Entra end-session URL. Entra signs the user out of its single sign-on
+ * session, then sends the browser to the post-logout redirect URI, which must
+ * be registered on the app registration.
+ *
+ * @returns {string}
+ */
+function buildLogoutUrl () {
+  const url = new URL(
+    `${config.get('auth.entra.authorityHost')}/${config.get('auth.entra.tenantId')}/oauth2/v2.0/logout`
+  )
+
+  url.searchParams.set(
+    'post_logout_redirect_uri',
+    `${config.get('auth.entra.redirectHost')}/`
+  )
+
+  return url.toString()
+}
+
+/**
  * Exchanges an authorization code for tokens.
  *
  * @param {object} params
@@ -224,6 +244,7 @@ function _randomValue () {
 
 export {
   buildAuthorizationRequest,
+  buildLogoutUrl,
   exchangeCode,
   getRedirectUri,
   profileFromClaims,

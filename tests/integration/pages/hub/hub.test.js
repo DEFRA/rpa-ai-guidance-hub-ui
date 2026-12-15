@@ -8,9 +8,11 @@ import { createServer } from '../../../../src/server/server.js'
 import { HubViewModel } from '../../../../src/pages/hub/view-models.js'
 import * as searchApi from '../../../fixtures/search-api.js'
 import { bookmarkedGuidesResponse, caseResponse, guidePageResponse, guideResponse, guideSummaryResponse, pinnedGuidesResponse, pinnedSummaryResponse, pinResponse, recentlyOpenedResponse, refusalResponse, userResponse, versionResponse } from '../../../fixtures/guidance-api.js'
+import { mergeCookies } from '../../helpers/cookies.js'
+import { crumbOf, crumbsOf, postWithCrumb } from '../../helpers/crumb.js'
 import { loginAsDevUser } from '../../helpers/login.js'
 import { errorSummaryOf, filterGroupOf, filtersToggleOf, pageOf, sideNavOf, textOf } from '../../helpers/page.js'
-import { BOOKMARK_MESSAGES, HUB_MESSAGES } from '../../../fixtures/messages.js'
+import { BOOKMARK_MESSAGES, HUB_MESSAGES, PIN_MESSAGES } from '../../../fixtures/messages.js'
 
 const GUIDANCE_API_BASE_URL = config.get('guidanceApi.baseUrl')
 const SEARCH_API_BASE_URL = config.get('searchApi.baseUrl')
@@ -225,6 +227,13 @@ describe('#hubController', () => {
       const links = rowsOf(pageOf(payload)).map((row) => row.getByRole('link', { name: 'Claiming the SFI payment' }).getAttribute('href'))
       expect(guides.isDone()).toBe(true)
       expect(links).toEqual([`/guides/${SECOND}`, `/guides/${FIRST}`])
+    })
+
+    test('is called by the hub\'s own name, in its heading and its title', async () => {
+      const page = await hubListing([guideSummaryResponse()])
+
+      expect(page.getByRole('heading', { level: 1, name: 'RPA Guidance hub' })).toBeInTheDocument()
+      expect(page.document.title).toBe('RPA Guidance Hub | RPA Guidance Hub')
     })
 
     test('heads the list with how many guides there are, and says which it is showing', async () => {
@@ -582,6 +591,43 @@ describe('#hubController', () => {
       expect(page.document.querySelector('#hub-filters input[type="hidden"][name="q"]')).toHaveValue('claim rules')
     })
 
+    test('names the page by the words searched for, in its heading and its title', async () => {
+      nock(SEARCH_API_BASE_URL).get('/v1/search').query(true).reply(statusCodes.HTTP_STATUS_OK, searchApi.documentSearchResponse())
+
+      const { page } = await searchAt('/hub?q=claim+rules')
+
+      expect(page.getByRole('heading', { level: 1, name: 'Search results for ‘claim rules’' })).toBeInTheDocument()
+      expect(page.document.title).toBe('Search results for ‘claim rules’ | RPA Guidance Hub')
+    })
+
+    test('gives the heading GOV.UK\'s class that lets a long word break', async () => {
+      nock(SEARCH_API_BASE_URL).get('/v1/search').query(true).reply(statusCodes.HTTP_STATUS_OK, searchApi.documentSearchResponse())
+
+      const { page } = await searchAt('/hub?q=claim+rules')
+
+      expect(page.getByRole('heading', { level: 1 })).toHaveClass('govuk-!-text-break-word')
+    })
+
+    test('names the page of a search inside one guide by the words and the guide, in its heading and its title', async () => {
+      nock(SEARCH_API_BASE_URL).get('/v1/search').query(true).reply(statusCodes.HTTP_STATUS_OK, searchApi.searchResponse())
+
+      const { page } = await searchAt(`/hub?q=claim+rules&guide=${GUIDE}`)
+
+      expect(page.getByRole('heading', { level: 1, name: 'Search results for ‘claim rules’ in Countryside Stewardship final payments' })).toBeInTheDocument()
+      expect(page.document.title).toBe('Search results for ‘claim rules’ in Countryside Stewardship final payments | RPA Guidance Hub')
+    })
+
+    test('escapes the words in the page\'s heading and title', async () => {
+      nock(SEARCH_API_BASE_URL).get('/v1/search').query(true).reply(statusCodes.HTTP_STATUS_OK, searchApi.documentSearchResponse({ results: [], total: 0 }))
+
+      // Unescaped, the words would end the title early and start a script.
+      const { page } = await searchAt('/hub?q=%3C%2Ftitle%3E%3Cscript%3Ex%3C%2Fscript%3E')
+
+      expect(page.getByRole('heading', { level: 1, name: 'Search results for ‘</title><script>x</script>’' })).toBeInTheDocument()
+      expect(page.document.title).toBe('Search results for ‘</title><script>x</script>’ | RPA Guidance Hub')
+      expect(page.document.querySelector('main script')).not.toBeInTheDocument()
+    })
+
     test('says there is an error in the page title when search is not available', async () => {
       nock(SEARCH_API_BASE_URL).get('/v1/search').query(true).reply(statusCodes.HTTP_STATUS_INTERNAL_SERVER_ERROR)
 
@@ -596,7 +642,7 @@ describe('#hubController', () => {
       const { page } = await searchAt('/hub?q=claim')
 
       expect(page.queryByRole('alert')).not.toBeInTheDocument()
-      expect(page.document.title).toMatch(/^RPA Guidance Hub/)
+      expect(page.document.title).toBe('Search results for ‘claim’ | RPA Guidance Hub')
     })
 
     test('lists every guide, saying the words must be shorter, rather than searching for more than the search service takes', async () => {
@@ -710,10 +756,20 @@ describe('#hubController', () => {
       expect(listing.isDone()).toBe(true)
       expect(sort).toHaveAttribute('name', 'sort')
       expect(sort.form).toBe(filtersOf(page).getByRole('button', { name: 'Apply' }).form)
-      expect(sort).toHaveAttribute('data-sort-select', 'true')
       expect(sort).toHaveDisplayValue('Oldest updated')
       expect(within(sort).getByRole('option', { name: 'Most relevant' })).toBeDisabled()
       expect(page.getByText('(Most relevant once you search)')).toBeInTheDocument()
+    })
+
+    test('have a Sort button beside the sort, in the sort\'s form, and no hook to send the sort on change', async () => {
+      const { page } = await hubWith({})
+      const sort = page.getByRole('combobox', { name: 'Sort by:' })
+      const button = page.getByRole('button', { name: 'Sort' })
+
+      expect(button).toHaveAttribute('type', 'submit')
+      expect(button.form).toBe(sort.form)
+      expect(sort.parentElement.parentElement).toContainElement(button)
+      expect(sort).not.toHaveAttribute('data-sort-select')
     })
 
     test('show a value the hub no longer has as a box that cannot be ticked, as choosing it would be refused', async () => {
@@ -785,6 +841,18 @@ describe('#hubController', () => {
       expect(second.getByRole('button', { name: /^Pin / })).toHaveAttribute('id', `pin-${OTHER}`)
     })
 
+    test('send the CSRF token', async () => {
+      nock.cleanAll()
+      nock(GUIDANCE_API_BASE_URL).get('/guides').query(true).reply(statusCodes.HTTP_STATUS_OK, guidePageResponse({
+        items: [guideSummaryResponse({ id: OTHER }), guideSummaryResponse({ id: PINNED })]
+      }))
+      const cookie = await signedIn({ pinned: [pinResponse({ id: PINNED })] })
+
+      const { payload } = await server.inject({ method: 'GET', url: '/hub', headers: { cookie } })
+
+      expect(crumbsOf(pageOf(payload).document)).toEqual(new Set([crumbOf(cookie)]))
+    })
+
     test('count a guide as pinned only when it is pinned whole, at its own place among the pins', async () => {
       nock.cleanAll()
       nock(GUIDANCE_API_BASE_URL).get('/guides').query(true).reply(statusCodes.HTTP_STATUS_OK, guidePageResponse({
@@ -818,8 +886,7 @@ describe('#hubController', () => {
       const cookie = await signedIn({})
       const patching = nock(GUIDANCE_API_BASE_URL).patch(`/users/${USER_ID}/pins`, patch).reply(statusCodes.HTTP_STATUS_NO_CONTENT)
 
-      const { statusCode, headers } = await server.inject({
-        method: 'POST',
+      const { statusCode, headers } = await postWithCrumb(server, {
         url: '/pin-toggle',
         headers: { cookie },
         payload: { guideId: OTHER, returnTo: '/hub?system=CRM', anchor: `pin-${OTHER}`, ...form }
@@ -828,6 +895,64 @@ describe('#hubController', () => {
       expect(patching.isDone()).toBe(true)
       expect(statusCode).toBe(statusCodes.HTTP_STATUS_FOUND)
       expect(headers.location).toBe(`/hub?system=CRM#pin-${OTHER}`)
+    })
+
+    test.each([
+      ['pin', { pin: 'true' }, statusCodes.HTTP_STATUS_UNPROCESSABLE_ENTITY],
+      ['unpin', { pin: 'false', position: '2' }, statusCodes.HTTP_STATUS_CONFLICT]
+    ])('a star whose %s the API refuses goes back to the hub at a notice that says once that the pin was not saved', async (_name, form, refusal) => {
+      nock.cleanAll()
+      const cookie = await signedIn({})
+      nock(GUIDANCE_API_BASE_URL)
+        .patch(`/users/${USER_ID}/pins`).reply(refusal)
+        .get(`/users/${USER_ID}`).reply(statusCodes.HTTP_STATUS_OK, userResponse())
+        .get('/guides').query(true).times(2).reply(statusCodes.HTTP_STATUS_OK, guidePageResponse())
+
+      const refused = await postWithCrumb(server, {
+        url: '/pin-toggle',
+        headers: { cookie },
+        payload: { guideId: OTHER, returnTo: '/hub?system=CRM', anchor: `pin-${OTHER}`, ...form }
+      })
+      const refusedCookie = mergeCookies(cookie, refused.headers['set-cookie'])
+      const back = await server.inject({ method: 'GET', url: refused.headers.location, headers: { cookie: refusedCookie } })
+      const again = await server.inject({
+        method: 'GET',
+        url: refused.headers.location,
+        headers: { cookie: mergeCookies(refusedCookie, back.headers['set-cookie']) }
+      })
+
+      expect(refused.statusCode).toBe(statusCodes.HTTP_STATUS_FOUND)
+      expect(refused.headers.location).toBe('/hub?system=CRM#pin-not-saved-title')
+      // Above the page's own content, so found in the whole page.
+      const { document } = pageOf(back.payload)
+      const notice = within(document.body).getByRole('alert')
+      expect(notice).toHaveTextContent(PIN_MESSAGES.notSaved)
+      // Without JavaScript too, the page opens at the notice, not at its top,
+      // where a narrow screen shows the side navigation.
+      expect(notice).toContainElement(document.getElementById('pin-not-saved-title'))
+      expect(within(pageOf(again.payload).document.body).queryByRole('alert')).not.toBeInTheDocument()
+    })
+
+    test('a star whose change is saved comes back to a hub that says nothing of it', async () => {
+      nock.cleanAll()
+      const cookie = await signedIn({})
+      nock(GUIDANCE_API_BASE_URL)
+        .patch(`/users/${USER_ID}/pins`).reply(statusCodes.HTTP_STATUS_NO_CONTENT)
+        .get('/guides').query(true).reply(statusCodes.HTTP_STATUS_OK, guidePageResponse())
+
+      const saved = await postWithCrumb(server, {
+        url: '/pin-toggle',
+        headers: { cookie },
+        payload: { guideId: OTHER, pin: 'true', returnTo: '/hub' }
+      })
+      const back = await server.inject({
+        method: 'GET',
+        url: saved.headers.location,
+        headers: { cookie: mergeCookies(cookie, saved.headers['set-cookie']) }
+      })
+
+      expect(back.statusCode).toBe(statusCodes.HTTP_STATUS_OK)
+      expect(within(pageOf(back.payload).document.body).queryByRole('alert')).not.toBeInTheDocument()
     })
 
     test('list on their own page in the user\'s order, beside the filters, without a sort', async () => {
@@ -904,6 +1029,18 @@ describe('#hubController', () => {
       expect(year).toBeDisabled()
     })
 
+    test('have a page of their own called Pinned guidance, in its heading and its title', async () => {
+      nock.cleanAll()
+      const cookie = await signedIn({})
+      nock(GUIDANCE_API_BASE_URL).get(`/users/${USER_ID}/pins`).reply(statusCodes.HTTP_STATUS_OK, pinnedGuidesResponse({ items: [] }))
+
+      const { payload } = await server.inject({ method: 'GET', url: '/hub/pinned', headers: { cookie } })
+      const page = pageOf(payload)
+
+      expect(page.getByRole('heading', { level: 1, name: 'Pinned guidance' })).toBeInTheDocument()
+      expect(page.document.title).toBe('Pinned guidance | RPA Guidance Hub')
+    })
+
     test('say on their own page when nothing is pinned yet', async () => {
       nock.cleanAll()
       const cookie = await signedIn({})
@@ -947,8 +1084,8 @@ describe('#hubController', () => {
     test('an unpin without the position the page showed is refused', async () => {
       const cookie = await loginAsDevUser(server)
 
-      const { statusCode } = await server.inject({
-        method: 'POST', url: '/pin-toggle', headers: { cookie }, payload: { guideId: OTHER, pin: 'false', returnTo: '/hub' }
+      const { statusCode } = await postWithCrumb(server, {
+        url: '/pin-toggle', headers: { cookie }, payload: { guideId: OTHER, pin: 'false', returnTo: '/hub' }
       })
 
       expect(statusCode).toBe(statusCodes.HTTP_STATUS_BAD_REQUEST)
@@ -1004,6 +1141,18 @@ describe('#hubController', () => {
       expect(starFormOf(older)).toHaveFormValues({ position: '0' })
       expect(filtersOf(page).getByRole('button', { name: 'Apply' }).form).toHaveAttribute('action', '/hub/recently-opened#guide-results')
       expect(page.queryByRole('combobox', { name: 'Sort by:' })).not.toBeInTheDocument()
+    })
+
+    test('have a page of their own called Recently opened guidance, in its heading and its title', async () => {
+      nock.cleanAll()
+      const cookie = await signedIn({})
+      nock(GUIDANCE_API_BASE_URL).get(`/users/${USER_ID}/recently-opened`).reply(statusCodes.HTTP_STATUS_OK, recentlyOpenedResponse({ items: [] }))
+
+      const { payload } = await server.inject({ method: 'GET', url: '/hub/recently-opened', headers: { cookie } })
+      const page = pageOf(payload)
+
+      expect(page.getByRole('heading', { level: 1, name: 'Recently opened guidance' })).toBeInTheDocument()
+      expect(page.document.title).toBe('Recently opened guidance | RPA Guidance Hub')
     })
 
     test('say on their own page when none has been opened yet', async () => {
@@ -1083,6 +1232,18 @@ describe('#hubController', () => {
       expect(page.queryByRole('combobox', { name: 'Sort by:' })).not.toBeInTheDocument()
     })
 
+    test('have a page of their own called Bookmarked guidance, in its heading and its title', async () => {
+      nock.cleanAll()
+      const cookie = await signedIn({})
+      nock(GUIDANCE_API_BASE_URL).get(`/users/${USER_ID}/bookmarked-guides`).reply(statusCodes.HTTP_STATUS_OK, bookmarkedGuidesResponse({ items: [] }))
+
+      const { payload } = await server.inject({ method: 'GET', url: '/hub/bookmarked-guides', headers: { cookie } })
+      const page = pageOf(payload)
+
+      expect(page.getByRole('heading', { level: 1, name: 'Bookmarked guidance' })).toBeInTheDocument()
+      expect(page.document.title).toBe('Bookmarked guidance | RPA Guidance Hub')
+    })
+
     test('say on their own page when none is bookmarked yet', async () => {
       nock.cleanAll()
       const cookie = await signedIn({})
@@ -1156,6 +1317,13 @@ describe('#hubController', () => {
         const { page } = await narrowedPage(NARROWED)
 
         expect(page.document.title).not.toMatch(/W1234567|case|sbi/i)
+      })
+
+      test('keep the page\'s own name, Bookmarked guidance, in its heading and its title', async () => {
+        const { page } = await narrowedPage(NARROWED)
+
+        expect(page.getByRole('heading', { level: 1, name: 'Bookmarked guidance' })).toBeInTheDocument()
+        expect(page.document.title).toBe('Bookmarked guidance | RPA Guidance Hub')
       })
 
       test('mark the case as the current page in the side navigation, and "Bookmarked" only as the list it belongs to', async () => {

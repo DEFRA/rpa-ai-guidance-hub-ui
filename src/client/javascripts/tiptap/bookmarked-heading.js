@@ -8,6 +8,7 @@
 import { Heading } from '@tiptap/extension-heading'
 
 import { bookmarkedToHtml, headingControlsHtml } from '../../../constants/heading-bookmarks.js'
+import { csrfField } from '../csrf.js'
 
 /**
  * @param {import('@tiptap/pm/model').Node} doc
@@ -47,7 +48,7 @@ const BookmarkedHeading = Heading.extend({
       dom.append(row)
 
       if (bookmark) {
-        row.insertAdjacentHTML('beforeend', headingControlsHtml(bookmark, node.textContent))
+        row.insertAdjacentHTML('beforeend', headingControlsHtml(bookmark, node.textContent, csrfField() ?? undefined))
         dom.insertAdjacentHTML('beforeend', bookmarkedToHtml(bookmark))
       }
 

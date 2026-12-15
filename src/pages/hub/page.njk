@@ -5,7 +5,6 @@
 {# With context, so the list can see the feature flags. #}
 {% from "common/guide-list.njk" import guideList with context %}
 
-{% set pageTitle = ('Error: ' if searchUnavailable or wordsTooLong else '') + 'RPA Guidance Hub' %}
 {% set page = 'hub' %}
 {# The hub has its own search box, so the side navigation leaves out its own. #}
 {% set hideNavSearch = true %}
@@ -15,7 +14,10 @@
     <div class="govuk-width-container">
       <div class="govuk-grid-row">
         <div class="govuk-grid-column-two-thirds">
-          <h1 class="govuk-heading-l govuk-!-margin-bottom-4">RPA Guidance hub</h1>
+          {# The page's name, which its title says too (HubViewModel). A search's
+             has the words searched for, so a long one may break, not widen
+             the page. #}
+          <h1 class="govuk-heading-l govuk-!-margin-bottom-4 govuk-!-text-break-word">{{ heading }}</h1>
 
           {# The words are kept in the address (q), and by the filters below. #}
           <form class="defra-hero__search" action="/hub" method="get" role="search">

@@ -86,19 +86,39 @@ describe('CheckAnswersViewModel', () => {
     expect(viewModel.ownerPurposeCard.rows[4].value.text).toBe('Not provided')
   })
 
-  test('fromSubmissionError() attaches an error message and link target', () => {
+  test('fromSubmissionError() attaches an error message and the link target it is given', () => {
     const initial = CheckAnswersViewModel.fromSession()
     const errored = CheckAnswersViewModel.fromSubmissionError(
       initial,
-      'The document could not be converted. Try again.'
+      'The document could not be converted. Try again.',
+      '#convert-document'
     )
 
     expect(errored.errorList).toEqual([
       {
         text: 'The document could not be converted. Try again.',
-        href: '#conversion-error'
+        href: '#convert-document'
       }
     ])
+  })
+
+  test('fromSubmissionError() says "Error: " first in the page title', () => {
+    const errored = CheckAnswersViewModel.fromSubmissionError(
+      CheckAnswersViewModel.fromSession(),
+      'The document could not be converted. Try again.'
+    )
+
+    expect(errored.pageTitle).toBe('Error: Check the details before you convert')
+  })
+
+  test('fromValidationError() says "Error: " first in the page title', () => {
+    const err = {
+      details: [{ path: ['owner'], message: 'Enter an email address' }]
+    }
+
+    const viewModel = CheckAnswersViewModel.fromValidationError({ metadata: { guideTitle: 'A title', owner: '' } }, err)
+
+    expect(viewModel.pageTitle).toBe('Error: Check the details before you convert')
   })
 
   test('fromValidationError() keeps the summary cards and maps errors back to their screen', () => {

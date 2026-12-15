@@ -34,6 +34,7 @@
       </p>
 
       <form method="post" action="{{ formAction }}" novalidate>
+        {% include "common/csrf-field.njk" %}
 
         <div class="govuk-form-group{% if errors.guideTitle %} govuk-form-group--error{% endif %}">
           <label class="govuk-label govuk-label--s" for="guide-title">

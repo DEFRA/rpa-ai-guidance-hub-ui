@@ -371,9 +371,10 @@ function getGuideUploadMetadata (request) {
 }
 
 /**
- * Remember the guide just converted from the upload - its title, and whether
- * it is a new version of a guide - for its confirmation page only. The
- * upload itself is cleared, so this is all that survives the redirect.
+ * Remember the guide just converted from the upload - its title, whether it
+ * is a new version of a guide, and its id, to open it by - for its
+ * confirmation page only. The upload itself is cleared, so this is all that
+ * survives the redirect.
  *
  * Flash queues values, so a guide converted before an earlier one's
  * confirmation was seen would queue behind it. Taking the earlier one first
@@ -381,12 +382,15 @@ function getGuideUploadMetadata (request) {
  *
  * @param {import('@hapi/hapi').Request} request - Hapi request object with yar
  * @param {GuideUpload} upload - The upload just converted
+ * @param {string|null} [guideId] - The new guide the API made of it. A new
+ *   version is of the guide the upload updates, whatever is given here
  */
-function flashConvertedGuide (request, upload) {
+function flashConvertedGuide (request, upload, guideId = null) {
   request.yar.flash(CONVERTED_GUIDE_KEY)
   request.yar.flash(CONVERTED_GUIDE_KEY, {
     guideTitle: upload.metadata?.guideTitle,
-    isNewVersion: Boolean(upload.updatesGuideId)
+    isNewVersion: Boolean(upload.updatesGuideId),
+    guideId: upload.updatesGuideId ?? guideId
   })
 }
 
@@ -394,8 +398,8 @@ function flashConvertedGuide (request, upload) {
  * Take the guide just converted, which can be taken once.
  *
  * @param {import('@hapi/hapi').Request} request - Hapi request object with yar
- * @returns {{guideTitle: string, isNewVersion: boolean}|null} null when
- *   nothing has been converted or it was already taken
+ * @returns {{guideTitle: string, isNewVersion: boolean, guideId: string|null}|null}
+ *   null when nothing has been converted or it was already taken
  */
 function takeConvertedGuide (request) {
   const [convertedGuide] = request.yar.flash(CONVERTED_GUIDE_KEY)

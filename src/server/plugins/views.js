@@ -5,8 +5,9 @@ import hapiVision from '@hapi/vision'
 import nunjucks from 'nunjucks'
 
 import { config } from '../../config/config.js'
+import { CSRF_NAME } from '../../constants/csrf.js'
 import { ROLES, roleDisplayNames } from '../../constants/roles.js'
-import { roleEnforcementEnabled } from '../access-control/hub-access.js'
+import { isEditor, roleEnforcementEnabled } from '../access-control/hub-access.js'
 import { getConsent, isConsentSet } from '../cookie-consent.js'
 import { bookmarkedToHtml, headingControlsHtml } from '../../constants/heading-bookmarks.js'
 import { jsonScript, renderMarkdownFallback } from '../../pages/guide/markdown.js'
@@ -30,9 +31,27 @@ const nunjucksEnvironment = nunjucks.configure(
 // Both filters return markup that is already safe, so mark it as such rather
 // than have autoescape mangle it.
 nunjucksEnvironment.addFilter('jsonScript', value => nunjucks.runtime.markSafe(jsonScript(value)))
-nunjucksEnvironment.addFilter('markdownFallback', (markdown, headingIds, headingBookmarks) => nunjucks.runtime.markSafe(renderMarkdownFallback(markdown, headingIds, headingBookmarks)))
-nunjucksEnvironment.addFilter('headingControls', (controls, heading) => nunjucks.runtime.markSafe(headingControlsHtml(controls, heading)))
+nunjucksEnvironment.addFilter('markdownFallback', function (markdown, headingIds, headingBookmarks, linkPages) {
+  return nunjucks.runtime.markSafe(renderMarkdownFallback(markdown, { headingIds, headingBookmarks, linkPages, csrf: csrfOf(this.ctx) }))
+})
+nunjucksEnvironment.addFilter('headingControls', function (controls, heading) {
+  return nunjucks.runtime.markSafe(headingControlsHtml(controls, heading, csrfOf(this.ctx)))
+})
 nunjucksEnvironment.addFilter('bookmarkedTo', bookmark => nunjucks.runtime.markSafe(bookmarkedToHtml(bookmark)))
+
+/**
+ * The token a form built outside a template sends.
+ *
+ * @param {object} context - The template's
+ * @returns {{ name: string, value: string } | undefined}
+ */
+function csrfOf (context) {
+  if (!context.crumb) {
+    return undefined
+  }
+
+  return { name: context.crumbKey, value: context.crumb }
+}
 
 function loadManifest () {
   const manifestPath = path.join(
@@ -129,7 +148,7 @@ const viewPlugin = {
         isAuthenticated: Boolean(request?.auth?.isAuthenticated),
         // The editor's functions are not rendered at all for anyone else, unless
         // roles are not enforced, when everyone gets them.
-        isEditor: !roleEnforcementEnabled() || roles.includes(ROLES.EDITOR),
+        isEditor: isEditor({ roles }),
         // The same goes for the administrator's.
         isAdmin: !roleEnforcementEnabled() || roles.includes(ROLES.ADMIN),
         roles,
@@ -145,6 +164,9 @@ const viewPlugin = {
         searchWordsMaxLength: WORDS_MAX_LENGTH,
         // Where a form on the page sends the user back to: this page.
         currentUrl: request?.url ? `${request.url.pathname}${request.url.search}` : null,
+        // The CSRF token, and the name of the field every post form sends it in.
+        crumb: request?.plugins?.crumb,
+        crumbKey: CSRF_NAME,
         userDisplayName: _userDisplayName(request),
         // What the side navigation says when a list of the user's is empty.
         sideNavMessages: SIDE_NAV_MESSAGES,

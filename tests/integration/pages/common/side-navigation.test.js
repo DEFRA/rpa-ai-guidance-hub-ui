@@ -16,6 +16,7 @@ import {
   schemesResponse,
   userResponse
 } from '../../../fixtures/guidance-api.js'
+import { crumbOf, crumbsOf, postWithCrumb } from '../../helpers/crumb.js'
 import { mergeCookies } from '../../helpers/cookies.js'
 import { loginAsDevUser } from '../../helpers/login.js'
 import { pageOf, sideNavOf } from '../../helpers/page.js'
@@ -187,7 +188,7 @@ describe('Side navigation', () => {
       const firstDown = formOf(first, 'Move down')
       const secondUp = formOf(second, 'Move up')
 
-      expect(within(first).getByText('More actions for Claiming a payment')).toBeInTheDocument()
+      expect(within(first).getByText('More actions for Claiming a payment').closest('details')).toHaveAttribute('data-side-nav-menu')
       expect(within(first).getByRole('link', { name: 'Open' })).toHaveAttribute('href', `/guides/${FIRST}`)
       expect(unpin).toHaveAttribute('action', '/pin-toggle')
       expect(unpin).toHaveFormValues({ pin: 'false', position: '0' })
@@ -204,6 +205,14 @@ describe('Side navigation', () => {
       expect(secondUp).not.toHaveAttribute('hidden')
       expect(formOf(first, 'Move up')).toHaveAttribute('hidden')
       expect(formOf(second, 'Move down')).toHaveAttribute('hidden')
+    })
+
+    test('send the CSRF token', async () => {
+      const cookie = await signedInWith([pinResponse({ id: FIRST }), pinResponse({ id: SECOND })])
+
+      const page = await pageAt('/hub', cookie)
+
+      expect(crumbsOf(page.document)).toEqual(new Set([crumbOf(cookie)]))
     })
 
     test('list a pinned section by its heading, with its guide\'s title, linking to the section', async () => {
@@ -257,8 +266,8 @@ describe('Side navigation', () => {
         .reply(statusCodes.HTTP_STATUS_NO_CONTENT)
       const cookie = await loginAsDevUser(server)
 
-      const { statusCode } = await server.inject({
-        method: 'POST', url: '/pin-order', headers: { cookie, ...FORM }, payload: `order=${FIRST}&order=${SECOND}%2F${SECTION}&from=1&to=0&returnTo=%2Fhub`
+      const { statusCode } = await postWithCrumb(server, {
+        url: '/pin-order', headers: { cookie, ...FORM }, payload: `order=${FIRST}&order=${SECOND}%2F${SECTION}&from=1&to=0&returnTo=%2Fhub`
       })
 
       expect(moving.isDone()).toBe(true)
@@ -272,8 +281,8 @@ describe('Side navigation', () => {
     ])('refuse an order that names a pin by %s', async (_name, key) => {
       const cookie = await loginAsDevUser(server)
 
-      const { statusCode } = await server.inject({
-        method: 'POST', url: '/pin-order', headers: { cookie, ...FORM }, payload: `order=${encodeURIComponent(key)}&from=0&to=0&returnTo=%2Fhub`
+      const { statusCode } = await postWithCrumb(server, {
+        url: '/pin-order', headers: { cookie, ...FORM }, payload: `order=${encodeURIComponent(key)}&from=0&to=0&returnTo=%2Fhub`
       })
 
       expect(statusCode).toBe(statusCodes.HTTP_STATUS_BAD_REQUEST)
@@ -299,8 +308,8 @@ describe('Side navigation', () => {
         .reply(statusCodes.HTTP_STATUS_NO_CONTENT)
       const cookie = await loginAsDevUser(server)
 
-      const { statusCode, headers } = await server.inject({
-        method: 'POST', url: '/pin-order', headers: { cookie, ...FORM }, payload: `order=${FIRST}&order=${SECOND}&from=0&to=1&returnTo=%2Fhub`
+      const { statusCode, headers } = await postWithCrumb(server, {
+        url: '/pin-order', headers: { cookie, ...FORM }, payload: `order=${FIRST}&order=${SECOND}&from=0&to=1&returnTo=%2Fhub`
       })
 
       expect(moving.isDone()).toBe(true)
@@ -311,8 +320,8 @@ describe('Side navigation', () => {
     test('refuse a move that does not send the order the page showed', async () => {
       const cookie = await loginAsDevUser(server)
 
-      const { statusCode } = await server.inject({
-        method: 'POST', url: '/pin-order', headers: { cookie }, payload: { from: '0', to: '1', returnTo: '/hub' }
+      const { statusCode } = await postWithCrumb(server, {
+        url: '/pin-order', headers: { cookie }, payload: { from: '0', to: '1', returnTo: '/hub' }
       })
 
       expect(statusCode).toBe(statusCodes.HTTP_STATUS_BAD_REQUEST)
@@ -328,8 +337,8 @@ describe('Side navigation', () => {
         .patch(`/users/${USER_ID}/pins`).reply(answered)
       const cookie = await loginAsDevUser(server)
 
-      const { statusCode } = await server.inject({
-        method: 'POST', url: '/pin-order', headers: { cookie, ...FORM }, payload: `order=${FIRST}&order=${SECOND}&from=0&to=1`
+      const { statusCode } = await postWithCrumb(server, {
+        url: '/pin-order', headers: { cookie, ...FORM }, payload: `order=${FIRST}&order=${SECOND}&from=0&to=1`
       })
 
       expect(statusCode).toBe(expected)
@@ -440,7 +449,7 @@ describe('Side navigation', () => {
           .get(`/users/${USER_ID}`).reply(statusCodes.HTTP_STATUS_OK, userResponse({ cases }))
         const cookie = await loginAsDevUser(server)
 
-        return server.inject({ method: 'POST', url, headers: { cookie }, payload })
+        return postWithCrumb(server, { url, headers: { cookie }, payload })
       }
 
       function patching (operations) {
@@ -452,7 +461,7 @@ describe('Side navigation', () => {
         const remove = formOf(first, 'Remove bookmark')
         const moveDown = formOf(first, 'Move down')
 
-        expect(within(first).getByText('More actions for Case W1234567')).toBeInTheDocument()
+        expect(within(first).getByText('More actions for Case W1234567').closest('details')).toHaveAttribute('data-side-nav-menu')
         expect(remove).toHaveAttribute('action', '/case-bookmarks/remove')
         expect(remove).toHaveFormValues({ key: K1 })
         expect(formOf(first, 'Move up')).toHaveAttribute('hidden')
@@ -460,6 +469,17 @@ describe('Side navigation', () => {
         expect(moveDown).toHaveAttribute('data-reorder-move', '1')
         expect(moveDown).toHaveFormValues({ from: '0', to: '1' })
         expect(moveDown).toSendInOrder('order', [K1, K2])
+      })
+
+      test('send the CSRF token', async () => {
+        nock(GUIDANCE_API_BASE_URL)
+          .post('/users').reply(statusCodes.HTTP_STATUS_CREATED, userResponse())
+          .get(`/users/${USER_ID}`).reply(statusCodes.HTTP_STATUS_OK, userResponse({ cases: [W1, SBI] }))
+        const cookie = await loginAsDevUser(server)
+
+        const page = await pageAt('/hub', cookie)
+
+        expect(crumbsOf(page.document)).toEqual(new Set([crumbOf(cookie)]))
       })
 
       test('give each guide a menu to remove it or move it, and each section one to remove it', async () => {
@@ -473,7 +493,7 @@ describe('Side navigation', () => {
         const moveDown = formOf(guideRow, 'Move down')
         const removeSection = formOf(assign, 'Remove')
 
-        expect(within(guideRow).getByText('More actions for Claiming a payment')).toBeInTheDocument()
+        expect(within(guideRow).getByText('More actions for Claiming a payment').closest('details')).toHaveAttribute('data-side-nav-menu')
         expect(removeGuide).toHaveFormValues({ guideId: GUIDE })
         expect(within(removeGuide).getByRole('button')).toHaveTextContent('Remove Claiming a payment from Case W1234567')
         expect(formOf(guideRow, 'Move up')).toHaveAttribute('hidden')
@@ -481,7 +501,7 @@ describe('Side navigation', () => {
         expect(moveDown).toHaveAttribute('data-reorder-move', '1')
         expect(moveDown).toHaveFormValues({ key: K1, from: '0', to: '1' })
         expect(moveDown).toSendInOrder('order', [GUIDE, OTHER])
-        expect(within(assign).getByText('More actions for 2 Assign case, in Claiming a payment')).toBeInTheDocument()
+        expect(within(assign).getByText('More actions for 2 Assign case, in Claiming a payment').closest('details')).toHaveAttribute('data-side-nav-menu')
         expect(removeSection).toHaveFormValues({ sectionId: ASSIGN.sectionId })
         expect(within(removeSection).getByRole('button')).toHaveTextContent('Remove 2 Assign case, in Claiming a payment, from Case W1234567')
         expect(within(sections).queryAllByRole('button', { name: /^Move/, hidden: true })).toEqual([])
@@ -684,6 +704,14 @@ describe('Side navigation', () => {
       expect(box).toHaveAttribute('placeholder', 'Search all guides')
     })
 
+    test('has a Search button for its box: a submit button, with the classes that hide it and size it on focus', async () => {
+      const search = (await navOf('/create-guidance/upload-guide')).getByRole('search')
+      const button = within(search).getByRole('button', { name: 'Search' })
+
+      expect(button).toHaveAttribute('type', 'submit')
+      expect(button).toHaveClass('govuk-visually-hidden-focusable', 'app-side-nav__search-submit')
+    })
+
     test('leaves the search to the hub\'s own search box on the hub', async () => {
       const nav = await navOf('/hub')
 
@@ -750,8 +778,7 @@ describe('Side navigation', () => {
     })
 
     async function fold (cookie, collapsed, returnTo) {
-      const response = await server.inject({
-        method: 'POST',
+      const response = await postWithCrumb(server, {
         url: '/side-nav/toggle',
         headers: { cookie },
         payload: { collapsed, returnTo }
@@ -881,6 +908,24 @@ describe('Side navigation', () => {
         expect(button.form).toHaveAttribute('action', '/side-nav/toggle')
         expect(button.form)
           .toHaveFormValues({ collapsed: 'true', returnTo: '/hub' })
+      })
+
+      test('is marked as the same focus-return target as the navigation\'s own button, folded or open, and comes after it', async () => {
+        const open = await pageAt('/create-guidance/upload-guide')
+        const { cookie } = await fold(await loginAsDevUser(server), true, '/hub')
+        const folded = await pageAt('/hub', cookie)
+        const inOrder = [
+          sideNavOf(open).getByRole('button', { name: 'Collapse navigation' }),
+          buttonAbovePage(open, 'Collapse navigation'),
+          sideNavOf(folded).getByRole('button', { name: 'Expand navigation' }),
+          buttonAbovePage(folded, 'Expand navigation')
+        ]
+
+        for (const button of inOrder) {
+          expect(button).toHaveAttribute('data-focus-return', 'side-nav-toggle')
+        }
+        expect(inOrder[0].compareDocumentPosition(inOrder[1])).toBe(open.document.DOCUMENT_POSITION_FOLLOWING)
+        expect(inOrder[2].compareDocumentPosition(inOrder[3])).toBe(folded.document.DOCUMENT_POSITION_FOLLOWING)
       })
 
       test('opens the navigation out when it is folded away', async () => {

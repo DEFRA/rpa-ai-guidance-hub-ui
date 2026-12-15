@@ -8,6 +8,7 @@ import { METRICS } from '../../../../../src/constants/metrics.js'
 import { countMetric } from '../../../../../src/infra/metrics.js'
 import { createServer } from '../../../../../src/server/server.js'
 import { caseResponse, guideResponse, refusalResponse, userResponse } from '../../../../fixtures/guidance-api.js'
+import { crumbOf, crumbsOf, postWithCrumb } from '../../../helpers/crumb.js'
 import { mergeCookies } from '../../../helpers/cookies.js'
 import { loginAsDevUser } from '../../../helpers/login.js'
 import { errorSummaryOf, pageOf } from '../../../helpers/page.js'
@@ -96,7 +97,7 @@ describe('bookmarking a section of a guide to a case', () => {
   }
 
   function post (payload) {
-    return server.inject({ method: 'POST', url: BOOKMARK_PAGE, headers: { cookie }, payload })
+    return postWithCrumb(server, { url: BOOKMARK_PAGE, headers: { cookie }, payload })
   }
 
   /** Each of the question's choices, by its value, and whether it can be chosen. */
@@ -120,6 +121,14 @@ describe('bookmarking a section of a guide to a case', () => {
       expect(page.getByRole('heading', { level: 1, name: 'Bookmark this section to a case' })).toBeInTheDocument()
       expect(page.getByText('‘1.1 Before you begin’ in Claiming the SFI payment will show under that case in the side navigation.')).toBeInTheDocument()
       expect(formOf(page)).toHaveFormValues({ section: '1-1-before-you-begin' })
+    })
+
+    test('sends the CSRF token', async () => {
+      mockGuideAndUser()
+
+      const { payload } = await get(`${BOOKMARK_PAGE}?section=1-1-before-you-begin`)
+
+      expect(crumbsOf(pageOf(payload).document)).toEqual(new Set([crumbOf(cookie)]))
     })
 
     test('goes back, or cancels, to the guide at the section, changing nothing', async () => {
@@ -517,8 +526,8 @@ describe('a guide that repeats a heading', () => {
       ])
       .reply(statusCodes.HTTP_STATUS_NO_CONTENT)
 
-    const { headers } = await server.inject({
-      method: 'POST', url: BOOKMARK_PAGE, headers: { cookie }, payload: { section, choice: 'new-case', newCase: 'W7654321' }
+    const { headers } = await postWithCrumb(server, {
+      url: BOOKMARK_PAGE, headers: { cookie }, payload: { section, choice: 'new-case', newCase: 'W7654321' }
     })
 
     expect(patching.isDone()).toBe(true)
@@ -543,8 +552,7 @@ describe('a guide that repeats a heading', () => {
       .patch(`/users/${USER_ID}/pins`, [{ op: 'add', path: '/0', value: { guideId: GUIDE_ID, section: 'help-1', heading: 'Help' } }])
       .reply(statusCodes.HTTP_STATUS_NO_CONTENT)
 
-    const { headers } = await server.inject({
-      method: 'POST',
+    const { headers } = await postWithCrumb(server, {
       url: '/pin-toggle',
       headers: { cookie, 'content-type': 'application/x-www-form-urlencoded' },
       payload: `guideId=${GUIDE_ID}&pin=true&section=help-1&anchor=help-3&returnTo=${encodeURIComponent(GUIDE_PAGE)}`

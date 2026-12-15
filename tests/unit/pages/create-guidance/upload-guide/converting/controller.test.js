@@ -69,13 +69,13 @@ describe('converting controller', () => {
 
     test('when the save is complete, confirms the guide on the Guidance converted page and starts the next guide afresh', async () => {
       const upload = mockUpload()
-      mockProgress({ percentage: 100, isComplete: true })
+      mockProgress({ percentage: 100, isComplete: true, guideId: 'document-1' })
       const flashSpy = vi.spyOn(session, 'flashConvertedGuide').mockReturnValue()
       const clearSpy = vi.spyOn(session, 'clearGuideUpload').mockReturnValue()
 
       await getConvertingPage(request, h)
 
-      expect(flashSpy).toHaveBeenCalledWith(request, upload)
+      expect(flashSpy).toHaveBeenCalledWith(request, upload, 'document-1')
       expect(clearSpy).toHaveBeenCalledWith(request)
       expect(h.redirect).toHaveBeenCalledWith('/create-guidance/upload-guide/converted')
     })

@@ -180,4 +180,15 @@ describe('#loginController under the entra provider', () => {
       }
     })
   })
+
+  describe('logging out', () => {
+    test('sends the browser to Entra to end its single sign-on session', async () => {
+      const { statusCode, headers } = await server.inject({ method: 'GET', url: '/logout' })
+
+      expect(statusCode).toBe(statusCodes.HTTP_STATUS_FOUND)
+      expect(headers.location).toBe(
+        `${ENTRA_HOST}${TENANT_PATH}/oauth2/v2.0/logout?post_logout_redirect_uri=${encodeURIComponent('http://localhost:3000/')}`
+      )
+    })
+  })
 })

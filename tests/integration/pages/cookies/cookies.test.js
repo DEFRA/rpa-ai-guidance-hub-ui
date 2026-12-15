@@ -1,6 +1,7 @@
 import { within } from '@testing-library/dom'
 
 import { createServer } from '../../../../src/server/server.js'
+import { crumbCookieOf, postWithCrumb } from '../../helpers/crumb.js'
 import { loginAsDevUser } from '../../helpers/login.js'
 import { pageOf } from '../../helpers/page.js'
 
@@ -19,16 +20,20 @@ function footerOf (page) {
 }
 
 function postBanner (server, action, payload, headers) {
-  return server.inject({
-    method: 'POST',
+  return postWithCrumb(server, {
     url: `/cookies/${action}`,
     payload,
     headers
   })
 }
 
+function withCookie (crumb, cookie) {
+  return { cookie: [crumb, cookie].filter(Boolean).join('; ') }
+}
+
 describe('cookies', () => {
   let server
+  let crumb
 
   beforeAll(async () => {
     vi.stubEnv('GTM_CONTAINER_ID', 'GTM-TEST123')
@@ -39,6 +44,7 @@ describe('cookies', () => {
     )
     server = await createWithGtm()
     await server.initialize()
+    crumb = await crumbCookieOf(server)
   })
 
   afterAll(async () => {
@@ -60,6 +66,21 @@ describe('cookies', () => {
         .toBeInTheDocument()
       expect(page.getByRole('radio', { name: 'No' })).toBeChecked()
     })
+
+    test('GET /cookies lists the CSRF cookie as an essential cookie',
+      async () => {
+        const { payload } = await server.inject({
+          method: 'GET',
+          url: '/cookies'
+        })
+        const row = pageOf(payload).getByRole('cell', { name: 'csrfToken' })
+          .closest('tr')
+
+        expect(within(row).getByRole('cell', { name: /forms you send/ }))
+          .toBeInTheDocument()
+        expect(within(row).getByRole('cell', { name: /close your browser/ }))
+          .toBeInTheDocument()
+      })
 
     test('GET /cookies is in the sign-in page\'s frame, with a way back',
       async () => {
@@ -256,7 +277,7 @@ describe('cookies', () => {
   describe('accepting from the banner', () => {
     test('returns to the page with the accepted message shown', async () => {
       const response = await postBanner(
-        server, 'accept', { returnUrl: '/guides?page=2' })
+        server, 'accept', { returnUrl: '/guides?page=2' }, withCookie(crumb))
 
       expect(response.statusCode).toBe(302)
       expect(response.headers.location)
@@ -265,7 +286,8 @@ describe('cookies', () => {
 
     test('stores consent for a year, readable by the client script',
       async () => {
-        const response = await postBanner(server, 'accept', {})
+        const response = await postBanner(
+          server, 'accept', {}, withCookie(crumb))
         const policy = setCookies(response)
           .find((cookie) => cookie.startsWith('defra_cookies_policy='))
 
@@ -282,7 +304,8 @@ describe('cookies', () => {
       ['//evil.example'],
       ['https://evil.example/']
     ])('does not redirect to %s', async (returnUrl) => {
-      const response = await postBanner(server, 'accept', { returnUrl })
+      const response = await postBanner(
+        server, 'accept', { returnUrl }, withCookie(crumb))
 
       expect(response.headers.location).toBe('/?cookieAction=accept')
     })
@@ -310,7 +333,7 @@ describe('cookies', () => {
       async () => {
         const response = await postBanner(
           server, 'reject', { returnUrl: '/' },
-          { cookie: '_ga=1; _ga_ABC=2; other=3' })
+          withCookie(crumb, '_ga=1; _ga_ABC=2; other=3'))
         const cookies = setCookies(response)
 
         expect(response.headers.location).toBe('/?cookieAction=reject')
@@ -324,9 +347,9 @@ describe('cookies', () => {
 
   describe('saving the form on /cookies', () => {
     test('stores the choice and confirms it', async () => {
-      const response = await server.inject({
-        method: 'POST',
+      const response = await postWithCrumb(server, {
         url: '/cookies',
+        headers: withCookie(crumb),
         payload: { analytics: 'yes' }
       })
 

@@ -7,9 +7,10 @@ import { initGuidePages } from './guide-pages.js'
 import { initGuidePlace } from './guide-place.js'
 import { initGuideSearch } from './guide-search.js'
 import { initFiltersToggle } from './hub-filters.js'
-import { initSortSelect } from './hub-sort.js'
+import { initFocusReturn } from './focus-return.js'
 import { initSideNavDrawer } from './side-nav-drawer.js'
 import { initSideNavLists } from './side-nav-lists.js'
+import { initSideNavMenus } from './side-nav-menus.js'
 import { initReorder } from './side-nav-reorder.js'
 import { initResizeHandles } from './resize-handle.js'
 import { initSearchAllGuides } from './search-shortcuts.js'
@@ -27,11 +28,12 @@ initGuideContents()
 initGuideInfo()
 initGuideSearch()
 initSearchAllGuides()
-initSortSelect()
 initFiltersToggle()
 initReorder()
 initSideNavLists()
+initSideNavMenus()
 initSideNavDrawer()
+initFocusReturn()
 initResizeHandles()
 initCookieBanner()
 initCookiesPage()

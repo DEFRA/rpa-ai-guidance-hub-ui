@@ -48,7 +48,7 @@
 {% endmacro %}
 
 {% macro railExpand(text, iconName) %}
-  <button type="submit" form="side-nav-toggle-form" class="app-side-nav__rail-item" data-side-nav-tooltip>
+  <button type="submit" form="side-nav-toggle-form" class="app-side-nav__rail-item" data-side-nav-tooltip data-focus-return="side-nav-toggle">
     {{ icon(iconName) }}
     <span class="app-side-nav__rail-label">{{ text }}</span>
     <span class="app-side-nav__tooltip" aria-hidden="true">{{ text }}</span>
@@ -101,8 +101,10 @@
         <a href="/hub" class="app-side-nav__service-link">{{ serviceName }}</a>
       </p>
     </div>
-    {# In the narrow window's drawer it closes the drawer (side-nav-drawer.js). #}
-    <button type="submit" form="side-nav-toggle-form" class="app-side-nav__icon-button" data-side-nav-collapse>
+    {# In the narrow window's drawer it closes the drawer (side-nav-drawer.js).
+       Once the page is back, focus is on the button that undoes this one
+       (focus-return.js). #}
+    <button type="submit" form="side-nav-toggle-form" class="app-side-nav__icon-button" data-side-nav-collapse data-focus-return="side-nav-toggle">
       {{ icon("collapse") }}
       <span class="govuk-visually-hidden">Collapse navigation</span>
     </button>
@@ -113,7 +115,7 @@
     <label class="govuk-visually-hidden" for="side-nav-search">Search all guides</label>
     <span class="app-side-nav__search-icon">{{ icon("search") }}</span>
     <input class="app-side-nav__search-input" id="side-nav-search" name="q" type="search" maxlength="{{ searchWordsMaxLength }}" autocomplete="off" placeholder="Search all guides">
-    <button type="submit" class="govuk-visually-hidden-focusable">Search</button>
+    <button type="submit" class="govuk-visually-hidden-focusable app-side-nav__search-submit">Search</button>
   </form>
   {% endif %}
 
@@ -184,13 +186,16 @@
           {% set pinName = pin.label + (", in " + pin.guideTitle if pin.guideTitle else "") + (", " + pin.removed if pin.removed else "") %}
           {# A section that a later version removed has nowhere to go, so it is no link. #}
           {% set pinTag = "a" if pin.href else "span" %}
+          {# Each "More actions" menu opens and closes without JavaScript. With
+             it, Escape, focus leaving, a click elsewhere and another menu
+             opening close it (side-nav-menus.js). #}
           <li class="app-side-nav__row" data-reorder-id="{{ pin.key }}" data-reorder-label="{{ pinName }}">
             <{{ pinTag }} class="app-side-nav__link{% if not pin.href %} app-side-nav__link--removed{% endif %}"{% if pin.href %} href="{{ pin.href }}" draggable="false"{% endif %} data-reorder-handle>
               {{ icon("star-filled", "app-side-nav__star") }}
               {# A section's guide on a line of its own, wrapping with the heading. #}
               <span class="app-side-nav__text">{{ pin.label }}{% if pin.guideTitle %}<span class="govuk-visually-hidden">, in </span><span class="app-side-nav__in-guide">{{ pin.guideTitle }}</span>{% endif %}{% if pin.removed %}<span class="govuk-visually-hidden">, </span><span class="app-side-nav__removed">{{ pin.removed }}</span>{% endif %}</span>
             </{{ pinTag }}>
-            <details class="app-side-nav__more">
+            <details class="app-side-nav__more" data-side-nav-menu>
               <summary class="app-side-nav__icon-button app-side-nav__more-button">
                 {{ icon("more") }}
                 <span class="govuk-visually-hidden">More actions for {{ pinName }}</span>
@@ -198,6 +203,7 @@
               <div class="app-side-nav__popover">
                 {% if pin.href %}<a class="app-side-nav__menu-item" href="{{ pin.href }}">Open</a>{% endif %}
                 <form method="post" action="/pin-toggle" data-reorder-follows="{{ pin.key }}">
+                  {% include "common/csrf-field.njk" %}
                   <input type="hidden" name="guideId" value="{{ pin.id }}">
                   <input type="hidden" name="pin" value="false">
                   <input type="hidden" name="position" value="{{ pin.position }}">
@@ -212,6 +218,7 @@
                 #}
                 {% for move in [{ text: "Move up", step: -1, hidden: pin.isFirst }, { text: "Move down", step: 1, hidden: pin.isLast }] %}
                   <form method="post" action="/pin-order" data-reorder-move="{{ move.step }}"{% if move.hidden %} hidden{% endif %}>
+                    {% include "common/csrf-field.njk" %}
                     {% for shown in pins %}<input type="hidden" name="order" value="{{ shown.key }}">{% endfor %}
                     <input type="hidden" name="from" value="{{ pin.position }}">
                     <input type="hidden" name="to" value="{{ pin.position + move.step }}">
@@ -249,19 +256,21 @@
                   <span class="govuk-visually-hidden">: </span>{{ case.ref }}</span>
                 <span class="app-side-nav__meta">{{ case.guides.length }} guide{{ "s" if case.guides.length != 1 }}</span>
               </a>
-              <details class="app-side-nav__more">
+              <details class="app-side-nav__more" data-side-nav-menu>
                 <summary class="app-side-nav__icon-button app-side-nav__more-button">
                   {{ icon("more") }}
                   <span class="govuk-visually-hidden">More actions for {{ case.name }}</span>
                 </summary>
                 <div class="app-side-nav__popover">
                   <form method="post" action="/case-bookmarks/remove">
+                    {% include "common/csrf-field.njk" %}
                     <input type="hidden" name="key" value="{{ case.key }}">
                     <input type="hidden" name="returnTo" value="{{ currentUrl }}">
                     <button type="submit" class="app-side-nav__menu-item">Remove bookmark<span class="govuk-visually-hidden"> {{ case.name }}</span></button>
                   </form>
                   {% for move in [{ text: "Move up", step: -1, hidden: case.isFirst }, { text: "Move down", step: 1, hidden: case.isLast }] %}
                     <form method="post" action="/case-bookmarks/order" data-reorder-move="{{ move.step }}"{% if move.hidden %} hidden{% endif %}>
+                      {% include "common/csrf-field.njk" %}
                       {% for shown in caseBookmarks.order %}<input type="hidden" name="order" value="{{ shown }}">{% endfor %}
                       <input type="hidden" name="from" value="{{ case.position }}">
                       <input type="hidden" name="to" value="{{ case.position + move.step }}">
@@ -278,13 +287,14 @@
                   <li data-reorder-id="{{ guide.id }}" data-reorder-label="{{ guide.title }}">
                     <div class="app-side-nav__row">
                       <a class="app-side-nav__sublink" href="{{ guide.href }}" draggable="false" data-reorder-handle>{{ guide.title }}</a>
-                      <details class="app-side-nav__more">
+                      <details class="app-side-nav__more" data-side-nav-menu>
                         <summary class="app-side-nav__icon-button app-side-nav__more-button">
                           {{ icon("more") }}
                           <span class="govuk-visually-hidden">More actions for {{ guide.title }}</span>
                         </summary>
                         <div class="app-side-nav__popover">
                           <form method="post" action="/case-bookmarks/remove">
+                            {% include "common/csrf-field.njk" %}
                             <input type="hidden" name="key" value="{{ case.key }}">
                             <input type="hidden" name="guideId" value="{{ guide.id }}">
                             <input type="hidden" name="returnTo" value="{{ currentUrl }}">
@@ -292,6 +302,7 @@
                           </form>
                           {% for move in [{ text: "Move up", step: -1, hidden: guide.isFirst }, { text: "Move down", step: 1, hidden: guide.isLast }] %}
                             <form method="post" action="/case-bookmarks/guide-order" data-reorder-move="{{ move.step }}"{% if move.hidden %} hidden{% endif %}>
+                              {% include "common/csrf-field.njk" %}
                               <input type="hidden" name="key" value="{{ case.key }}">
                               {% for shown in case.guideOrder %}<input type="hidden" name="order" value="{{ shown }}">{% endfor %}
                               <input type="hidden" name="from" value="{{ guide.position }}">
@@ -315,13 +326,14 @@
                           {% else %}
                             <span class="app-side-nav__sublink app-side-nav__section-link app-side-nav__section-link--removed">{{ section.label }}<span class="govuk-visually-hidden">, </span><span class="app-side-nav__removed">{{ section.removed }}</span></span>
                           {% endif %}
-                          <details class="app-side-nav__more">
+                          <details class="app-side-nav__more" data-side-nav-menu>
                             <summary class="app-side-nav__icon-button app-side-nav__more-button">
                               {{ icon("more") }}
                               <span class="govuk-visually-hidden">More actions for {{ sectionName }}</span>
                             </summary>
                             <div class="app-side-nav__popover">
                               <form method="post" action="/case-bookmarks/remove">
+                                {% include "common/csrf-field.njk" %}
                                 <input type="hidden" name="key" value="{{ case.key }}">
                                 <input type="hidden" name="guideId" value="{{ guide.id }}">
                                 <input type="hidden" name="sectionId" value="{{ section.sectionId }}">

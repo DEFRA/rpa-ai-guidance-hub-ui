@@ -80,6 +80,16 @@ describe('#OwnerAndPurposeViewModel', () => {
     expect(viewModel.systemOptions).toHaveLength(2)
   })
 
+  test('fromValidationError() says "Error: " first in the page title', () => {
+    const err = {
+      details: [{ path: ['owner'], message: 'Enter an email address' }]
+    }
+
+    const viewModel = OwnerAndPurposeViewModel.fromValidationError({ owner: '' }, err, { systemOptions, audienceOptions })
+
+    expect(viewModel.pageTitle).toBe('Error: Owner and purpose')
+  })
+
   test('constructor defaults when initialized with no arguments', () => {
     const viewModel = new OwnerAndPurposeViewModel()
 

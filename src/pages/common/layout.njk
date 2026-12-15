@@ -1,5 +1,6 @@
 {% extends "govuk/template.njk" %}
 {% from "govuk/components/breadcrumbs/macro.njk" import govukBreadcrumbs %}
+{% from "govuk/components/notification-banner/macro.njk" import govukNotificationBanner %}
 {% from "common/icon.njk" import icon %}
 
 {% if mainClasses is not defined %}
@@ -8,6 +9,8 @@
 
 {% block head %}
   {% include "common/google-tag-manager.njk" %}
+  {# The token the scripts that post without a form send; see csrf.js. #}
+  <meta name="csrf-token" content="{{ crumb }}" data-field="{{ crumbKey }}">
   <link href="{{ getAssetPath('src/client/stylesheets/application.scss') }}" rel="stylesheet">
   {# The width the user left the side navigation at; the CSP does not allow a
      style attribute. #}
@@ -46,6 +49,7 @@
   {% if isAuthenticated and not hideSideNav %}
     {# Folds the side navigation away or opens it out, then comes back here. #}
     <form id="side-nav-toggle-form" method="post" action="/side-nav/toggle" hidden>
+      {% include "common/csrf-field.njk" %}
       <input type="hidden" name="collapsed" value="{{ 'false' if sideNavCollapsed else 'true' }}">
       <input type="hidden" name="returnTo" value="{{ currentUrl }}">
     </form>
@@ -66,9 +70,11 @@
         {# Only on a narrow or zoomed window (_app-side-nav.scss), where the
            navigation is a drawer this button opens (side-nav-drawer.js).
            Without that script the navigation is above the page, and the
-           button folds it away or opens it out as its own button does. #}
+           button folds it away or opens it out as its own button does. Focus
+           comes back to it when the navigation's own button is out of sight
+           in the closed drawer (focus-return.js). #}
         <div class="app-layout__toolbar">
-          <button type="submit" form="side-nav-toggle-form" class="app-layout__toolbar-toggle" aria-controls="app:layout:nav" data-side-nav-toolbar-toggle>
+          <button type="submit" form="side-nav-toggle-form" class="app-layout__toolbar-toggle" aria-controls="app:layout:nav" data-side-nav-toolbar-toggle data-focus-return="side-nav-toggle">
             {{ icon("sidebar") }}
             <span class="govuk-visually-hidden" data-side-nav-toolbar-label>{{ "Expand navigation" if sideNavCollapsed else "Collapse navigation" }}</span>
           </button>
@@ -87,6 +93,23 @@
 
 {% block pageTitle %}
   {{ pageTitle if pageTitle else serviceName }} | {{ serviceName }}
+{% endblock %}
+
+{# A pin or an unpin that was not saved, said once by the page its form came
+   back to (pin-not-saved.js): after the page's back link or breadcrumbs and
+   before its content, as the Design System places a notification banner. An
+   alert, so that it is announced and, with JavaScript, takes focus: the page
+   otherwise looks as it did before. #}
+{% block containerStart %}
+  {{ super() }}
+  {% if pinNotSaved %}
+    {{ govukNotificationBanner({
+      text: pinNotSaved,
+      role: "alert",
+      titleId: "pin-not-saved-title",
+      classes: "app-layout__notice"
+    }) }}
+  {% endif %}
 {% endblock %}
 
 {% block beforeContent %}

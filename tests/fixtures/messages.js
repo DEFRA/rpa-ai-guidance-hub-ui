@@ -39,6 +39,10 @@ const HEADING_BOOKMARK_MESSAGES = Object.freeze({
   bookmarkedToCaseAndSbi: 'Bookmarked to Case W1234567, SBI 123456789'
 })
 
+const PIN_MESSAGES = Object.freeze({
+  notSaved: 'Your pin was not saved. Try again.'
+})
+
 const UPLOAD_MESSAGES = Object.freeze({
   alreadyUploaded: 'You have already uploaded a document for this guide'
 })
@@ -46,7 +50,7 @@ const UPLOAD_MESSAGES = Object.freeze({
 const UPLOAD_STEP_MESSAGES = Object.freeze({
   notChecked: 'The selected file could not be checked. Upload it again.',
   notUploaded: 'The selected file could not be uploaded. Upload a different file.',
-  noFile: 'Select a Word document to upload.',
+  noFile: 'Select a Word document to upload',
   notFound: 'Your upload could not be found. Upload the document again.',
   cannotOpen: 'This file cannot be opened',
   cannotOpenDetail: 'Check you selected the correct file and that it has not been corrupted, then upload it again. If this keeps happening, contact the support team.'
@@ -94,6 +98,7 @@ export {
   HEADING_BOOKMARK_MESSAGES,
   HUB_MESSAGES,
   METADATA_MESSAGES,
+  PIN_MESSAGES,
   PURPOSE_MESSAGES,
   REFUSAL_MESSAGES,
   SIDE_NAV_MESSAGES,

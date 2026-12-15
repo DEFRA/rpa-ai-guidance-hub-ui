@@ -1,0 +1,7 @@
+services:
+  rpa-ai-guidance-hub-ui:
+    command: ['node', '--inspect-brk=0.0.0.0:9229', '--use-strict', 'src']
+    environment:
+      AWS_EMF_ENVIRONMENT: Local
+    ports:
+      - '127.0.0.1:9229:9229'

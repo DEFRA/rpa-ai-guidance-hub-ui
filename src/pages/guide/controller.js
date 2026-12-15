@@ -7,6 +7,8 @@ import { relativeHref } from '../common/relative-href.js'
 import * as guideSearchService from '../../services/guide-search.js'
 import { findHeading, resolveAnchors, resolveImages, splitIntoSections } from '../../services/guide-sections.js'
 import * as guidesService from '../../services/guides.js'
+import * as linkPagesService from '../../services/link-pages.js'
+import { LINK_CHOSEN } from './links/controller.js'
 import * as usersService from '../../services/users.js'
 import { guideAssetHref } from './asset-href.js'
 import { BOOKMARKED } from './bookmark/controller.js'
@@ -217,7 +219,8 @@ async function getGuidePage (request, h) {
     readingWidth,
     contentsWidth,
     informationShown,
-    found
+    found,
+    listedLinks
   ] = await Promise.all([
     guidesService.getGuideById(guideId),
     guidesService.getGuideContent(guideId),
@@ -227,7 +230,8 @@ async function getGuidePage (request, h) {
     getReadingWidth(request),
     getContentsWidth(request),
     isInformationShown(request),
-    words ? guideSearchService.matchesInGuide(guideId, words) : null
+    words ? guideSearchService.matchesInGuide(guideId, words) : null,
+    linkPagesService.listedLinksOf(request, guideId)
   ])
   const fetchMs = performance.now() - fetchStarted
 
@@ -267,10 +271,12 @@ async function getGuidePage (request, h) {
     pinnedSections: _pinnedSectionsOf(pinned, guide.id),
     cases,
     bookmarked: request.yar.flash(BOOKMARKED)[0],
+    linkChosen: request.yar.flash(LINK_CHOSEN)[0],
     format,
     infoRows: buildInfoRows(guide),
     informationShown,
-    search: words ? { q: words, found: foundHere, inGuide: _searchedInGuide(request) } : null
+    search: words ? { q: words, found: foundHere, inGuide: _searchedInGuide(request) } : null,
+    linkPages: linkPagesService.linkPagesOf(listedLinks, guide, href => guideAssetHref(href, guideId))
   })
 
   return h

@@ -99,7 +99,6 @@ describe('upload guide processing page', () => {
       expect(page.getByRole('heading', { level: 1, name: 'Document upload' })).toBeInTheDocument()
       expect(page.getByRole('progressbar', { name: 'Scanning for viruses' })).toHaveAttribute('aria-valuenow', '50')
       expect(progress).toHaveAttribute('data-poll-url', STATUS_URL)
-      expect(progress).toHaveAttribute('data-redirect-url', '/create-guidance/upload-guide/new-or-update')
       // The bar's width comes from the nonced style, as the CSP allows no inline style.
       expect(page.document.querySelector('style[data-progress-style]')).toHaveTextContent('--progress-width: 50%')
       expect(page.document.querySelector('[style*="width"]')).not.toBeInTheDocument()
@@ -107,7 +106,20 @@ describe('upload guide processing page', () => {
       expect(nock.pendingMocks()).toEqual([])
     })
 
-    test('shows the parsing stage once scanning is clean, then redirects to the new-or-update question once parsing completes', async () => {
+    test('has a link to check progress, and none to continue, while the scan is pending', async () => {
+      const { uploadId, cookie } = await startMigration(server, await loginAsDevUser(server))
+
+      nock(CDP_UPLOADER_URL).get(`/status/${uploadId}`).reply(statusCodes.HTTP_STATUS_OK, uploadStatusResponse({ uploadStatus: 'pending' }))
+
+      const res = await server.inject({ method: 'GET', url: PROCESSING_URL, headers: { cookie } })
+
+      const page = pageOf(res.payload)
+      expect(page.getByRole('link', { name: 'check progress' })).toHaveAttribute('href', PROCESSING_URL)
+      expect(page.queryByRole('link', { name: 'Continue to the guide\'s details' })).not.toBeInTheDocument()
+      expect(page.document.querySelector('noscript')).not.toBeInTheDocument()
+    })
+
+    test('shows the parsing stage once scanning is clean, then the file as checked, with a link to continue, once parsing completes', async () => {
       const { uploadId, cookie } = await startMigration(server, await loginAsDevUser(server))
 
       nock(CDP_UPLOADER_URL)
@@ -135,8 +147,11 @@ describe('upload guide processing page', () => {
         headers: { cookie: mergeCookies(cookie, first.headers['set-cookie']) }
       })
 
-      expect(second.statusCode).toBe(statusCodes.HTTP_STATUS_FOUND)
-      expect(second.headers.location).toBe('/create-guidance/upload-guide/new-or-update')
+      const checked = pageOf(second.payload)
+      expect(second.statusCode).toBe(statusCodes.HTTP_STATUS_OK)
+      expect(checked.getByRole('progressbar', { name: 'File scanned successfully' })).toHaveAttribute('aria-valuenow', '100')
+      expect(checked.getByRole('link', { name: 'Continue to the guide\'s details' })).toHaveAttribute('href', '/create-guidance/upload-guide/new-or-update')
+      expect(checked.queryByRole('link', { name: 'check progress' })).not.toBeInTheDocument()
       expect(nock.pendingMocks()).toEqual([])
     })
 
@@ -152,6 +167,7 @@ describe('upload guide processing page', () => {
       expect(errorSummaryOf(page).getByRole('heading', { name: 'There is a problem' })).toBeInTheDocument()
       expect(page.getByRole('alert')).toHaveTextContent('The selected file contains a virus')
       expect(page.getByRole('progressbar', { name: 'File rejected' })).toBeInTheDocument()
+      expect(page.getByRole('link', { name: 'Go back to upload a document' })).toHaveAttribute('href', '/create-guidance/upload-guide')
       expect(page.getByRole('link', { name: 'Start over' })).toHaveAttribute('href', '/create-guidance/start-over?returnUrl=%2Fcreate-guidance%2Fupload-guide%2Fprocessing')
       expect(page.document.title).toMatch(/^Error: Document upload/)
       expect(page.document.querySelector('meta[http-equiv="refresh"]')).not.toBeInTheDocument()
@@ -218,15 +234,15 @@ describe('upload guide processing page', () => {
       expect(nock.pendingMocks()).toEqual([])
     })
 
-    test('treats a submission with no file as a failure, not a success', async () => {
+    test('sends a submission with no file back to the upload form, not on to the guide\'s details', async () => {
       const { uploadId, cookie } = await startMigration(server, await loginAsDevUser(server))
 
       nock(CDP_UPLOADER_URL).get(`/status/${uploadId}`).reply(statusCodes.HTTP_STATUS_OK, uploadStatusResponse({ uploadStatus: 'ready', form: {}, numberOfRejectedFiles: 0 }))
 
       const res = await server.inject({ method: 'GET', url: PROCESSING_URL, headers: { cookie } })
 
-      expect(res.statusCode).toBe(statusCodes.HTTP_STATUS_OK)
-      expect(pageOf(res.payload).getByRole('alert')).toHaveTextContent(UPLOAD_STEP_MESSAGES.noFile)
+      expect(res.statusCode).toBe(statusCodes.HTTP_STATUS_FOUND)
+      expect(res.headers.location).toBe('/create-guidance/upload-guide')
     })
 
     test('explains when cdp-uploader no longer knows the upload', async () => {
@@ -335,7 +351,7 @@ describe('upload guide processing page', () => {
       expect(nock.pendingMocks()).toEqual([])
     })
 
-    test('a rejected upload stays failed on reload - only starting over clears it', async () => {
+    test('a rejected upload stays failed on reload, until the upload form is opened again, which starts a fresh upload', async () => {
       const first = await startMigration(server, await loginAsDevUser(server), 'u-rejected')
 
       nock(CDP_UPLOADER_URL).get('/status/u-rejected').reply(statusCodes.HTTP_STATUS_OK, rejectedStatus())
@@ -345,26 +361,28 @@ describe('upload guide processing page', () => {
 
       const cookie = mergeCookies(first.cookie, failed.headers['set-cookie'])
 
-      // Reloading the upload form sends the user back to the same rejection
-      // rather than silently starting a fresh upload or rendering a form for
-      // the spent one - no /initiate mock is set up, so any attempt to
-      // reinitiate would fail the test via unmatched nock.
       nock(CDP_UPLOADER_URL).get('/status/u-rejected').reply(statusCodes.HTTP_STATUS_OK, rejectedStatus())
 
-      const reload = await server.inject({ method: 'GET', url: '/create-guidance/upload-guide', headers: { cookie } })
+      const reload = await server.inject({ method: 'GET', url: PROCESSING_URL, headers: { cookie } })
 
-      expect(reload.statusCode).toBe(statusCodes.HTTP_STATUS_FOUND)
-      expect(reload.headers.location).toBe(PROCESSING_URL)
-
-      nock(CDP_UPLOADER_URL).get('/status/u-rejected').reply(statusCodes.HTTP_STATUS_OK, rejectedStatus())
-
-      const page = await server.inject({ method: 'GET', url: PROCESSING_URL, headers: { cookie } })
-
-      const shown = pageOf(page.payload)
-      expect(page.statusCode).toBe(statusCodes.HTTP_STATUS_OK)
+      const shown = pageOf(reload.payload)
+      expect(reload.statusCode).toBe(statusCodes.HTTP_STATUS_OK)
       expect(shown.getByRole('alert')).toHaveTextContent('The selected file contains a virus')
-      expect(shown.getByRole('link', { name: 'Start over' })).toHaveAttribute('href', '/create-guidance/start-over?returnUrl=%2Fcreate-guidance%2Fupload-guide%2Fprocessing')
-      expect(shown.document.querySelector('form[action$="/upload-and-scan/u-rejected"]')).not.toBeInTheDocument()
+
+      // The link the failure shows goes to the upload form, which gives a
+      // form for a fresh upload, not the spent one.
+      nock(CDP_UPLOADER_URL).get('/status/u-rejected').reply(statusCodes.HTTP_STATUS_OK, rejectedStatus())
+      nock(CDP_UPLOADER_URL).post('/initiate').reply(statusCodes.HTTP_STATUS_OK, initiateUploadResponse({ uploadId: 'u-fresh' }))
+
+      const back = await server.inject({
+        method: 'GET',
+        url: shown.getByRole('link', { name: 'Go back to upload a document' }).getAttribute('href'),
+        headers: { cookie }
+      })
+
+      const form = pageOf(back.payload).getByLabelText('Upload a file').form
+      expect(back.statusCode).toBe(statusCodes.HTTP_STATUS_OK)
+      expect(form).toHaveAttribute('action', '/upload-and-scan/u-fresh')
       expect(nock.pendingMocks()).toEqual([])
     })
   })

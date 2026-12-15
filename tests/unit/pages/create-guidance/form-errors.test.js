@@ -1,4 +1,4 @@
-import { mapValidationError } from '../../../../src/pages/create-guidance/form-errors.js'
+import { mapValidationError, titleFor } from '../../../../src/pages/create-guidance/form-errors.js'
 
 describe('#mapValidationError', () => {
   test('maps each detail to an inline error and a summary link, defaulting the href to the field name', () => {
@@ -65,5 +65,15 @@ describe('#mapValidationError', () => {
 
   test('returns empty structures when there are no details', () => {
     expect(mapValidationError({ details: [] })).toEqual({ errors: {}, errorList: [] })
+  })
+})
+
+describe('#titleFor', () => {
+  test('is the heading when the form has no errors', () => {
+    expect(titleFor('Owner and purpose', [])).toBe('Owner and purpose')
+  })
+
+  test('says "Error: " before the heading when the form has errors', () => {
+    expect(titleFor('Owner and purpose', [{ text: 'Enter an email address', href: '#owner' }])).toBe('Error: Owner and purpose')
   })
 })

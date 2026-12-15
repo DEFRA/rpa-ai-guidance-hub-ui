@@ -73,7 +73,9 @@ describe('#hubController', () => {
         words: '',
         search: null,
         searchUnavailable: false,
-        wordsTooLong: false
+        wordsTooLong: false,
+        heading: 'RPA Guidance hub',
+        pageTitle: 'RPA Guidance Hub'
       })
       expect(code).toHaveBeenCalledWith(statusCodes.HTTP_STATUS_OK)
     })

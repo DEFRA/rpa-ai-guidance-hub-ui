@@ -2,6 +2,7 @@ import { constants as statusCodes } from 'node:http2'
 import { within } from '@testing-library/dom'
 import nock from 'nock'
 import { createServer } from '../../../../../../../src/server/server.js'
+import { crumbOf, crumbsOf, postWithCrumb } from '../../../../../helpers/crumb.js'
 import { loginAsDevUser } from '../../../../../helpers/login.js'
 import { mergeCookies } from '../../../../../helpers/cookies.js'
 import { errorSummaryOf, pageOf, summaryValueOf } from '../../../../../helpers/page.js'
@@ -33,6 +34,8 @@ const GUIDANCE_API_BASE_URL = config.get('guidanceApi.baseUrl')
 const CHECK_ANSWERS_URL = '/create-guidance/upload-guide/metadata/check-answers'
 const CONVERTED_URL = '/create-guidance/upload-guide/converted'
 const CHOICE_URL = '/create-guidance/upload-guide/new-or-update'
+// Where the page's own "Start over" link goes.
+const START_OVER_URL = '/create-guidance/start-over?returnUrl=%2Fcreate-guidance%2Fupload-guide%2Fmetadata%2Fcheck-answers'
 const GUIDE_ID = '0199b8a2-4c1e-7b3a-9d2f-6a1e3c5b7d90'
 
 // What converting sends for the answers `completeAllMetadata` gives.
@@ -148,6 +151,16 @@ describe('#checkAnswersController Integration', () => {
       expect(purpose.getByRole('link', { name: /^Change/ })).toHaveAttribute('href', '/create-guidance/upload-guide/metadata/purpose?from=check')
     })
 
+    test('GET sends the CSRF token', async () => {
+      const cookie = await completeAllMetadata(server, await loginAsDevUser(server))
+      mockReferenceData()
+      nock(GUIDANCE_API_BASE_URL).get('/guides/staging/file-1').once().reply(statusCodes.HTTP_STATUS_OK, stagedDocumentResponse({ parsingStatus: 'complete' }))
+
+      const { payload } = await server.inject({ method: 'GET', url: CHECK_ANSWERS_URL, headers: { cookie } })
+
+      expect(crumbsOf(pageOf(payload).document)).toEqual(new Set([crumbOf(cookie)]))
+    })
+
     test('GET says in a card that the upload is a new guide, with a Change link to choose again', async () => {
       const cookie = await uploadReadyToConvert(server)
 
@@ -205,8 +218,7 @@ describe('#checkAnswersController Integration', () => {
        * Select Convert document on the check page.
        */
       function submit (cookie) {
-        return server.inject({
-          method: 'POST',
+        return postWithCrumb(server, {
           url: CHECK_ANSWERS_URL,
           payload: {},
           headers: { cookie }
@@ -237,8 +249,7 @@ describe('#checkAnswersController Integration', () => {
       }
 
       async function chooseNewGuide (cookie) {
-        const response = await server.inject({
-          method: 'POST',
+        const response = await postWithCrumb(server, {
           url: CHOICE_URL,
           payload: { kind: 'new', q: '' },
           headers: { cookie }
@@ -348,8 +359,7 @@ describe('#checkAnswersController Integration', () => {
           .get('/reference/schemes')
           .reply(statusCodes.HTTP_STATUS_OK, schemesResponse())
 
-        const changed = await server.inject({
-          method: 'POST',
+        const changed = await postWithCrumb(server, {
           url: '/create-guidance/upload-guide/metadata',
           payload: {
             guideTitle: 'Another Guide Title',
@@ -406,7 +416,7 @@ describe('#checkAnswersController Integration', () => {
         expect(pageOf(response.payload).getByRole('heading', { level: 1 })).toHaveTextContent('Check the details before you convert')
       })
 
-      test('POST redisplays check answers saying that someone saved a newer version first, when the guide has one', async () => {
+      test('POST redisplays check answers saying that someone saved a newer version first, with a link to the guide to check it, when the guide has one', async () => {
         const cookie = await uploadReadyToConvert(server, { updates: guide })
         const newer = guideResponse({
           id: GUIDE_ID,
@@ -432,8 +442,9 @@ describe('#checkAnswersController Integration', () => {
 
         const response = await submit(cookie)
 
+        const errors = errorSummaryOf(pageOf(response.payload))
         expect(response.statusCode).toBe(statusCodes.HTTP_STATUS_BAD_REQUEST)
-        expect(pageOf(response.payload).getByRole('alert')).toHaveTextContent(REFUSAL_MESSAGES.replacedFirst('Claiming the SFI payment'))
+        expect(errors.getByRole('link', { name: REFUSAL_MESSAGES.replacedFirst('Claiming the SFI payment') })).toHaveAttribute('href', `/guides/${GUIDE_ID}`)
       })
 
       test('POST still explains an unfinished parse, when the guide has no newer version', async () => {
@@ -458,7 +469,7 @@ describe('#checkAnswersController Integration', () => {
         expect(pageOf(response.payload).getByRole('alert')).toHaveTextContent(REFUSAL_MESSAGES[RESULTS.PARSE_PENDING])
       })
 
-      test('POST says the document is kept for the guide chosen first, when its file is kept for another guide', async () => {
+      test('POST says the document is kept for the guide chosen first, with a link to choose the guide again, when its file is kept for another guide', async () => {
         const cookie = await uploadReadyToConvert(server, { updates: guide })
 
         mockReferenceData()
@@ -479,8 +490,9 @@ describe('#checkAnswersController Integration', () => {
 
         const response = await submit(cookie)
 
+        const errors = errorSummaryOf(pageOf(response.payload))
         expect(response.statusCode).toBe(statusCodes.HTTP_STATUS_BAD_REQUEST)
-        expect(pageOf(response.payload).getByRole('alert')).toHaveTextContent(REFUSAL_MESSAGES[RESULTS.KEPT_FOR_ANOTHER])
+        expect(errors.getByRole('link', { name: REFUSAL_MESSAGES[RESULTS.KEPT_FOR_ANOTHER] })).toHaveAttribute('href', CHOICE_URL)
       })
 
       test('POST says the document is kept for the guide chosen first, when New guide is chosen after a failed submission', async () => {
@@ -547,6 +559,14 @@ describe('#checkAnswersController Integration', () => {
 
           expect(main).toHaveTextContent(LIVE)
           expect(main).not.toHaveTextContent(/draft/)
+        })
+
+        test('links View the guidance to the guide the new version is of', async () => {
+          const { cookie } = await convert(statusCodes.HTTP_STATUS_OK, createdGuideResponse({ id: GUIDE_ID }))
+
+          const main = await confirmation(cookie)
+
+          expect(main.querySelector(`a[href="/guides/${GUIDE_ID}"]`)).toHaveTextContent('View the guidance')
         })
 
         test('says the new version is live for everyone, and not a draft, once its save in the background is complete', async () => {
@@ -617,8 +637,7 @@ describe('#checkAnswersController Integration', () => {
         .get('/reference/schemes')
         .reply(statusCodes.HTTP_STATUS_OK, schemesResponse())
 
-      const postChangeResponse = await server.inject({
-        method: 'POST',
+      const postChangeResponse = await postWithCrumb(server, {
         url: '/create-guidance/upload-guide/metadata?from=check',
         payload: { guideTitle: 'Updated Guide Title', versionNumber: '1.0', schemes: ['sustainable-farming-incentive-sfi'] },
         headers: { cookie }
@@ -638,8 +657,7 @@ describe('#checkAnswersController Integration', () => {
         .post('/guides', CONVERSION_REQUEST)
         .reply(statusCodes.HTTP_STATUS_CREATED, createdGuideResponse())
 
-      const response = await server.inject({
-        method: 'POST',
+      const response = await postWithCrumb(server, {
         url: CHECK_ANSWERS_URL,
         payload: {},
         headers: { cookie }
@@ -669,8 +687,7 @@ describe('#checkAnswersController Integration', () => {
         .post('/guides', { ...CONVERSION_REQUEST, sourceLink })
         .reply(statusCodes.HTTP_STATUS_CREATED, createdGuideResponse())
 
-      const response = await server.inject({
-        method: 'POST',
+      const response = await postWithCrumb(server, {
         url: CHECK_ANSWERS_URL,
         payload: {},
         headers: { cookie }
@@ -703,7 +720,7 @@ describe('#checkAnswersController Integration', () => {
           .post('/guides')
           .reply(statusCodes.HTTP_STATUS_ACCEPTED, saving({}), { location: '/guides/staging/file-1' })
 
-        const response = await server.inject({ method: 'POST', url: CHECK_ANSWERS_URL, payload: {}, headers: { cookie } })
+        const response = await postWithCrumb(server, { url: CHECK_ANSWERS_URL, payload: {}, headers: { cookie } })
 
         return { response, cookie: mergeCookies(cookie, response.headers['set-cookie']) }
       }
@@ -736,6 +753,16 @@ describe('#checkAnswersController Integration', () => {
         expect(shown.document.querySelector('[data-module="app-progress"]')).toHaveAttribute('data-poll-url', '/create-guidance/upload-guide/converting/status')
       })
 
+      test('the converting page has a link to check progress, which opens the converting page again', async () => {
+        const { cookie } = await submit()
+
+        const page = await converting(cookie, saving({ saveStepsCompleted: 37, saveStepsTotal: 74 }))
+
+        const shown = pageOf(page.result)
+        expect(shown.getByRole('link', { name: 'check progress' })).toHaveAttribute('href', CONVERTING_URL)
+        expect(shown.document.querySelector('noscript')).not.toBeInTheDocument()
+      })
+
       test('the page gets the progress again from the status the browser polls', async () => {
         const { cookie } = await submit()
         nock(GUIDANCE_API_BASE_URL)
@@ -763,6 +790,20 @@ describe('#checkAnswersController Integration', () => {
         expect(pageOf(confirmation.result).getByText('Complete Guide Title')).toHaveClass('govuk-panel__body')
       })
 
+      test('when the save is complete, the View the guidance button links to the guide the save made', async () => {
+        const { cookie } = await submit()
+        const saved = saving({ savingStatus: 'complete', saveStepsCompleted: 74, saveStepsTotal: 74 })
+
+        const page = await converting(cookie, saved)
+        const confirmation = await server.inject({
+          method: 'GET',
+          url: CONVERTED_URL,
+          headers: { cookie: mergeCookies(cookie, page.headers['set-cookie']) }
+        })
+
+        expect(pageOf(confirmation.result).getByRole('button', { name: 'View the guidance' })).toHaveAttribute('href', `/guides/${saved.documentId}`)
+      })
+
       test('when the save fails, the page shows an error that tells the user what to do next', async () => {
         const { cookie } = await submit()
 
@@ -775,7 +816,7 @@ describe('#checkAnswersController Integration', () => {
       })
     })
 
-    test('POST redisplays check answers asking for the document again when its upload has expired', async () => {
+    test('POST redisplays check answers asking for the document again, with a link to start over, when its upload has expired', async () => {
       const devCookie = await loginAsDevUser(server)
       const cookie = await completeAllMetadata(server, devCookie)
 
@@ -787,21 +828,21 @@ describe('#checkAnswersController Integration', () => {
         .post('/guides')
         .reply(statusCodes.HTTP_STATUS_NOT_FOUND, { detail: 'No staged file file-1: never delivered, or expired' })
 
-      const response = await server.inject({
-        method: 'POST',
+      const response = await postWithCrumb(server, {
         url: CHECK_ANSWERS_URL,
         payload: {},
         headers: { cookie }
       })
 
+      const errors = errorSummaryOf(pageOf(response.payload))
       expect(response.statusCode).toBe(statusCodes.HTTP_STATUS_BAD_REQUEST)
-      expect(pageOf(response.payload).getByRole('alert')).toHaveTextContent(REFUSAL_MESSAGES[RESULTS.UPLOAD_EXPIRED])
+      expect(errors.getByRole('link', { name: REFUSAL_MESSAGES[RESULTS.UPLOAD_EXPIRED] })).toHaveAttribute('href', START_OVER_URL)
     })
 
     test.each([
-      ['unfinished', 'in_progress', REFUSAL_MESSAGES[RESULTS.PARSE_PENDING]],
-      ['failed', 'failed', REFUSAL_MESSAGES[RESULTS.PARSE_FAILED]]
-    ])('POST redisplays check answers explaining why when the document parse is %s', async (_, parsingStatus, message) => {
+      ['unfinished', 'to the Convert document button', 'in_progress', REFUSAL_MESSAGES[RESULTS.PARSE_PENDING], '#convert-document'],
+      ['failed', 'to start over', 'failed', REFUSAL_MESSAGES[RESULTS.PARSE_FAILED], START_OVER_URL]
+    ])('POST redisplays check answers explaining why when the document parse is %s, with a link %s', async (_status, _where, parsingStatus, message, href) => {
       const devCookie = await loginAsDevUser(server)
       const cookie = await completeAllMetadata(server, devCookie)
 
@@ -814,15 +855,17 @@ describe('#checkAnswersController Integration', () => {
         .times(2)
         .reply(statusCodes.HTTP_STATUS_OK, stagedDocumentResponse({ parsingStatus }))
 
-      const response = await server.inject({
-        method: 'POST',
+      const response = await postWithCrumb(server, {
         url: CHECK_ANSWERS_URL,
         payload: {},
         headers: { cookie }
       })
 
+      const page = pageOf(response.payload)
       expect(response.statusCode).toBe(statusCodes.HTTP_STATUS_BAD_REQUEST)
-      expect(pageOf(response.payload).getByRole('alert')).toHaveTextContent(message)
+      expect(errorSummaryOf(page).getByRole('link', { name: message })).toHaveAttribute('href', href)
+      // What '#convert-document' names: the button the first message says to select again.
+      expect(page.getByRole('button', { name: 'Convert document' })).toHaveAttribute('id', 'convert-document')
     })
 
     test('POST waits for a conversion slower than the API client\'s timeout, then starts a new guide', async () => {
@@ -838,8 +881,7 @@ describe('#checkAnswersController Integration', () => {
           .delay(300)
           .reply(statusCodes.HTTP_STATUS_CREATED, createdGuideResponse())
 
-        const response = await server.inject({
-          method: 'POST',
+        const response = await postWithCrumb(server, {
           url: CHECK_ANSWERS_URL,
           payload: {},
           headers: { cookie }
@@ -854,7 +896,7 @@ describe('#checkAnswersController Integration', () => {
       }
     })
 
-    test('POST redisplays check answers with an error summary when a saved answer is no longer a valid reference option', async () => {
+    test('POST redisplays check answers with an error summary, and "Error: " first in the page title, when a saved answer is no longer a valid reference option', async () => {
       const devCookie = await loginAsDevUser(server)
       const cookie = await completeAllMetadata(server, devCookie)
 
@@ -876,17 +918,19 @@ describe('#checkAnswersController Integration', () => {
         .get('/guides/staging/file-1')
         .reply(statusCodes.HTTP_STATUS_OK, stagedDocumentResponse())
 
-      const response = await server.inject({
-        method: 'POST',
+      const response = await postWithCrumb(server, {
         url: CHECK_ANSWERS_URL,
         payload: {},
         headers: { cookie }
       })
 
-      const errors = errorSummaryOf(pageOf(response.payload))
+      const page = pageOf(response.payload)
+      const errors = errorSummaryOf(page)
       expect(response.statusCode).toBe(statusCodes.HTTP_STATUS_BAD_REQUEST)
       expect(errors.getByRole('heading', { name: 'There is a problem' })).toBeInTheDocument()
       expect(errors.getByRole('link', { name: METADATA_MESSAGES.schemeRequired })).toBeInTheDocument()
+      expect(page.document.title).toBe('Error: Check the details before you convert | RPA Guidance Hub')
+      expect(page.getByRole('heading', { level: 1, name: 'Check the details before you convert' })).toBeInTheDocument()
     })
   })
 
@@ -902,8 +946,7 @@ describe('#checkAnswersController Integration', () => {
     })
 
     test('POST redirects to /', async () => {
-      const response = await server.inject({
-        method: 'POST',
+      const response = await postWithCrumb(server, {
         url: CHECK_ANSWERS_URL,
         payload: {}
       })

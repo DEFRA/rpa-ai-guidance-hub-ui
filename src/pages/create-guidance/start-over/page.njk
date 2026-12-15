@@ -19,6 +19,7 @@
       {% include "create-guidance/common/guide-summary-cards.njk" %}
 
       <form method="post">
+        {% include "common/csrf-field.njk" %}
         {{ govukButton({
           text: "Start over",
           classes: "govuk-button--warning"

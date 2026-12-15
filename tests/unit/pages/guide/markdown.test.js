@@ -95,7 +95,7 @@ describe('renderMarkdownFallback', () => {
   })
 
   test('gives the headings the ids it is given, in order, escaped', () => {
-    const html = renderMarkdownFallback('### One\n\ntext\n\n#### Two\n\n### Three', ['one', 'a"b'])
+    const html = renderMarkdownFallback('### One\n\ntext\n\n#### Two\n\n### Three', { headingIds: ['one', 'a"b'] })
 
     expect(html).toContain('<h3 id="one">One</h3>')
     expect(html).toContain('<h4 id="a&quot;b">Two</h4>')

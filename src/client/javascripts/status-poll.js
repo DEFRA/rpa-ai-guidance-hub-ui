@@ -6,11 +6,12 @@
  * or the poll has run for longer than MAX_POLL_DURATION_MS. Uses chained
  * `setTimeout` calls so requests never overlap.
  *
+ * The page never moves on by itself: once the server reports completion it
+ * shows the panel's link, for the user to follow in their own time.
  */
 
 const START_DELAY_MS = 1000
 const POLL_INTERVAL_MS = 5000
-const REDIRECT_DELAY_MS = 1500
 const MAX_POLL_DURATION_MS = 2 * 60 * 1000
 // The polling limit is only checked between requests, so a request that hangs
 // is given up after this, and polled again.
@@ -55,7 +56,7 @@ function initPolling () {
  * percentage is rendered server-side via a nonce-authorized stylesheet, so
  * nothing to apply here.
  *
- * @param {HTMLElement} panel - Element carrying `data-poll-url` and `data-redirect-url`
+ * @param {HTMLElement} panel - Element carrying `data-poll-url`
  */
 function _setupPolling (panel) {
   if (panel.querySelector(`.${ERROR_CLASS}`)) {
@@ -80,12 +81,8 @@ async function _poll (panel, deadline) {
     _render(panel, state)
   }
 
-  if (state?.isComplete) {
-    setTimeout(() => globalThis.location.assign(panel.dataset.redirectUrl), REDIRECT_DELAY_MS)
-    return
-  }
-
-  if (state?.isError) {
+  // Either way the panel now says so, and its link is the way on.
+  if (state?.isComplete || state?.isError) {
     return
   }
 

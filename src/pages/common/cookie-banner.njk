@@ -17,12 +17,14 @@
     </div>
     <div class="govuk-button-group">
       <form method="post" action="/cookies/accept">
+        {% include "common/csrf-field.njk" %}
         <input type="hidden" name="returnUrl" value="{{ currentUrl }}">
         <button type="submit" class="govuk-button" data-module="govuk-button" name="cookies" value="accept">
           Accept analytics cookies
         </button>
       </form>
       <form method="post" action="/cookies/reject">
+        {% include "common/csrf-field.njk" %}
         <input type="hidden" name="returnUrl" value="{{ currentUrl }}">
         <button type="submit" class="govuk-button" data-module="govuk-button" name="cookies" value="reject">
           Reject analytics cookies

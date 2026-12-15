@@ -1,5 +1,4 @@
 {% extends "common/layout.njk" %}
-{% from "govuk/components/warning-text/macro.njk" import govukWarningText %}
 {% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
 
 {% block head %}
@@ -14,9 +13,7 @@
 {% block content %}
   <div class="govuk-grid-row">
     <div class="govuk-grid-column-two-thirds app-content">
-      <div data-module="app-progress"
-        data-poll-url="{{ pollUrl }}"
-        data-redirect-url="{{ redirectUrl }}">
+      <div data-module="app-progress" data-poll-url="{{ pollUrl }}">
 
         <div data-progress-error{% if not isError %} hidden{% endif %}>
           {% set errorSummaryHtml %}
@@ -34,13 +31,6 @@
 
         <p class="govuk-body" data-progress-intro{% if isError %} hidden{% endif %}>We are saving the document and each of its pictures. A document with many pictures can take a minute or two.</p>
 
-        <noscript>
-          {{ govukWarningText({
-            text: "JavaScript is required for this page to automatically refresh. Refresh manually to see updates.",
-            iconFallbackText: "Warning"
-          }) }}
-        </noscript>
-
         <div class="app-progress{{ ' app-progress--error' if isError }}">
           <p class="app-progress__status" id="conversion-status-label" data-progress-label role="status">{{ label }}</p>
           <div class="app-progress__track" role="progressbar" aria-labelledby="conversion-status-label" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ percentage }}">
@@ -48,7 +38,10 @@
           </div>
         </div>
 
-        <p class="govuk-body" data-progress-waiting{% if isError %} hidden{% endif %}>Do not close this page.</p>
+        {# The link is for when the page cannot update itself, as without JavaScript. #}
+        <p class="govuk-body" data-progress-waiting{% if isError %} hidden{% endif %}>
+          Do not close this page. If nothing happens, <a class="govuk-link" href="{{ convertingUrl }}">check progress</a>.
+        </p>
 
         <p class="govuk-body" data-progress-retry{% if not isError %} hidden{% endif %}>
           <a class="govuk-link" href="{{ checkAnswersUrl }}">Go back to check your answers</a>

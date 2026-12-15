@@ -35,6 +35,20 @@ describe('headingPinHtml', () => {
     expect(html).toContain('<span class="govuk-visually-hidden">Pin section: &lt;Pay&gt; &amp; claim</span>')
   })
 
+  test('sends the CSRF token, escaped, when it is given one', () => {
+    const csrf = { name: 'csrfToken', value: 'a"token' }
+
+    const html = headingPinHtml({ guideId: GUIDE, section: 'pay', returnTo: '/g', pinned: null }, 'Pay', csrf)
+
+    expect(html).toContain('<input type="hidden" name="csrfToken" value="a&quot;token">')
+  })
+
+  test('sends no token when it is not given one', () => {
+    const html = headingPinHtml({ guideId: GUIDE, section: 'pay', returnTo: '/g', pinned: null }, 'Pay')
+
+    expect(html).not.toContain('name="csrfToken"')
+  })
+
   test('once pinned, is filled and unpins the section from where the user\'s pins have it', () => {
     const pinned = { position: 2, sectionId: 'section-1', key: `${GUIDE}/section-1` }
 

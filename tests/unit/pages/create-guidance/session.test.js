@@ -263,16 +263,24 @@ describe('GuideUpload session helpers', () => {
 
     flashConvertedGuide(request, uploadTitled('Converted Guide'))
 
-    expect(takeConvertedGuide(request)).toEqual({ guideTitle: 'Converted Guide', isNewVersion: false })
+    expect(takeConvertedGuide(request)).toEqual({ guideTitle: 'Converted Guide', isNewVersion: false, guideId: null })
     expect(takeConvertedGuide(request)).toBeNull()
   })
 
-  test('takeConvertedGuide says when the guide converted is a new version of a guide', () => {
+  test('takeConvertedGuide gives the id of the new guide the upload was converted into', () => {
+    flashLikeYar()
+
+    flashConvertedGuide(request, uploadTitled('Converted Guide'), 'document-1')
+
+    expect(takeConvertedGuide(request)).toEqual({ guideTitle: 'Converted Guide', isNewVersion: false, guideId: 'document-1' })
+  })
+
+  test('takeConvertedGuide says when the guide converted is a new version of a guide, and gives that guide\'s id', () => {
     flashLikeYar()
 
     flashConvertedGuide(request, uploadTitled('Converted Guide', 'guide-1'))
 
-    expect(takeConvertedGuide(request)).toEqual({ guideTitle: 'Converted Guide', isNewVersion: true })
+    expect(takeConvertedGuide(request)).toEqual({ guideTitle: 'Converted Guide', isNewVersion: true, guideId: 'guide-1' })
   })
 
   test('takeConvertedGuide gives the latest guide when a second is converted before the first confirmation is seen', () => {
@@ -281,7 +289,7 @@ describe('GuideUpload session helpers', () => {
     flashConvertedGuide(request, uploadTitled('First Guide'))
     flashConvertedGuide(request, uploadTitled('Second Guide'))
 
-    expect(takeConvertedGuide(request)).toEqual({ guideTitle: 'Second Guide', isNewVersion: false })
+    expect(takeConvertedGuide(request)).toEqual({ guideTitle: 'Second Guide', isNewVersion: false, guideId: null })
     expect(takeConvertedGuide(request)).toBeNull()
   })
 })

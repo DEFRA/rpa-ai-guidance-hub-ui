@@ -5,6 +5,7 @@ import nock from 'nock'
 
 import { createServer } from '../../../../src/server/server.js'
 import { MISSING_ROLES_FLASH_KEY } from '../../../../src/server/access-control/hub-access.js'
+import { postWithCrumb } from '../../helpers/crumb.js'
 import { loginAsDevUser } from '../../helpers/login.js'
 import { pageOf, sideNavOf } from '../../helpers/page.js'
 
@@ -48,7 +49,11 @@ describe('Access control (Hub.Editor)', () => {
     vi.stubEnv('DEV_USER_ROLES', roles)
     const cookie = await loginAsDevUser(server)
 
-    return server.inject({ method, url, headers: { cookie }, payload: method === 'POST' ? {} : undefined })
+    if (method === 'POST') {
+      return postWithCrumb(server, { url, headers: { cookie }, payload: {} })
+    }
+
+    return server.inject({ method, url, headers: { cookie } })
   }
 
   // Follows a refusal's redirect as the browser would: the login cookie plus

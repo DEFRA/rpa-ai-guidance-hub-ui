@@ -116,17 +116,17 @@ describe('create-guidance service', () => {
     })
 
     test.each([
-      ['was rejected', rejected],
-      ['had no file', noFile],
-      ['is no longer known to cdp-uploader', null]
-    ])('reports UPLOAD_FAILED without starting a fresh upload when the existing one %s', async (_label, status) => {
+      ['was rejected', rejected, 'uploader:rejected'],
+      ['had no file', noFile, 'uploader:no-file'],
+      ['is no longer known to cdp-uploader', null, 'uploader:missing']
+    ])('initiates a fresh upload, and says how the last one failed, when the existing one %s', async (_label, status, failedStatusId) => {
       const upload = { hasUpload: () => true, activeUploadId: 'u-1' }
       getUploadStatus.mockResolvedValue(status)
+      initiateUpload.mockResolvedValue({ uploadId: 'u-2' })
 
       const result = await startMigration(upload)
 
-      expect(result).toEqual({ code: RESULTS.UPLOAD_FAILED })
-      expect(initiateUpload).not.toHaveBeenCalled()
+      expect(result).toEqual({ code: RESULTS.MIGRATION_STARTED, uploadId: 'u-2', failedStatusId })
     })
 
     test('passes the redirect, destination bucket, and callback to cdp-uploader', async () => {

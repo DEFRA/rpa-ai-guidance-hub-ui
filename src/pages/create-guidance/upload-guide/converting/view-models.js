@@ -25,10 +25,9 @@ class ConvertingViewModel {
     } = data
 
     this.pollUrl = POLL_URL
-    // Where the poll goes once the save is complete: this page, which then
-    // confirms the guide, so that happens in one place with or without
-    // JavaScript.
-    this.redirectUrl = CONVERTING_URL
+    // Where the page's links go, to check progress and to continue once the
+    // save is complete: this page, which then confirms the guide, so that
+    // happens in one place with or without JavaScript.
     this.convertingUrl = CONVERTING_URL
     this.checkAnswersUrl = CHECK_ANSWERS_URL
 

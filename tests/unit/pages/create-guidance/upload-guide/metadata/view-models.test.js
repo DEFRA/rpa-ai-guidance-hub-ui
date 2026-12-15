@@ -151,6 +151,22 @@ describe('#GuideDetailsViewModel', () => {
     expect(viewModel.lastModifiedDate).toBe('10 May 2026')
   })
 
+  test('fromSession() titles the page "The guide\'s details", with no "Error: "', () => {
+    const viewModel = GuideDetailsViewModel.fromSession()
+
+    expect(viewModel.pageTitle).toBe('The guide\'s details')
+  })
+
+  test('fromValidationError() says "Error: " first in the page title', () => {
+    const err = {
+      details: [{ path: ['guideTitle'], message: 'Enter the guidance title' }]
+    }
+
+    const viewModel = GuideDetailsViewModel.fromValidationError({ guideTitle: '' }, err)
+
+    expect(viewModel.pageTitle).toBe('Error: The guide\'s details')
+  })
+
   test('constructor defaults when initialized with no arguments', () => {
     const viewModel = new GuideDetailsViewModel()
 

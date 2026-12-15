@@ -169,7 +169,9 @@ async function loginAsPerfTestUser (request, h) {
 }
 
 /**
- * GET /logout — clears the session and redirects.
+ * GET /logout — clears the local session and the sign-in cookie, then ends
+ * the Entra single sign-on session so the next sign-in asks for an account.
+ * The sign-in cookie is cleared even when the session has expired.
  * @param {Hapi.Request} request
  * @param {Hapi.ResponseToolkit} h
  * @returns {Promise<any>}
@@ -178,12 +180,17 @@ async function logout (request, h) {
   if (request.auth.isAuthenticated) {
     const { sessionId } = request.auth.credentials
 
-    await request.yar.reset()
     await request.server.app.cache.drop(`auth-session:${sessionId}`)
-    request.cookieAuth.clear()
   }
 
-  return h.redirect('/')
+  await request.yar.reset()
+  request.cookieAuth.clear()
+
+  if (config.get('auth.provider') !== 'entra') {
+    return h.redirect('/')
+  }
+
+  return h.redirect(oidc.buildLogoutUrl())
 }
 
 /**
@@ -200,7 +207,7 @@ function _mockSessionToken (sub) {
   return Jwt.token.generate(
     { sub },
     { key: 'dev-auth-mock-key', algorithm: 'HS256' },
-    { ttlSec: config.get('session.cookie.ttl') / 1000 }
+    { ttlSec: config.get('session.auth.cookieTtl') / 1000 }
   )
 }
 

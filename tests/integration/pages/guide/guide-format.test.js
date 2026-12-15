@@ -9,6 +9,7 @@ import {
   guideResponse,
   userResponse
 } from '../../../fixtures/guidance-api.js'
+import { postWithCrumb } from '../../helpers/crumb.js'
 import { mergeCookies } from '../../helpers/cookies.js'
 import { loginAsDevUser } from '../../helpers/login.js'
 import { pageOf } from '../../helpers/page.js'
@@ -69,8 +70,7 @@ describe('A guide\'s format', () => {
   }
 
   function chooseFormat (format, returnTo, cookieToSend = cookie) {
-    return server.inject({
-      method: 'POST',
+    return postWithCrumb(server, {
       url: '/guides/format',
       headers: { cookie: cookieToSend },
       payload: { format, returnTo }

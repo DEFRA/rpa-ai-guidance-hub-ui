@@ -9,8 +9,11 @@ describe('sessionCache plugin', () => {
   test('derives cookie options from session config', () => {
     expect(sessionCache.options.cookieOptions).toEqual({
       password: config.get('session.cookie.password'),
+      path: '/',
       ttl: config.get('session.cookie.ttl'),
       isSecure: config.get('session.cookie.secure'),
+      isHttpOnly: true,
+      isSameSite: 'Lax',
       clearInvalid: true
     })
   })

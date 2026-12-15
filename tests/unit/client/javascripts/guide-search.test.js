@@ -328,6 +328,46 @@ describe('stepping between the matches', () => {
     })
   })
 
+  describe('on a page that comes back with a notice above it, as when a pin was not saved', () => {
+    // The notice as the layout draws it, given the focus as GOV.UK Frontend
+    // gives an alert's, with the page opened at its title.
+    function searchUnderNotice () {
+      window.history.replaceState(null, '', '#pin-not-saved-title')
+      document.body.innerHTML = `
+        <div class="govuk-notification-banner app-layout__notice" role="alert" tabindex="-1">
+          <h2 class="govuk-notification-banner__title" id="pin-not-saved-title">Important</h2>
+          <p>Your pin was not saved. Try again.</p>
+        </div>
+        ${searched()}${placedPage()}`
+      const notice = within(document.body).getByRole('alert')
+      notice.focus()
+      initGuideSearch()
+
+      return notice
+    }
+
+    test('leaves the focus on the notice and the page where it is, every match marked but none current', () => {
+      const scrolled = vi.spyOn(window, 'scrollBy').mockImplementation(() => {}).mockName('window.scrollBy')
+      window.Range.prototype.getBoundingClientRect = () => ({ top: 2000, bottom: 2020 })
+
+      const notice = searchUnderNotice()
+
+      expect(document.activeElement).toBe(notice)
+      expect(scrolled).not.toHaveBeenCalled()
+      expect(painted.get('guide-keyword-match').ranges).toHaveLength(4)
+      expect(currentText()).toEqual([])
+      expect(positionText()).toBe('')
+    })
+
+    test('goes to the first match with Next, as the search controls are there to use', () => {
+      searchUnderNotice()
+
+      document.querySelector('[data-guide-search-step="next"]').click()
+
+      expect(positionText()).toBe('Match 1 of 4')
+    })
+  })
+
   test('goes to the next match with Next, and round from the last to the first', () => {
     searchAt(placedPage())
     const next = document.querySelector('[data-guide-search-step="next"]')

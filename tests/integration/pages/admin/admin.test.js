@@ -5,6 +5,7 @@ import nock from 'nock'
 import { config } from '../../../../src/config/config.js'
 import { createServer } from '../../../../src/server/server.js'
 import { findTheUserInTheApi } from '../../helpers/admin-api.js'
+import { postWithCrumb } from '../../helpers/crumb.js'
 import { loginAsDevUser } from '../../helpers/login.js'
 import { pageOf, sideNavOf } from '../../helpers/page.js'
 import {
@@ -48,12 +49,11 @@ describe('Admin area (Hub.Admin)', () => {
   }
 
   function injectWith (cookie, method, url) {
-    return server.inject({
-      method,
-      url,
-      headers: { cookie },
-      payload: method === 'POST' ? {} : undefined
-    })
+    if (method === 'POST') {
+      return postWithCrumb(server, { url, headers: { cookie }, payload: {} })
+    }
+
+    return server.inject({ method, url, headers: { cookie } })
   }
 
   function mockTheHub () {

@@ -99,6 +99,17 @@ test('sends a change straight away', async () => {
   expect(received).toEqual([{ sideNavWidth: '300' }])
 })
 
+test('sends the page\'s CSRF token with a change', async () => {
+  document.head.innerHTML = '<meta name="csrf-token" content="a-token" data-field="csrfToken">'
+  preferencesAnswer(204)
+
+  new PreferenceSaver().save({ sideNavWidth: 300 })
+  await pass(0)
+  document.head.innerHTML = ''
+
+  expect(received).toEqual([{ sideNavWidth: '300', csrfToken: 'a-token' }])
+})
+
 test('sends changes made while one is on its way after it, keeping only the latest of each', async () => {
   const answer = holdAnswer()
   preferencesAnswer(204, answer.held)

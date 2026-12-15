@@ -1,8 +1,9 @@
-import { mapValidationError } from '../../../form-errors.js'
+import { mapValidationError, titleFor } from '../../../form-errors.js'
 import { toCheckboxOptions, toOptionValues } from '../view-helpers.js'
 
 const BACK_URL = '/create-guidance/upload-guide/metadata'
 const FORM_ACTION = '/create-guidance/upload-guide/metadata/purpose'
+const HEADING = 'Owner and purpose'
 
 const FIELD_HREF_MAP = {
   owner: '#owner',
@@ -35,6 +36,7 @@ class OwnerAndPurposeViewModel {
     this.audienceOptions = toCheckboxOptions(data.audienceOptions)
     this.backUrl = data.backUrl || BACK_URL
     this.formAction = data.formAction || FORM_ACTION
+    this.pageTitle = titleFor(HEADING, this.errorList)
   }
 
   /**
@@ -92,7 +94,6 @@ class OwnerAndPurposeViewModel {
     })
   }
 
-  pageTitle = 'Owner and purpose'
   page = 'upload-guide-metadata'
 }
 
