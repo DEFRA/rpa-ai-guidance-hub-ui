@@ -109,6 +109,15 @@ describe('#guideController', () => {
     return guideAt(url)
   }
 
+  /**
+   * @param {ReturnType<typeof pageOf>} page
+   * @returns {ReturnType<typeof within>} The row above the title, which has the
+   *   guide's tags; the bar that repeats the title has them too
+   */
+  function topRowOf (page) {
+    return within(page.getByText(/^Updated /).parentElement)
+  }
+
   describe('GET /guides/{guideId}', () => {
     test('shows the title as the one main heading, with its version, Live tag and date', async () => {
       mockGuide()
@@ -118,8 +127,8 @@ describe('#guideController', () => {
       const page = pageOf(payload)
       expect(statusCode).toBe(statusCodes.HTTP_STATUS_OK)
       expect(within(page.document.body).getAllByRole('heading', { level: 1 })).toEqual([page.getByRole('heading', { level: 1, name: 'Claiming the SFI payment' })])
-      expect(page.getByText('Version 1.0')).toHaveClass('govuk-tag--green')
-      expect(page.getByText('Live')).toBeInTheDocument()
+      expect(topRowOf(page).getByText('Version 1.0')).toHaveClass('govuk-tag--green')
+      expect(topRowOf(page).getByText('Live')).toBeInTheDocument()
       expect(page.getByText('Updated 6 October 2026')).toBeInTheDocument()
     })
 
@@ -129,7 +138,7 @@ describe('#guideController', () => {
       const page = await guideAt()
 
       expect(page.queryByText(/^Version /)).not.toBeInTheDocument()
-      expect(page.getByText('Live').parentElement.querySelectorAll('.govuk-tag')).toHaveLength(1)
+      expect(topRowOf(page).getByText('Live').parentElement.querySelectorAll('.govuk-tag')).toHaveLength(1)
     })
 
     test('shows how far through each page of the guide the reader is, without an inline style', async () => {
@@ -370,7 +379,7 @@ describe('#guideController', () => {
 
       expect(button.form).toHaveAttribute('action', '/pin-toggle')
       expect(button.form).toHaveFormValues({ pin, returnTo: GUIDE_URL })
-      expect(button.form.parentElement).toContainElement(page.getByText('Live'))
+      expect(button.form.parentElement).toContainElement(topRowOf(page).getByText('Live'))
     })
 
     test('is not offered when the user\'s pins cannot be had', async () => {
