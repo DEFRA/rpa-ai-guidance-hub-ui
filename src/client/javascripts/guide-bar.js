@@ -51,7 +51,8 @@ function _scrollDirection (start) {
 
       if (direction !== UP && lowest - position > SMALL_SCROLL) {
         turn(UP, position)
-      } else if (direction !== DOWN && position - highest > SMALL_SCROLL) {
+      }
+      if (direction !== DOWN && position - highest > SMALL_SCROLL) {
         turn(DOWN, position)
       }
 
