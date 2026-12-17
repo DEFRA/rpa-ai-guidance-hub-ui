@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { within } from '@testing-library/dom'
 
-import { holdFocus, initGuideSearch, placeMatches, sameWords, steppedMatch } from '../../../../src/client/javascripts/guide-search.js'
+import { initGuideSearch, placeMatches, sameWords, steppedMatch } from '../../../../src/client/javascripts/guide-search.js'
 
 // The script listens on the document, which outlives each test: take off
 // what each test added, so one test's page does not answer another's keys.
@@ -41,35 +41,22 @@ describe('steppedMatch', () => {
   })
 })
 
-describe('holdFocus', () => {
-  function page (readyState) {
-    const listeners = []
+describe('the focus as the page loads', () => {
+  test('is put in the search box of a page loaded with a search', () => {
+    document.body.innerHTML = '<a href="#claims">Claims</a><form data-guide-search><input name="q" value="pay claims"></form>'
 
-    return {
-      document: { readyState },
-      addEventListener: (type, listener, options) => listeners.push({ type, listener, options }),
-      setTimeout: (callback) => callback(),
-      load: () => listeners.filter(({ type }) => type === 'load').forEach(({ listener }) => listener())
-    }
-  }
+    initGuideSearch()
 
-  test('puts the focus in the search box of a page loaded with a search, without scrolling', () => {
-    const input = { focus: vi.fn() }
-
-    holdFocus(input, page('complete'))
-
-    expect(input.focus).toHaveBeenCalledWith({ preventScroll: true })
+    expect(document.querySelector('input[name="q"]')).toHaveFocus()
   })
 
-  test('puts it back once the page has loaded, after whatever took it meanwhile', () => {
-    const input = { focus: vi.fn() }
-    const loading = page('interactive')
+  test('is left where it is on a page loaded without a search', () => {
+    document.body.innerHTML = '<a href="#claims">Claims</a><form data-guide-search><input name="q" value=""></form>'
+    document.querySelector('a').focus()
 
-    holdFocus(input, loading)
-    input.focus.mockClear()
-    loading.load()
+    initGuideSearch()
 
-    expect(input.focus).toHaveBeenCalledWith({ preventScroll: true })
+    expect(document.querySelector('a')).toHaveFocus()
   })
 })
 
@@ -297,7 +284,7 @@ describe('stepping between the matches', () => {
       expect(positionText()).toBe(position)
     })
 
-    test('stays after the last match, at a section after it, when the viewer draws the guide anew', async () => {
+    test('stays after the last match, at a section after it, when the guide\'s text is drawn anew', async () => {
       openedAt('checks')
       searchAt(placedPage(), MATCHES.slice(0, 3))
       const paintedFirst = painted.get('guide-keyword-match')
@@ -413,11 +400,11 @@ describe('stepping between the matches', () => {
     expect(count).toHaveAttribute('data-guide-search-first', '2')
   })
 
-  test('places the matches again when the viewer draws the guide anew, as it does after the script starts', async () => {
+  test('places the matches again when the guide\'s text is drawn anew', async () => {
     searchAt(placedPage())
     const text = document.querySelector('[data-guide-page="2"] .app-guide-markdown')
 
-    // The viewer replaces the server's HTML with its own, which has the same words.
+    // The section's HTML is replaced with a copy, which has the same words.
     text.replaceChildren(...text.cloneNode(true).childNodes)
 
     await vi.waitFor(() => {

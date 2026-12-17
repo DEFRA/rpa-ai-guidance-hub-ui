@@ -2,8 +2,8 @@
  * @module A heading's controls - its star, which pins its section, and its
  * bookmark, which bookmarks it to a case - and the line under it saying which
  * cases it is bookmarked to, as the prototype has them. Shared by the page's
- * own section headings, the server-rendered fallback and the client viewer,
- * so a heading looks the same whichever drew it.
+ * own section headings and the headings inside a section's Markdown, so a
+ * heading looks the same whichever drew it.
  */
 
 /**

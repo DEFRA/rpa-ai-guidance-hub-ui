@@ -1,9 +1,8 @@
 /**
  * @module The icon beside each of a guide's links to a Word document or a
- * folder, which opens the link's own page: where it goes now. Shared by the
- * server-drawn guide and the viewer, so both draw it beside the same links. A
- * link is found by its address and its words, not its place, so the two
- * renderers and the API need not agree on how many links come before it.
+ * folder, which opens the link's own page: where it goes now. A link is
+ * found by its address and its words, not its place, so the page and the API
+ * need not agree on how many links come before it.
  */
 
 /** The start of the icon's name, which then gives the link's words. */

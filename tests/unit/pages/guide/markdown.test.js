@@ -1,7 +1,7 @@
 import { within } from '@testing-library/dom'
 import { JSDOM } from 'jsdom'
 
-import { jsonScript, renderMarkdownFallback } from '../../../../src/pages/guide/markdown.js'
+import { renderMarkdownFallback } from '../../../../src/pages/guide/markdown.js'
 
 /**
  * @param {string} markdown
@@ -12,6 +12,24 @@ function fallbackOf (markdown) {
   const { document } = new JSDOM(`<body>${renderMarkdownFallback(markdown)}</body>`).window
 
   return within(document.body)
+}
+
+/**
+ * @param {string} markdown
+ * @returns {Array<[string, string]>} Each heading the Markdown is drawn with,
+ *   in order: its element's name and its words
+ */
+function headingsOf (markdown) {
+  return fallbackOf(markdown).getAllByRole('heading').map((heading) => [heading.tagName, heading.textContent])
+}
+
+/**
+ * @param {string} cell - A table cell, as the Markdown writes it
+ * @returns {HTMLTableCellElement} The cell as it is drawn, in a table with
+ *   one header and one row
+ */
+function cellOf (cell) {
+  return fallbackOf(`| Step |\n| --- |\n| ${cell} |`).getByRole('cell')
 }
 
 describe('renderMarkdownFallback', () => {
@@ -36,6 +54,12 @@ describe('renderMarkdownFallback', () => {
 
     expect(html).toContain('<u>only</u>')
     expect(html).toContain('<b>this</b><br>and <br/>that')
+  })
+
+  test('keeps superscript and subscript, which the guides write as tags', () => {
+    const html = renderMarkdownFallback('12 m<sup>2</sup> of H<sub>2</sub>O')
+
+    expect(html).toContain('12 m<sup>2</sup> of H<sub>2</sub>O')
   })
 
   test.each([
@@ -102,6 +126,98 @@ describe('renderMarkdownFallback', () => {
     expect(html).toContain('<h3>Three</h3>')
   })
 
+  describe('heading levels', () => {
+    test.each([['#'], ['##'], ['###'], ['#####']])('draws a first heading written as %s as an h3, under the section\'s h2', (marker) => {
+      expect(headingsOf(`${marker} First`)).toEqual([['H3', 'First']])
+    })
+
+    test('draws a heading at most a level below the one before, so no level is skipped', () => {
+      expect(headingsOf('### One\n\n##### Two\n\n###### Three')).toEqual([['H3', 'One'], ['H4', 'Two'], ['H5', 'Three']])
+    })
+
+    test('draws headings written at the same depth under one heading at the same level', () => {
+      expect(headingsOf('## One\n\n##### Two\n\n##### Three')).toEqual([['H3', 'One'], ['H4', 'Two'], ['H4', 'Three']])
+    })
+
+    test('comes back up to the level of the heading it is written level with', () => {
+      expect(headingsOf('## One\n\n### Two\n\n#### Three\n\n### Four\n\n## Five'))
+        .toEqual([['H3', 'One'], ['H4', 'Two'], ['H5', 'Three'], ['H4', 'Four'], ['H3', 'Five']])
+    })
+
+    test('draws nothing below an h6', () => {
+      expect(headingsOf('# One\n\n## Two\n\n### Three\n\n#### Four\n\n##### Five\n\n###### Six').map(([tag]) => tag))
+        .toEqual(['H3', 'H4', 'H5', 'H6', 'H6', 'H6'])
+    })
+
+    test('draws a heading in a quote by the same rule', () => {
+      expect(headingsOf('### One\n\n> # Note\n>\n> ##### Detail')).toEqual([['H3', 'One'], ['H3', 'Note'], ['H4', 'Detail']])
+    })
+  })
+
+  describe('tables', () => {
+    const TABLE = '| Code | Meaning |\n| --- | :-: |\n| H1 | On hold |'
+
+    test('marks the header row\'s cells as their columns\' headers, in the table\'s head', () => {
+      const headers = fallbackOf(TABLE).getAllByRole('columnheader')
+
+      expect(headers.map((header) => [header.textContent, header.getAttribute('scope'), header.closest('thead') !== null]))
+        .toEqual([['Code', 'col', true], ['Meaning', 'col', true]])
+    })
+
+    test('leaves the other rows\' cells as plain cells, in the table\'s body', () => {
+      const cells = fallbackOf(TABLE).getAllByRole('cell')
+
+      expect(cells.map((cell) => [cell.textContent, cell.hasAttribute('scope'), cell.closest('tbody') !== null]))
+        .toEqual([['H1', false, true], ['On hold', false, true]])
+    })
+
+    test('keeps a column\'s alignment on its header and its cells', () => {
+      const table = fallbackOf(TABLE)
+
+      expect(table.getByRole('columnheader', { name: 'Meaning' })).toHaveAttribute('align', 'center')
+      expect(table.getByRole('cell', { name: 'On hold' })).toHaveAttribute('align', 'center')
+      expect(table.getByRole('columnheader', { name: 'Code' })).not.toHaveAttribute('align')
+    })
+
+    test('draws the table alone in a wrapper of its own', () => {
+      const table = fallbackOf(TABLE).getByRole('table')
+
+      expect(table.parentElement).toHaveClass('app-guide-table')
+      expect(table.parentElement.children).toHaveLength(1)
+    })
+
+    test('draws a cell whose lines are all list items as that list', () => {
+      const cell = cellOf('- the area<br>- the **rate**')
+
+      expect(within(cell).getAllByRole('listitem').map((item) => item.innerHTML)).toEqual(['the area', 'the <strong>rate</strong>'])
+      expect(cell).not.toHaveTextContent('- ')
+      expect(cell.querySelector('br')).toBeNull()
+    })
+
+    test('keeps the lines before a cell\'s list above it, in a paragraph', () => {
+      const cell = cellOf('Check:<br>both of<br>- the area<br>- the rate')
+
+      expect(cell.innerHTML).toBe('<p>Check:<br>both of</p><ul><li>the area</li><li>the rate</li></ul>')
+    })
+
+    test.each([
+      ['a line after its first item is not an item', '- one<br>two'],
+      ['it has lines but no item', 'one<br>two'],
+      ['its dash is not at the start of a line', 'one - two']
+    ])('leaves a cell as it is written where %s', (_case, written) => {
+      const cell = cellOf(written)
+
+      expect(cell.innerHTML).toBe(written)
+    })
+
+    test('escapes raw HTML in a cell\'s list as it does anywhere else', () => {
+      const cell = cellOf('- <script>alert(1)</script><br>- two')
+
+      expect(cell.querySelector('script')).toBeNull()
+      expect(within(cell).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['<script>alert(1)</script>', 'two'])
+    })
+  })
+
   describe('coloured spans', () => {
     test.each([['red'], ['blue']])('colours text marked .%s, by class', (colour) => {
       const html = renderMarkdownFallback(`Complete the parts in [${colour}]{.${colour}}.`)
@@ -148,20 +264,5 @@ describe('renderMarkdownFallback', () => {
 
   test.each([[''], [null], [undefined]])('renders %j as nothing', (markdown) => {
     expect(renderMarkdownFallback(markdown)).toBe('')
-  })
-})
-
-describe('jsonScript', () => {
-  test('round-trips the value', () => {
-    const value = '## Heading\n\n"quoted" & more'
-
-    expect(JSON.parse(jsonScript(value))).toBe(value)
-  })
-
-  test('cannot close the script element or open a comment', () => {
-    const json = jsonScript('</script><script>alert(1)</script><!--')
-
-    expect(json).not.toContain('<')
-    expect(JSON.parse(json)).toBe('</script><script>alert(1)</script><!--')
   })
 })

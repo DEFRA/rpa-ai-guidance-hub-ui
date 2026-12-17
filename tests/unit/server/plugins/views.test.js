@@ -513,17 +513,10 @@ describe('views plugin', () => {
       return new JSDOM(html).window.document
     }
 
-    test('jsonScript escapes less-than', async () => {
-      const html = await render('{{ value | jsonScript }}', { value: { text: '</script>' } })
-
-      expect(html).not.toContain('<')
-      expect(JSON.parse(html).text).toBe('</script>')
-    })
-
     test('markdownFallback renders markdown', async () => {
-      const html = await render('{{ markdown | markdownFallback(ids) }}', { markdown: '# Title', ids: ['title'] })
+      const html = await render('{{ markdown | markdownFallback(ids) }}', { markdown: '### Title', ids: ['title'] })
 
-      expect(documentOf(html).querySelector('h1#title')).toHaveTextContent('Title')
+      expect(documentOf(html).querySelector('h3#title')).toHaveTextContent('Title')
     })
 
     test('markdownFallback sends the token', async () => {

@@ -2,7 +2,7 @@
 /**
  * @module Write a Markdown document out as the guide editor saves it.
  *
- * Loads the document into Tiptap with the guide viewer's own extensions and
+ * Loads the document into Tiptap with the guide editor's extensions and
  * asks for it back, so a conversion check can find what a load and save loses
  * or changes. Development use only: nothing in the application imports it.
  *

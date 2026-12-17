@@ -233,13 +233,11 @@
             aria-valuenow="{{ contentsWidth }}" aria-valuetext="{{ contentsWidth }} pixels wide"
             data-guide-contents-resize data-default-width="{{ contentsWidthLimits.default }}" tabindex="0" hidden></div>
 
-          {# The links with the icon to their page, once for every section the viewer draws. #}
-          <script type="application/json" id="guide:link-pages">{{ linkPages | jsonScript }}</script>
           {# Every section is here. In the stepper that is so the browser's
              find-in-page can search them all; the ones not being read are
-             hidden until it finds a match in one. Only the sections shown are
-             handed to the viewer: swapping a hidden one's HTML would lose the
-             match. #}
+             hidden until it finds a match in one. The server draws each one
+             whole, and no script draws it again: the reader's focus and
+             place stay where they are, and the browser can translate it. #}
           {% for item in pages %}
             <div class="app-guide-page" data-guide-page="{{ item.pageNumber }}" data-guide-page-section="{{ item.section.slug or '' }}"{% if not item.isShown %} hidden="until-found"{% endif %} data-guide-page-href="{{ item.href }}">
               {% if format == 'stepper' %}
@@ -263,16 +261,9 @@
                 </div>
               {% endif %}
 
-              {% if item.isShown %}
-                <div class="app-guide-markdown app-guide-body-text" data-tiptap-markdown data-heading-ids="{{ item.section.headingIds | dump }}" data-heading-bookmarks="{{ item.headingBookmarks | dump }}">
-                  <script type="application/json">{{ item.section.markdown | jsonScript }}</script>
-                  <div class="app-guide-markdown__fallback">{{ item.section.markdown | markdownFallback(item.section.headingIds, item.headingBookmarks, linkPages) }}</div>
-                </div>
-              {% else %}
-                <div class="app-guide-markdown app-guide-body-text">
-                  <div class="app-guide-markdown__fallback">{{ item.section.markdown | markdownFallback(item.section.headingIds, item.headingBookmarks, linkPages) }}</div>
-                </div>
-              {% endif %}
+              <div class="app-guide-markdown app-guide-body-text">
+                <div class="app-guide-markdown__fallback">{{ item.section.markdown | markdownFallback(item.section.headingIds, item.headingBookmarks, linkPages) }}</div>
+              </div>
 
               {% if format == 'stepper' and (item.previous or item.next) %}
                 {# "Previous page" and "Next page" in full, where GOV.UK's own
@@ -289,9 +280,4 @@
     </div>
 
   </div>
-{% endblock %}
-
-{% block bodyEnd %}
-  {{ super() }}
-  <script type="module" src="{{ getAssetPath('src/client/javascripts/tiptap/viewer.js') }}"></script>
 {% endblock %}

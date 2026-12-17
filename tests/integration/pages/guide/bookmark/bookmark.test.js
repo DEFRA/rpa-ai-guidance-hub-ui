@@ -431,9 +431,6 @@ describe('a guide\'s headings', () => {
     expect(all).toEqual([star, bookmark])
     expect(bookmark).toHaveAttribute('href', `${BOOKMARK_PAGE}?section=1-introduction`)
     expect(page.getByRole('link', { name: 'Bookmark to a case: 1.1 Before you begin' })).toHaveAttribute('href', `${BOOKMARK_PAGE}?section=1-1-before-you-begin`)
-    expect(JSON.parse(page.document.querySelector('[data-tiptap-markdown]').dataset.headingBookmarks)).toEqual(
-      expect.arrayContaining([expect.objectContaining({ href: `${BOOKMARK_PAGE}?section=1-1-before-you-begin` })])
-    )
   })
 
   test('have one only where the hub keeps a section ID for them, so not inside a quote or a list', async () => {

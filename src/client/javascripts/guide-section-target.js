@@ -2,7 +2,8 @@
  * @module Where a stepper address that names only a section - `?section=…`,
  * as the address follows the reader (guide-contents.js) and as a copy of it
  * is opened in a fresh page - takes the reader. The server picks the page; it
- * is the browser that goes to a heading, and only for a fragment.
+ * is the browser that goes to a heading, and only for a fragment, so this
+ * goes to the heading for it.
  */
 
 // The contents' entries for headings inside a section; a section's own
@@ -31,4 +32,14 @@ function sectionTarget (location, doc) {
   return entry ? doc.getElementById(entry.dataset.guideContentsTarget) : null
 }
 
-export { sectionTarget }
+/**
+ * Goes to the heading the page's address names by `section` alone, if it
+ * names one.
+ *
+ * @returns {void}
+ */
+function initGuideSectionTarget () {
+  sectionTarget(window.location, document)?.scrollIntoView()
+}
+
+export { initGuideSectionTarget, sectionTarget }

@@ -3,8 +3,8 @@ import { initRailTooltips } from '../../../../src/client/javascripts/guide.js'
 
 const DISMISSED = 'app-side-nav__rail-item--tooltip-dismissed'
 
-// The guide viewer draws its headings' controls after the page has started, so
-// each control here is drawn after the tooltips are set going.
+// The page listens for every control, so each control here is drawn after the
+// tooltips are set going.
 describe('initRailTooltips', () => {
   let control, other
 
