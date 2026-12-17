@@ -700,8 +700,15 @@ $app-content-gutter: govuk-spacing(4);
   }
 
   .app-side-nav__body {
+    // Contains the visually hidden status lines, which are absolutely
+    // positioned: outside it, focusing Sign out scrolls the whole column.
+    position: relative;
     flex: 1 1 auto;
     min-height: 0;
+    // Out to the navigation's edges, so the search box's focus ring is not
+    // clipped and the scroll bar is clear of the "..." buttons.
+    margin: 0 (- govuk-spacing(2));
+    padding: 0 govuk-spacing(2);
     overflow-y: auto;
     // A focused link scrolls clear of the edge, not under it (WCAG 2.4.11).
     scroll-padding-bottom: govuk-spacing(2);
@@ -1119,19 +1126,11 @@ details:not([open]) > summary .app-side-nav__chevron {
 }
 
 .app-side-nav__section-link {
-  // WCAG 2.2 AA 2.5.8: a target is at least 24px high. The 2px padding made
-  // these 21px, so the height is set, and the text centred in it. A removed
-  // section is not a link and keeps its block layout, so its version stays on
-  // a line of its own.
-  min-height: 24px;
-  padding-top: 2px;
-  padding-bottom: 2px;
+  // WCAG 2.2 AA 2.5.8: a target is at least 24px high. 4px padding on a 13px
+  // line of 1.3 makes 24.9px.
+  padding-top: 4px;
+  padding-bottom: 4px;
   font-size: 13px;
-
-  &:not(.app-side-nav__section-link--removed) {
-    display: flex;
-    align-items: center;
-  }
 
   &:link,
   &:visited {

@@ -18,7 +18,7 @@ describe('initSideNavMenus', () => {
             <a href="/guides/1">Claiming a payment</a>
             <details data-side-nav-menu>
               <summary>More actions for Claiming a payment</summary>
-              <div>
+              <div class="app-side-nav__popover">
                 <a href="/guides/1">Open</a>
                 <form method="post" action="/pin-toggle"><button type="submit">Unpin Claiming a payment</button></form>
               </div>
@@ -28,7 +28,7 @@ describe('initSideNavMenus', () => {
             <a href="/guides/2">Closing a case</a>
             <details data-side-nav-menu>
               <summary>More actions for Closing a case</summary>
-              <div><a href="/guides/2">Open</a></div>
+              <div class="app-side-nav__popover"><a href="/guides/2">Open</a></div>
             </details>
           </li>
         </ul>
@@ -96,6 +96,8 @@ describe('initSideNavMenus', () => {
   }
 
   beforeEach(() => {
+    window.HTMLElement.prototype.scrollIntoView = vi.fn()
+
     documentListeners = []
     vi.spyOn(document, 'addEventListener').mockImplementation((...listener) => {
       documentListeners.push(listener)
@@ -108,7 +110,16 @@ describe('initSideNavMenus', () => {
   afterEach(() => {
     documentListeners.forEach(listener => document.removeEventListener(...listener))
     vi.restoreAllMocks()
+    delete window.HTMLElement.prototype.scrollIntoView
     document.body.innerHTML = ''
+  })
+
+  test('scrolls an opened menu into view', async () => {
+    const menu = await open('Claiming a payment')
+    const scrollIntoView = window.HTMLElement.prototype.scrollIntoView
+
+    expect(scrollIntoView.mock.contexts).toEqual([menu.querySelector('.app-side-nav__popover')])
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' })
   })
 
   test('closes the open menu when another opens', async () => {

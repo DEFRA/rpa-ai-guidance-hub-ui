@@ -674,6 +674,15 @@ describe('Side navigation', () => {
     expect(nav.getByRole('link', { name: 'Sign out' })).toHaveAttribute('href', '/logout')
   })
 
+  test('keeps its footer out of the part that scrolls', async () => {
+    const page = await pageAt('/create-guidance/upload-guide')
+    const nav = sideNavOf(page)
+    const body = page.document.querySelector('.app-side-nav__body')
+
+    expect(body).toContainElement(nav.getByRole('search'))
+    expect(body).not.toContainElement(nav.getByRole('link', { name: 'Sign out' }))
+  })
+
   test.each([
     ['Hub.Viewer', 'Viewer'],
     ['Hub.Editor,Hub.Viewer', 'Viewer, Maintainer'],

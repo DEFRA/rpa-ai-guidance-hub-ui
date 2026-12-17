@@ -4,7 +4,8 @@
  * is a `<details>` drawn over the rows below it, which opens and closes
  * without JavaScript. With it, a menu also closes on Escape, when focus
  * leaves it, on a click outside it and when another opens, so an open menu
- * does not stay over what the user moves on to.
+ * does not stay over what the user moves on to. An opened menu is scrolled
+ * into view.
  */
 
 /**
@@ -33,9 +34,14 @@ function _close (menu, returnFocus) {
  */
 function _closeWhenLeft (menu, menus) {
   menu.addEventListener('toggle', () => {
-    if (menu.open) {
-      menus.filter(other => other !== menu).forEach(other => _close(other, false))
+    if (!menu.open) {
+      return
     }
+
+    menus.filter(other => other !== menu).forEach(other => _close(other, false))
+
+    // The navigation's scrolling body clips a menu opened near its foot.
+    menu.querySelector('.app-side-nav__popover')?.scrollIntoView({ block: 'nearest' })
   })
 
   menu.addEventListener('keydown', (event) => {
