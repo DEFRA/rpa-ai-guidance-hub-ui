@@ -11,6 +11,10 @@ const SHOWN_CLASS = 'app-guide-bar--shown'
 // and forth does not make the bar flicker.
 const SMALL_SCROLL = 10
 
+// The bar's height, for the styles that keep what the browser scrolls to clear
+// of it (_app-guide-bar.scss).
+const HEIGHT_PROPERTY = '--app-guide-bar-height'
+
 // How long the bar shows for when the reader returns to the tab.
 const RETURN_MS = 3000
 
@@ -29,26 +33,32 @@ const NEITHER = 0
  */
 function _scrollDirection (start) {
   let direction = NEITHER
-  // The furthest they have been in that direction, which turning back is
-  // measured from.
-  let furthest = start
+  // The furthest up and down they have been since they last turned, which
+  // turning back is measured from.
+  let highest = start
+  let lowest = start
+
+  function turn (to, position) {
+    direction = to
+    highest = position
+    lowest = position
+  }
 
   return {
     follow (position) {
-      if (direction !== NEITHER) {
-        furthest = direction === UP ? Math.min(furthest, position) : Math.max(furthest, position)
-      }
+      highest = Math.min(highest, position)
+      lowest = Math.max(lowest, position)
 
-      if (Math.abs(position - furthest) > SMALL_SCROLL) {
-        direction = Math.sign(position - furthest)
-        furthest = position
+      if (direction !== UP && lowest - position > SMALL_SCROLL) {
+        turn(UP, position)
+      } else if (direction !== DOWN && position - highest > SMALL_SCROLL) {
+        turn(DOWN, position)
       }
 
       return direction
     },
     settle (position) {
-      direction = NEITHER
-      furthest = position
+      turn(NEITHER, position)
     }
   }
 }
@@ -107,6 +117,24 @@ function _visibility (bar, panel) {
 }
 
 /**
+ * Tells the styles the bar's height, now and whenever it changes: with the
+ * reader's text size, the bar grows as its tags wrap, and in a narrow window
+ * there is none.
+ *
+ * @private
+ * @param {HTMLElement} panel
+ * @returns {void}
+ */
+function _shareHeight (panel) {
+  function share () {
+    document.documentElement.style.setProperty(HEIGHT_PROPERTY, `${panel.offsetHeight}px`)
+  }
+
+  share()
+  new window.ResizeObserver(share).observe(panel)
+}
+
+/**
  * Shows and hides the bar that repeats a guide's title, if the page has one.
  *
  * @returns {void}
@@ -123,6 +151,8 @@ function initGuideBar () {
   const { show, showBriefly, hide } = _visibility(bar, panel)
   const scrolling = _scrollDirection(window.scrollY)
   let ticking = false
+
+  _shareHeight(panel)
 
   function isPastTitle () {
     return title.getBoundingClientRect().bottom <= 0

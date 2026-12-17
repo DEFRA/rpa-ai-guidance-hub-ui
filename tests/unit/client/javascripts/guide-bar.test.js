@@ -14,6 +14,9 @@ const TITLE_END = 200
 // scrolling.
 let listeners
 
+// What tells the script its panel's size has changed, as jsdom lays nothing out.
+let resized
+
 function collectListeners (target) {
   const listen = target.addEventListener.bind(target)
 
@@ -28,6 +31,10 @@ beforeEach(() => {
   collectListeners(window)
   collectListeners(document)
   vi.useFakeTimers()
+  vi.stubGlobal('ResizeObserver', class {
+    constructor (callback) { resized = callback }
+    observe () {}
+  })
 })
 
 afterEach(() => {
@@ -36,6 +43,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
   document.body.innerHTML = ''
+  document.documentElement.removeAttribute('style')
 })
 
 /** jsdom lays nothing out, so an element says where in the window it is. */
@@ -65,7 +73,7 @@ function render ({ at = 0 } = {}) {
   const bar = screen.getByTestId('bar')
 
   placeAt(bar, { top: 0, bottom: 0 })
-  Object.defineProperty(bar.firstElementChild, 'offsetHeight', { value: BAR_HEIGHT })
+  Object.defineProperty(bar.firstElementChild, 'offsetHeight', { value: BAR_HEIGHT, configurable: true })
   screen.getByRole('heading').getBoundingClientRect = () => ({ bottom: TITLE_END - window.scrollY })
   initGuideBar()
 
@@ -109,6 +117,14 @@ describe('scrolling', () => {
     const bar = render()
 
     scrollThrough(1000, 1009, 998)
+
+    expect(bar).toHaveClass(SHOWN)
+  })
+
+  test('measures it from there before the reader has gone far enough down to tell', () => {
+    const bar = render({ at: 1000 })
+
+    scrollThrough(1009, 998)
 
     expect(bar).toHaveClass(SHOWN)
   })
@@ -183,6 +199,16 @@ describe('returning to the tab', () => {
     expect(bar).toHaveClass(SHOWN)
   })
 
+  test('keeps the bar for a reader who scrolls down a little and then up', () => {
+    const bar = render({ at: 1000 })
+
+    turnTab('visible')
+    scrollThrough(1009, 998)
+    vi.advanceTimersByTime(3000)
+
+    expect(bar).toHaveClass(SHOWN)
+  })
+
   test('hides the bar at once for a reader who scrolls down', () => {
     const bar = render({ at: 1000 })
 
@@ -238,6 +264,20 @@ describe('keyboard focus', () => {
     scrollTo(899)
     expect(bar).toHaveClass(SHOWN)
   })
+})
+
+test('gives the styles the bar\'s height, and again when it changes', () => {
+  const bar = render()
+
+  function height () {
+    return document.documentElement.style.getPropertyValue('--app-guide-bar-height')
+  }
+
+  expect(height()).toBe('64px')
+
+  Object.defineProperty(bar.firstElementChild, 'offsetHeight', { value: 190 })
+  resized()
+  expect(height()).toBe('190px')
 })
 
 test('does nothing on a page without the bar', () => {
