@@ -253,12 +253,13 @@ function _tabTitle (title) {
  * it. Of several, it says how many: the API does not say which is the latest,
  * and their order is the user's own.
  *
- * @param {Array<{type: string, ref: string, guides: Array<{id: string}>}>} cases - The user's
+ * @param {Array<{type: string, ref: string, guides: Array<{id: string}>}>|null} cases - The
+ *   user's; null when not known
  * @param {string} guideId
  * @returns {string|null} `Case W1234567`, or `2 cases`; null for none
  */
 function _caseTag (cases, guideId) {
-  const bookmarkedTo = cases.filter(({ guides }) => guides.some(({ id }) => id === guideId))
+  const bookmarkedTo = (cases ?? []).filter(({ guides }) => guides.some(({ id }) => id === guideId))
 
   if (bookmarkedTo.length === 0) {
     return null
@@ -337,7 +338,7 @@ class GuideViewModel {
     this.guideId = guide.id
     this.title = guide.title ?? UNTITLED
     this.tabTitle = _tabTitle(this.title)
-    this.caseTag = _caseTag(cases ?? [], guide.id)
+    this.caseTag = _caseTag(cases, guide.id)
     this.version = versionTag(guide.latestVersion?.versionNumber)
     this.lastUpdated = formatIsoDate(guide.lastUpdated)
     this.sections = sections
