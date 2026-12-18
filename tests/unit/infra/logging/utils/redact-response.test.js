@@ -20,6 +20,15 @@ describe('#redactResponse', () => {
     expect(redactResponse(res).headers.location).toBe('https://hub.test/hub')
   })
 
+  test.each([
+    '//user:pass@hub.test/hub?q=Jo',
+    '/\\user:pass@hub.test/hub?q=Jo'
+  ])('drops the host of %s', (location) => {
+    const res = { headers: { location } }
+
+    expect(redactResponse(res).headers.location).toBe('/hub')
+  })
+
   test('drops a location that is not a URL', () => {
     const res = { headers: { location: 'my name is Jo Bloggs' } }
 

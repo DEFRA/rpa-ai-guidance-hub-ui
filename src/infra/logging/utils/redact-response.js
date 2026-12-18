@@ -1,3 +1,5 @@
+import { SAME_ORIGIN_BASE } from '../../../pages/common/relative-href.js'
+
 /**
  * The only response headers that are logged. A list of what is allowed rather
  * than what is not, so a header added later is kept out until chosen.
@@ -22,7 +24,7 @@ function _pathOf (location) {
     return null
   }
 
-  return new URL(location, 'http://relative.invalid').pathname
+  return new URL(location, SAME_ORIGIN_BASE).pathname
 }
 
 /**
