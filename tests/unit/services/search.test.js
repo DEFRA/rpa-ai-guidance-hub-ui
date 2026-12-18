@@ -259,7 +259,7 @@ describe('#searchGuide', () => {
     await searchGuide({ words: 'claim', guideId: 'g-1', page: 1, perPage: 10 })
 
     expect(mockLoggerError).toHaveBeenCalledWith(
-      expect.objectContaining({ event: { type: 'search_guide', outcome: 'failure' } }),
+      expect.objectContaining({ event: { type: 'search_guide', reference: 'g-1', outcome: 'failure' } }),
       'Search is unavailable'
     )
   })

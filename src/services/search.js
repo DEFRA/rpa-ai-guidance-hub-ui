@@ -215,7 +215,7 @@ async function searchGuide (options) {
 
     return results
   } catch (err) {
-    logger.error(buildErrorLog(err, { type: 'search_guide' }), 'Search is unavailable')
+    logger.error(buildErrorLog(err, { type: 'search_guide', reference: options.guideId }), 'Search is unavailable')
 
     return UNAVAILABLE
   }
