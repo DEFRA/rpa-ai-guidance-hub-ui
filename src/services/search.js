@@ -162,10 +162,7 @@ async function searchGuides (options) {
       offset: (options.page - 1) * options.perPage
     })
     const toGuide = (document) => _toGuideResult(document, options.words)
-
-    logger.info(buildEventLog({ type: 'search_hub' }), 'Searched the guides')
-
-    return {
+    const results = {
       unavailable: false,
       total: data.total,
       documentTotal: data.documentTotal,
@@ -174,6 +171,10 @@ async function searchGuides (options) {
       results: data.results.map(toGuide),
       titles: data.titles.map(toGuide)
     }
+
+    logger.info(buildEventLog({ type: 'search_hub' }), 'Searched the guides')
+
+    return results
   } catch (err) {
     logger.error(buildErrorLog(err, { type: 'search_hub' }), 'Search is unavailable')
 
@@ -200,18 +201,19 @@ async function searchGuide (options) {
       limit: options.perPage,
       offset: (options.page - 1) * options.perPage
     })
+    const results = {
+      unavailable: false,
+      total: data.total,
+      tooManyMatches: Boolean(data.tooManyMatches),
+      results: data.results.map((section) => _toResult(section, options.words))
+    }
 
     logger.info(
       buildEventLog({ type: 'search_guide', reference: options.guideId }),
       'Searched the guide'
     )
 
-    return {
-      unavailable: false,
-      total: data.total,
-      tooManyMatches: Boolean(data.tooManyMatches),
-      results: data.results.map((section) => _toResult(section, options.words))
-    }
+    return results
   } catch (err) {
     logger.error(buildErrorLog(err, { type: 'search_guide' }), 'Search is unavailable')
 

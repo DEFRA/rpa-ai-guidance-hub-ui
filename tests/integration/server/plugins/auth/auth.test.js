@@ -8,15 +8,16 @@ import nock from 'nock'
 
 import { generateEntraJwt, getJwks } from '../../../../utils/oidc.js'
 
-const { mockLoggerWarn } = vi.hoisted(() => ({
-  mockLoggerWarn: vi.fn()
+const { mockLoggerWarn, mockLoggerError } = vi.hoisted(() => ({
+  mockLoggerWarn: vi.fn(),
+  mockLoggerError: vi.fn()
 }))
 
 vi.mock('../../../../../src/infra/logging/logger.js', () => ({
   createLogger: () => ({
     info: vi.fn(),
     warn: mockLoggerWarn,
-    error: vi.fn()
+    error: mockLoggerError
   })
 }))
 
@@ -424,6 +425,10 @@ describe('#auth', () => {
 
       expect(statusCode).toBe(302)
       expect(headers.location).toBe('/')
+      expect(mockLoggerWarn).toHaveBeenCalledWith(
+        { event: { type: 'entra_refresh_no_id_token', outcome: 'failure' } },
+        'Refresh response has no id_token; cannot refresh roles'
+      )
     })
 
     test('Should redirect to / when the refreshed id_token fails verification', async () => {
@@ -438,6 +443,13 @@ describe('#auth', () => {
       const { statusCode } = await server.inject({ method: 'GET', url: '/protected', headers: { cookie } })
 
       expect(statusCode).toBe(302)
+      expect(mockLoggerWarn).toHaveBeenCalledWith(
+        {
+          event: { type: 'entra_refresh_id_token_invalid', outcome: 'failure' },
+          error: expect.objectContaining({ message: expect.stringContaining('aud'), type: expect.any(String) })
+        },
+        'Refreshed id_token could not be verified'
+      )
     })
 
     test('Should redirect to / when refreshing the expired session token fails', async () => {
@@ -456,6 +468,13 @@ describe('#auth', () => {
 
       expect(statusCode).toBe(302)
       expect(headers.location).toBe('/')
+      expect(mockLoggerWarn).toHaveBeenCalledWith(
+        {
+          event: { type: 'entra_refresh_rejected', outcome: 'failure' },
+          error: expect.objectContaining({ code: 'invalid_grant', message: expect.any(String) })
+        },
+        'Refresh token rejected'
+      )
     })
 
     test('Should redirect to / when Entra requires interaction to refresh', async () => {
@@ -474,6 +493,13 @@ describe('#auth', () => {
 
       expect(statusCode).toBe(302)
       expect(headers.location).toBe('/')
+      expect(mockLoggerWarn).toHaveBeenCalledWith(
+        {
+          event: { type: 'entra_refresh_rejected', outcome: 'failure' },
+          error: expect.objectContaining({ code: 'interaction_required', message: expect.any(String) })
+        },
+        'Refresh token rejected'
+      )
     })
 
     test('Should redirect to / when the token endpoint is unavailable', async () => {
@@ -492,6 +518,13 @@ describe('#auth', () => {
 
       expect(statusCode).toBe(302)
       expect(headers.location).toBe('/')
+      expect(mockLoggerError).toHaveBeenCalledWith(
+        {
+          event: { type: 'entra_refresh_failed', outcome: 'failure' },
+          error: expect.objectContaining({ message: expect.any(String), stack_trace: expect.any(String) })
+        },
+        'Token refresh failed'
+      )
     })
 
     test('Should redirect to / without calling the token endpoint when the session has no refresh token', async () => {

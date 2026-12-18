@@ -14,6 +14,8 @@ vi.mock('../../../src/infra/logging/logger.js', () => ({
 
 const SEARCH_API_BASE_URL = process.env.SEARCH_API_BASE_URL
 
+const unusable = (response) => ({ ...response, results: null })
+
 beforeAll(() => {
   nock.disableNetConnect()
 })
@@ -140,6 +142,14 @@ describe('#searchGuides', () => {
     expect(mockLoggerInfo).not.toHaveBeenCalled()
   })
 
+  test('does not log an unusable answer as a search', async () => {
+    nock(SEARCH_API_BASE_URL).get('/v1/search').query(true).reply(200, unusable(searchApi.documentSearchResponse()))
+
+    await searchGuides({ words: 'claim', page: 1, perPage: 10 })
+
+    expect(mockLoggerInfo).not.toHaveBeenCalled()
+  })
+
   test('logs the failure as a hub search', async () => {
     nock(SEARCH_API_BASE_URL).get('/v1/search').query(true).reply(500)
 
@@ -233,6 +243,14 @@ describe('#searchGuide', () => {
       { event: { type: 'search_guide', reference: 'g-1', outcome: 'success' } },
       'Searched the guide'
     )
+  })
+
+  test('does not log an unusable answer as a guide search', async () => {
+    nock(SEARCH_API_BASE_URL).get('/v1/search').query(true).reply(200, unusable(searchApi.searchResponse()))
+
+    await searchGuide({ words: 'claim', guideId: 'g-1', page: 1, perPage: 10 })
+
+    expect(mockLoggerInfo).not.toHaveBeenCalled()
   })
 
   test('logs the failure as a guide search', async () => {

@@ -37,6 +37,12 @@ beforeEach(async () => {
       return 'ok'
     }
   })
+
+  server.route({
+    method: 'POST',
+    path: '/reading-width',
+    handler: (request, h) => h.redirect(`/guides/g-1?q=${encodeURIComponent(WORDS)}`)
+  })
 })
 
 afterEach(async () => {
@@ -53,6 +59,13 @@ describe('logger options', () => {
     expect(lines.length).toBeGreaterThan(1)
     expect(lines.join('')).not.toContain('Bloggs')
     expect(lines.join('')).not.toContain('07700900123')
+  })
+
+  test('keep search words in a redirect out of every line', async () => {
+    await server.inject({ method: 'POST', url: '/reading-width' })
+
+    expect(lines.join('')).toContain('/guides/g-1')
+    expect(lines.join('')).not.toContain('Bloggs')
   })
 
   test('keep the trace id', async () => {
