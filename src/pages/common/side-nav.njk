@@ -90,6 +90,9 @@
 </nav>
 {% else %}
 <nav class="app-side-nav" aria-label="Guidance hub">
+  {# Everything but the footer scrolls in here, so the footer sits below it
+     and never over a link. #}
+  <div class="app-side-nav__body">
   <div class="app-side-nav__header">
     <div class="app-side-nav__identity">
       <img
@@ -358,6 +361,7 @@
       <p class="app-side-nav__empty">{{ sideNavMessages.noCaseBookmarks }}</p>
     {% endif %}
   </details>
+  </div>
 
   <ul class="app-side-nav__list app-side-nav__footer">
     {% if userDisplayName %}
