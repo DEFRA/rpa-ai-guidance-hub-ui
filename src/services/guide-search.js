@@ -23,7 +23,7 @@ async function matchesInGuide (guideId, words) {
 
     if (!res.ok) {
       logger.warn(
-        { event: { type: 'guide_search_unavailable', outcome: 'failure' } },
+        { event: { type: 'guide_search_unavailable', reference: guideId, outcome: 'failure' }, http: { response: { status_code: res.status } } },
         `Could not search guide ${guideId}: the API answered ${res.status}`
       )
 
@@ -33,7 +33,7 @@ async function matchesInGuide (guideId, words) {
     return res.data
   } catch (err) {
     logger.warn(
-      buildErrorLog(err, { type: 'guide_search_unavailable' }),
+      buildErrorLog(err, { type: 'guide_search_unavailable', reference: guideId }),
       `Could not search guide ${guideId}: ${err.message}`
     )
 

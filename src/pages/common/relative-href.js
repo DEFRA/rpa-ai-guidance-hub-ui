@@ -53,6 +53,7 @@ function backTo (returnTo, anchor) {
 }
 
 export {
+  SAME_ORIGIN_BASE,
   backTo,
   relativeHref
 }
