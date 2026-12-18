@@ -1,4 +1,4 @@
-import { CASE_TYPES } from '../../constants/case-types.js'
+import { CASE_TYPES, namedCases } from '../../constants/case-types.js'
 import { TOP_OF_GUIDE } from '../../constants/top-of-guide.js'
 import { bookmarkedSections } from '../../services/case-bookmarks.js'
 import { NOT_SCHEME_SPECIFIC } from '../../services/reference-data.js'
@@ -13,6 +13,10 @@ import { countMatches } from './search-counts.js'
 const UNTITLED = 'Untitled guide'
 const NOT_PROVIDED = 'Not provided'
 const TRADITIONAL = 'traditional'
+
+// What parts a guide's title from the words many titles start with: a dash
+// with a space either side, long or short, as authors type both.
+const TITLE_DASH = / [–-] /
 
 /**
  * @typedef {Object} InfoRow
@@ -230,6 +234,42 @@ function _searching ({ guideId, sections, contents, search, current }) {
 
 /**
  * @private
+ * A guide's title as the browser's tab has it: the part that tells it from
+ * other guides first, as a tab shows only a title's start.
+ *
+ * @param {string} title - `CS MA Claim – Existing 2026`
+ * @returns {string} `Existing 2026 – CS MA Claim`; the title as it is when it
+ *   has no dash
+ */
+function _tabTitle (title) {
+  const [prefix, ...rest] = title.split(TITLE_DASH)
+
+  return rest.length > 0 ? `${rest.join(' – ')} – ${prefix}` : title
+}
+
+/**
+ * @private
+ * The case a guide is bookmarked to, as the bar that repeats its title names
+ * it. Of several, it says how many: the API does not say which is the latest,
+ * and their order is the user's own.
+ *
+ * @param {Array<{type: string, ref: string, guides: Array<{id: string}>}>|null} cases - The
+ *   user's; null when not known
+ * @param {string} guideId
+ * @returns {string|null} `Case W1234567`, or `2 cases`; null for none
+ */
+function _caseTag (cases, guideId) {
+  const bookmarkedTo = (cases ?? []).filter(({ guides }) => guides.some(({ id }) => id === guideId))
+
+  if (bookmarkedTo.length === 0) {
+    return null
+  }
+
+  return bookmarkedTo.length === 1 ? namedCases(bookmarkedTo) : `${bookmarkedTo.length} cases`
+}
+
+/**
+ * @private
  * A section just bookmarked, as the message that confirms it says so, with
  * the address of the Bookmarked guides page narrowed to the case, found among
  * the user's by its type and reference.
@@ -297,6 +337,8 @@ class GuideViewModel {
 
     this.guideId = guide.id
     this.title = guide.title ?? UNTITLED
+    this.tabTitle = _tabTitle(this.title)
+    this.caseTag = _caseTag(cases, guide.id)
     this.version = versionTag(guide.latestVersion?.versionNumber)
     this.lastUpdated = formatIsoDate(guide.lastUpdated)
     this.sections = sections

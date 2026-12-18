@@ -328,6 +328,37 @@ describe('stepping between the matches', () => {
     })
   })
 
+  describe('with the bar that repeats the guide\'s title, 64 pixels high', () => {
+    const BAR = '<div data-guide-bar-panel></div>'
+    let scrolled
+
+    beforeEach(() => {
+      vi.stubGlobal('innerHeight', 600)
+      scrolled = vi.spyOn(window, 'scrollBy').mockImplementation(() => {}).mockName('window.scrollBy')
+      vi.spyOn(window.HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(64)
+    })
+
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
+    test('scrolls a match the bar would cover to the middle of the window', () => {
+      window.Range.prototype.getBoundingClientRect = () => ({ top: 32, bottom: 52 })
+
+      searchAt(`${BAR}${placedPage()}`)
+
+      expect(scrolled).toHaveBeenCalledWith(0, 42 - 300)
+    })
+
+    test('leaves the page where it is for a match clear of the bar', () => {
+      window.Range.prototype.getBoundingClientRect = () => ({ top: 80, bottom: 100 })
+
+      searchAt(`${BAR}${placedPage()}`)
+
+      expect(scrolled).not.toHaveBeenCalled()
+    })
+  })
+
   describe('on a page that comes back with a notice above it, as when a pin was not saved', () => {
     // The notice as the layout draws it, given the focus as GOV.UK Frontend
     // gives an alert's, with the page opened at its title.
