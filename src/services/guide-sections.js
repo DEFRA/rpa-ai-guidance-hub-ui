@@ -263,6 +263,7 @@ function _collectEdits (tokens, source, span, editFor, edits) {
  * Find a token's raw text within `span` of `source`. A token nested in a
  * list item or quote has its raw text without the indent or `>` that begins
  * each of its lines after the first in the source, so those are skipped.
+ * After a final newline the prefix belongs to the next token, so it is not.
  *
  * @private
  * @param {import('marked').Token} token
@@ -274,7 +275,17 @@ function _collectEdits (tokens, source, span, editFor, edits) {
  */
 function _find (token, source, span) {
   const lines = token.raw.split('\n')
-  const pattern = new RegExp(lines.map(_escapeRegExp).join('\n([ \\t>]*)'), 'dg')
+  const pattern = new RegExp(lines.map((line, index) => {
+    if (index === 0) {
+      return _escapeRegExp(line)
+    }
+
+    if (index === lines.length - 1 && line === '') {
+      return '\n()'
+    }
+
+    return `\n([ \\t>]*)${_escapeRegExp(line)}`
+  }).join(''), 'dg')
 
   pattern.lastIndex = span.from
 

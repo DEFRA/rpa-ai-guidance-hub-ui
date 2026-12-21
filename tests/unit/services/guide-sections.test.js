@@ -328,6 +328,24 @@ describe('resolveImages', () => {
       expect(quoted.markdown).toBe('> `a\n> b` ![X](/guides/g/assets/x.png)\n\n```\n![X](../assets/x.png)\n```')
     })
   })
+
+  describe('leave indented code after a blank line as it is', () => {
+    const toServed = href => href.replace('../assets/', '/guides/g/assets/')
+
+    test('after a paragraph', () => {
+      const [resolved] = resolveImages([{ markdown: 'Intro\n\n    ![X](../assets/x.png)\n![X](../assets/x.png)' }], toServed)
+
+      expect(resolved.markdown).toBe('Intro\n\n    ![X](../assets/x.png)\n![X](/guides/g/assets/x.png)')
+    })
+
+    test('fenced after a quote', () => {
+      const markdown = '> Quote\n\n   ```\n   ![X](../assets/x.png)\n   ```\n![X](../assets/x.png)'
+
+      const [resolved] = resolveImages([{ markdown }], toServed)
+
+      expect(resolved.markdown).toBe('> Quote\n\n   ```\n   ![X](../assets/x.png)\n   ```\n![X](/guides/g/assets/x.png)')
+    })
+  })
 })
 
 describe('findHeading', () => {
