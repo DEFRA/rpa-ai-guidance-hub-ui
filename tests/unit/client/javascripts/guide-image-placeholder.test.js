@@ -21,8 +21,10 @@ describe('showImagePlaceholder', () => {
   test('replaces the image', () => {
     showImagePlaceholder(imageIn())
 
-    expect(document.querySelector('img')).toBeNull()
-    expect(document.querySelector('p > .app-guide-image-error')).toBeInTheDocument()
+    const page = within(document.body)
+
+    expect(page.queryByAltText('The Save button')).not.toBeInTheDocument()
+    expect(document.querySelector('p')).toContainElement(page.getByText('The picture of ‘The Save button’ cannot be shown.'))
   })
 
   test('says why, with the alt text', () => {
@@ -40,7 +42,7 @@ describe('showImagePlaceholder', () => {
     showImagePlaceholder(image)
     showImagePlaceholder(image)
 
-    expect(document.querySelectorAll('.app-guide-image-error')).toHaveLength(1)
+    expect(within(document.body).getAllByText('The picture of ‘The Save button’ cannot be shown.')).toHaveLength(1)
   })
 })
 

@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { within } from '@testing-library/dom'
 
+import { showImagePlaceholder } from '../../../../src/client/javascripts/guide-image-placeholder.js'
 import { holdFocus, initGuideSearch, placeMatches, sameWords, steppedMatch } from '../../../../src/client/javascripts/guide-search.js'
+import { imagePlaceholderHtml } from '../../../../src/constants/guide-images.js'
 
 // The script listens on the document, which outlives each test: take off
 // what each test added, so one test's page does not answer another's keys.
@@ -174,6 +176,23 @@ describe('placeMatches', () => {
 
   test('does not place a match whose words the page has not got there', () => {
     expect(placeMatches([{ anchor: 'checks', start: 0, end: 3, text: 'Pay' }], STARTS)).toEqual([null])
+  })
+
+  test('skips a placeholder the server drew', () => {
+    document.querySelector('#checks').parentElement.insertAdjacentHTML('afterend', `<p>${imagePlaceholderHtml('Map')}</p>`)
+
+    const [placed] = placeMatches([{ anchor: 'checks', start: 7, end: 10, text: 'Pay' }], STARTS)
+
+    expect(placed.startContainer.parentElement).toHaveTextContent('Pay twice.')
+  })
+
+  test('skips a placeholder for an image that failed', () => {
+    document.querySelector('#checks').parentElement.insertAdjacentHTML('afterend', '<p><img src="/guides/g/assets/a.png" alt="Map"></p>')
+    showImagePlaceholder(document.querySelector('img'))
+
+    const [placed] = placeMatches([{ anchor: 'checks', start: 7, end: 10, text: 'Pay' }], STARTS)
+
+    expect(placed.startContainer.parentElement).toHaveTextContent('Pay twice.')
   })
 })
 

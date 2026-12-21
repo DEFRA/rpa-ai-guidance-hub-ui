@@ -9,10 +9,14 @@ const SERVED_IMAGE_TYPES = Object.freeze(new Map([
   ['png', 'image/png'],
   ['jpg', 'image/jpeg'],
   ['jpeg', 'image/jpeg'],
+  ['jpe', 'image/jpeg'],
   ['webp', 'image/webp']
 ]))
 
 const GUIDE_ASSET = /^\/guides\/[^/]+\/assets\/[^/]*?(?:\.([^./]*))?$/
+
+// Any base will do: only a root-relative address can be a guide asset.
+const ANY_ORIGIN = 'http://localhost'
 
 const PLACEHOLDER_CLASS = 'app-guide-image-error'
 
@@ -37,13 +41,27 @@ const ESCAPES = {
  *   asset route never serves, so it can never be shown
  */
 function isUnservedImage (href) {
-  const match = GUIDE_ASSET.exec(href)
+  const match = GUIDE_ASSET.exec(_pathOf(href))
 
   if (!match) {
     return false
   }
 
   return !SERVED_IMAGE_TYPES.has(match[1]?.toLowerCase())
+}
+
+/**
+ * @private
+ * @param {string} href
+ * @returns {string} `href`'s path, without its query or fragment; empty for
+ *   another origin's
+ */
+function _pathOf (href) {
+  if (!href.startsWith('/') || href.startsWith('//')) {
+    return ''
+  }
+
+  return new URL(href, ANY_ORIGIN).pathname
 }
 
 /**

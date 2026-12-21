@@ -119,6 +119,7 @@ describe('which elements a search reads', () => {
     ['a', { class: 'app-guide-section-bookmark app-guide-section-bookmark--active' }],
     ['p', { class: 'app-guide-section-bookmarked' }],
     ['span', { class: 'app-guide-section-pin' }],
+    ['span', { class: 'app-guide-image-error' }],
     ['svg', { 'aria-hidden': 'true' }]
   ])('skips %s %j, which is not the guide\'s own text', (tag, attributes) => {
     expect(isSkipped(tag, name => attributes[name] ?? null)).toBe(true)

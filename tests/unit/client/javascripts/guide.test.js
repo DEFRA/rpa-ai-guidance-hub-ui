@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { within } from '@testing-library/dom'
+
 import { initGuideImages, initRailTooltips } from '../../../../src/client/javascripts/guide.js'
 
 const DISMISSED = 'app-side-nav__rail-item--tooltip-dismissed'
@@ -70,8 +72,10 @@ describe('initGuideImages', () => {
 
     image.dispatchEvent(new window.Event('error'))
 
-    expect(document.querySelector('img')).toBeNull()
-    expect(document.querySelector('.app-guide-image-error')).toHaveTextContent('This picture cannot be shown.')
+    const page = within(document.body)
+
+    expect(page.queryByAltText('')).not.toBeInTheDocument()
+    expect(page.getByText('This picture cannot be shown.')).toBeInTheDocument()
   })
 
   test('keeps an image that loads', () => {
@@ -79,21 +83,25 @@ describe('initGuideImages', () => {
 
     image.dispatchEvent(new window.Event('load'))
 
+    expect(image).toBeInTheDocument()
     expect(image).toHaveClass('is-loaded')
-    expect(document.querySelector('.app-guide-image-error')).toBeNull()
+    expect(within(document.body).queryByText('This picture cannot be shown.')).not.toBeInTheDocument()
   })
 
   test('shows a placeholder for an image already failed', () => {
     guideWith({ complete: true, naturalWidth: 0 })
 
-    expect(document.querySelector('img')).toBeNull()
-    expect(document.querySelector('.app-guide-image-error')).toBeInTheDocument()
+    const page = within(document.body)
+
+    expect(page.queryByAltText('')).not.toBeInTheDocument()
+    expect(page.getByText('This picture cannot be shown.')).toBeInTheDocument()
   })
 
   test('keeps an image already loaded', () => {
     const image = guideWith({ complete: true, naturalWidth: 640 })
 
+    expect(image).toBeInTheDocument()
     expect(image).toHaveClass('is-loaded')
-    expect(document.querySelector('.app-guide-image-error')).toBeNull()
+    expect(within(document.body).queryByText('This picture cannot be shown.')).not.toBeInTheDocument()
   })
 })
