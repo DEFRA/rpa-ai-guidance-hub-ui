@@ -4,13 +4,15 @@
  * and the asset route, so a picture fails the same way whichever drew it.
  */
 
+import { MIME_TYPES } from './mime-types.js'
+
 /** The content type the asset route serves for each picture extension. */
 const SERVED_IMAGE_TYPES = Object.freeze(new Map([
-  ['png', 'image/png'],
-  ['jpg', 'image/jpeg'],
-  ['jpeg', 'image/jpeg'],
-  ['jpe', 'image/jpeg'],
-  ['webp', 'image/webp']
+  ['png', MIME_TYPES.PNG],
+  ['jpg', MIME_TYPES.JPEG],
+  ['jpeg', MIME_TYPES.JPEG],
+  ['jpe', MIME_TYPES.JPEG],
+  ['webp', MIME_TYPES.WEBP]
 ]))
 
 const GUIDE_ASSET = /^\/guides\/[^/]+\/assets\/[^/]*?(?:\.([^./]*))?$/

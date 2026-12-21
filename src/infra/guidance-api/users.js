@@ -1,3 +1,4 @@
+import { MIME_TYPES } from '../../constants/mime-types.js'
 import { statusCodes } from '../../constants/status-codes.js'
 import { guidanceApiClient } from './client.js'
 
@@ -52,7 +53,7 @@ async function patchPins (userId, operations) {
   return guidanceApiClient.request(`${_userPath(userId)}/pins`, {
     method: 'PATCH',
     body: operations,
-    headers: { 'Content-Type': 'application/json-patch+json' },
+    headers: { 'Content-Type': MIME_TYPES.JSON_PATCH },
     expected: [statusCodes.HTTP_STATUS_CONFLICT, statusCodes.HTTP_STATUS_UNPROCESSABLE_ENTITY],
     responseType: 'text'
   })
@@ -74,7 +75,7 @@ async function patchCases (userId, operations) {
   return guidanceApiClient.request(`${_userPath(userId)}/cases`, {
     method: 'PATCH',
     body: operations,
-    headers: { 'Content-Type': 'application/json-patch+json' },
+    headers: { 'Content-Type': MIME_TYPES.JSON_PATCH },
     expected: [statusCodes.HTTP_STATUS_CONFLICT, statusCodes.HTTP_STATUS_UNPROCESSABLE_ENTITY],
     responseType: 'text'
   })

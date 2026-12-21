@@ -1,3 +1,4 @@
+import { MIME_TYPES } from '../../constants/mime-types.js'
 import { statusCodes } from '../../constants/status-codes.js'
 
 import { config } from '../../config/config.js'
@@ -21,7 +22,7 @@ const serveStaticFiles = {
             return h
               .response()
               .code(statusCodes.HTTP_STATUS_NO_CONTENT)
-              .type('image/x-icon')
+              .type(MIME_TYPES.ICO)
           }
         },
         {

@@ -1,4 +1,5 @@
 import { config } from '../../config/config.js'
+import { MIME_TYPES } from '../../constants/mime-types.js'
 
 import * as session from './session.js'
 import * as steps from './upload-guide/steps.js'
@@ -23,7 +24,7 @@ const RESULTS = {
 }
 
 const ALLOWED_MIME_TYPES = [
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  MIME_TYPES.DOCX
 ]
 
 /**
