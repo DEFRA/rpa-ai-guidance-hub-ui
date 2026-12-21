@@ -257,7 +257,15 @@ describe('resolveImages', () => {
     '',
     '[![Linked](../assets/linked.png)](#one) and [a link](../assets/not-an-image.png)',
     '',
-    '`![Code](../assets/code.png)` and ![Elsewhere](https://example.com/x.png)'
+    '`![Code](../assets/code.png)` and ![Elsewhere](https://example.com/x.png)',
+    '',
+    '1. A step',
+    '   ![Step](../assets/step.png)',
+    '   - A sub-step',
+    '     ![Sub-step](../assets/sub-step.png)',
+    '',
+    '> A quote',
+    '> ![Quoted](../assets/quoted.png)'
   ].join('\n'))
 
   const [resolved] = resolveImages([section], href => href.startsWith('../assets/')
@@ -271,6 +279,18 @@ describe('resolveImages', () => {
 
   test('point an image inside a link at it too', () => {
     expect(resolved.markdown).toContain('[![Linked](/guides/g/assets/linked.png)](#one)')
+  })
+
+  test('point images in lists and quotes at it', () => {
+    expect(resolved.markdown).toContain([
+      '1. A step',
+      '   ![Step](/guides/g/assets/step.png)',
+      '   - A sub-step',
+      '     ![Sub-step](/guides/g/assets/sub-step.png)',
+      '',
+      '> A quote',
+      '> ![Quoted](/guides/g/assets/quoted.png)'
+    ].join('\n'))
   })
 
   test('leave links, code and images it does not change as they are', () => {

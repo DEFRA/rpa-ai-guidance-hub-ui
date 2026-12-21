@@ -230,6 +230,7 @@ function _children (token) {
  * @param {number} from
  * @param {(token: import('marked').Token, start: number) => {start: number, end: number, text: string}|null} editFor
  * @param {Array<{start: number, end: number, text: string}>} edits
+ * @returns {number} Where in `source` the last token found ends
  */
 function _collectEdits (tokens, source, from, editFor, edits) {
   let cursor = from
@@ -237,7 +238,11 @@ function _collectEdits (tokens, source, from, editFor, edits) {
   for (const token of tokens) {
     const start = source.indexOf(token.raw, cursor)
 
+    // A token nested in a list item or quote has its raw text without the
+    // indent or `>` the source has, so only its children can be found.
     if (start === -1) {
+      cursor = _collectEdits(_children(token), source, cursor, editFor, edits)
+
       continue
     }
 
@@ -252,6 +257,8 @@ function _collectEdits (tokens, source, from, editFor, edits) {
 
     cursor = start + token.raw.length
   }
+
+  return cursor
 }
 
 /**
