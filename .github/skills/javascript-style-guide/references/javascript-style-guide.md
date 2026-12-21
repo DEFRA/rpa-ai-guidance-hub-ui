@@ -23,6 +23,7 @@ This guide is an extension to the [Defra JavaScript Standards](https://defra.git
     - [1.4.2 .npmrc Configuration](#142-npmrc-configuration)
     - [1.4.3 Security Scanning](#143-security-scanning)
   - [1.5 Documentation](#15-documentation)
+  - [1.6 Debugging](#16-debugging)
 - [2 JavaScript Style Guide](#2-javascript-style-guide)
   - [2.1 Source Files](#21-source-files)
     - [2.1.1 File Naming](#211-file-naming)
@@ -119,7 +120,7 @@ We recommend using [Node Version Manager (nvm)](https://github.com/nvm-sh/nvm) t
 #### 1.4.1 .nvmrc Configuration
 All projects should include a `.nvmrc` file at the root of the project with the Node.js version specified. This helps to ensure that all developers are using the same version of Node.js and can help to avoid compatibility issues.
 
-```
+```text
 v24.14.1
 ```
 
@@ -157,7 +158,8 @@ You must use the `min-release-age` option in npm to prevent newly released versi
 
 Dependabot must be configured in `.github/dependabot.yml`. This is a complete example, adapted from [rpa-ai-guidance-hub-ui](https://github.com/DEFRA/rpa-ai-guidance-hub-ui/blob/main/.github/dependabot.yml), with a `cooldown` matching `min-release-age`.
 
-**Use PR groups for every ecosystem entry.** Each `groups` entry bundles all routine updates into a single PR per Dependabot run, keeping steady upkeep rather than one pull request per dependency. This is essential for the `docker` ecosystem, where every opened Docker PR triggers CI that rebuilds and publishes an image — grouping means one standard upgrade produces a single PR and a single image rebuild rather than many near-identical pull requests and Docker images.
+> [!NOTE]
+> **Use PR groups for every ecosystem entry.** Each `groups` entry bundles all routine updates into a single PR per Dependabot run, so you get one pull request instead of one per dependency. Grouping keeps multiple dependency upgrades to a single PR and a single image rebuild.
 
 ```yaml
 version: 2
@@ -255,16 +257,16 @@ The `github-actions`, `docker` and `docker-compose` entries are covered in the [
 
 #### 1.4.2 .npmrc Configuration
 All projects must include an `.npmrc` file at the root of the project. All projects regardless of Node.js version should include the following configuration:
-```
+```ini
 save-exact=true
 ignore-scripts=true
 ```
 
 > [!IMPORTANT]
 > The `min-release-age` option is only supported in npm v11.11.0 and later, which requires Node.js v24 or later. If your project meets these requirements, you **must** also include the following configuration in your `.npmrc` file:
-```
-min-release-age=7
-```
+> ```ini
+> min-release-age=7
+> ```
 > If your project does not yet target Node.js v24+, you should upgrade where possible to enable `min-release-age` support.
 
 `save-exact=true` ensures that all dependencies are pinned to exact versions when added to the `package.json` file.
@@ -323,6 +325,22 @@ function add(a, b) {
   return a + b
 }
 ```
+
+### 1.6 Debugging
+
+npm scripts that start the Node.js inspector must listen on localhost only.
+
+Do this:
+
+```json
+{
+  "scripts": {
+    "server:debug": "node --inspect-brk=127.0.0.1:9229 ./src/index.js"
+  }
+}
+```
+
+To debug in a container, call `node` directly from a Compose override instead (see the [Docker style guide](./docker.md#122-debugging)).
 
 ## 2 JavaScript Style Guide
 
