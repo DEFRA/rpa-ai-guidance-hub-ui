@@ -1,5 +1,6 @@
 import Boom from '@hapi/boom'
 
+import { SERVED_IMAGE_TYPES } from '../../constants/guide-images.js'
 import { METRICS, SEARCH_RESULTS, SEARCHED_WHERE } from '../../constants/metrics.js'
 import { statusCodes } from '../../constants/status-codes.js'
 import { countMetric } from '../../infra/metrics.js'
@@ -28,11 +29,7 @@ const ONE_YEAR_IN_SECONDS = 31536000
 // a search again, and from being taken for a hub result's (`pageHref`).
 const FROM_GUIDE_SEARCH = 'guide'
 const FROM_GUIDE_PAGE = 'guide-page'
-const ALLOWED_ASSET_CONTENT_TYPES = new Set([
-  'image/png',
-  'image/jpeg',
-  'image/webp'
-])
+const ALLOWED_ASSET_CONTENT_TYPES = new Set(SERVED_IMAGE_TYPES.values())
 
 /**
  * @private

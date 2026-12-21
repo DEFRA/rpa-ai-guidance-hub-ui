@@ -2,6 +2,7 @@
  * @module Configured Tiptap extensions for rendering guidance Markdown.
  */
 
+import { mergeAttributes } from '@tiptap/core'
 import { Blockquote } from '@tiptap/extension-blockquote'
 import { Bold } from '@tiptap/extension-bold'
 import { Code } from '@tiptap/extension-code'
@@ -22,7 +23,9 @@ import { Text } from '@tiptap/extension-text'
 import { Underline } from '@tiptap/extension-underline'
 import { Markdown } from '@tiptap/markdown'
 
+import { isUnservedImage } from '../../../constants/guide-images.js'
 import { NEW_TAB_TEXT, opensInNewTab } from '../../../constants/new-tab-links.js'
+import { createImagePlaceholder, showImagePlaceholder } from '../guide-image-placeholder.js'
 import { ClassColor, MarkdownTextStyle } from './coloured-text.js'
 import { FaithfulTable } from './tables.js'
 
@@ -48,6 +51,44 @@ const GuideLink = Link.extend({
     ]
   }
 })
+
+/**
+ * The image node: one that cannot be shown is the placeholder the
+ * server-drawn guide shows, whether the UI never serves its type or it fails
+ * to load. The view owns its DOM, so ProseMirror leaves the placeholder be,
+ * and the node, and so the guide's Markdown, is unchanged.
+ */
+const GuideImage = Image.extend({
+  addNodeView () {
+    return props => _imageView(mergeAttributes(this.options.HTMLAttributes, props.HTMLAttributes))
+  }
+})
+
+/**
+ * @private
+ * @param {Record<string, string|null>} attributes - The image's
+ * @returns {{dom: HTMLElement, ignoreMutation: () => boolean}}
+ */
+function _imageView (attributes) {
+  const dom = document.createElement('span')
+
+  if (isUnservedImage(attributes.src ?? '')) {
+    dom.append(createImagePlaceholder(attributes.alt ?? ''))
+
+    return { dom, ignoreMutation: () => true }
+  }
+
+  const image = document.createElement('img')
+
+  Object.entries(attributes)
+    .filter(([, value]) => value !== null && value !== undefined)
+    .forEach(([name, value]) => image.setAttribute(name, value))
+
+  image.addEventListener('error', () => showImagePlaceholder(image))
+  dom.append(image)
+
+  return { dom, ignoreMutation: () => true }
+}
 
 /**
  * Configured Tiptap extensions defining the guidance document schema.
@@ -79,7 +120,7 @@ const EXTENSIONS = [
   // the hub should stay in the tab, so leave those to the browser, as the
   // plain anchors they are; GuideLink opens the rest in a new tab.
   GuideLink.configure({ openOnClick: false, HTMLAttributes: { target: null } }),
-  Image.configure({ HTMLAttributes: { loading: 'lazy', decoding: 'async' } }),
+  GuideImage.configure({ HTMLAttributes: { loading: 'lazy', decoding: 'async' } }),
   FaithfulTable,
   TableRow,
   TableCell,

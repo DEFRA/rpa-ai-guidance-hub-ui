@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
-import { initRailTooltips } from '../../../../src/client/javascripts/guide.js'
+import { within } from '@testing-library/dom'
+
+import { initGuideImages, initRailTooltips } from '../../../../src/client/javascripts/guide.js'
 
 const DISMISSED = 'app-side-nav__rail-item--tooltip-dismissed'
 
@@ -49,5 +51,57 @@ describe('initRailTooltips', () => {
 
     expect(whileWithin).toBe(true)
     expect(control.classList.contains(DISMISSED)).toBe(false)
+  })
+})
+
+describe('initGuideImages', () => {
+  function guideWith (state = {}) {
+    document.body.innerHTML = '<div class="app-guide-reading"><p><img src="/guides/g/assets/a.png" alt="" loading="lazy"></p></div>'
+
+    const image = document.querySelector('img')
+
+    Object.entries(state).forEach(([name, value]) => Object.defineProperty(image, name, { value }))
+
+    initGuideImages()
+
+    return image
+  }
+
+  test('shows a placeholder when an image fails', () => {
+    const image = guideWith()
+
+    image.dispatchEvent(new window.Event('error'))
+
+    const page = within(document.body)
+
+    expect(page.queryByAltText('')).not.toBeInTheDocument()
+    expect(page.getByText('This picture cannot be shown.')).toBeInTheDocument()
+  })
+
+  test('keeps an image that loads', () => {
+    const image = guideWith()
+
+    image.dispatchEvent(new window.Event('load'))
+
+    expect(image).toBeInTheDocument()
+    expect(image).toHaveClass('is-loaded')
+    expect(within(document.body).queryByText('This picture cannot be shown.')).not.toBeInTheDocument()
+  })
+
+  test('shows a placeholder for an image already failed', () => {
+    guideWith({ complete: true, naturalWidth: 0 })
+
+    const page = within(document.body)
+
+    expect(page.queryByAltText('')).not.toBeInTheDocument()
+    expect(page.getByText('This picture cannot be shown.')).toBeInTheDocument()
+  })
+
+  test('keeps an image already loaded', () => {
+    const image = guideWith({ complete: true, naturalWidth: 640 })
+
+    expect(image).toBeInTheDocument()
+    expect(image).toHaveClass('is-loaded')
+    expect(within(document.body).queryByText('This picture cannot be shown.')).not.toBeInTheDocument()
   })
 })

@@ -13,6 +13,8 @@
  * marked on other words.
  */
 
+import { PLACEHOLDER_CLASS } from './guide-images.js'
+
 /** What stands between two blocks' text, as the API keeps it. */
 const LINE = '\n'
 
@@ -24,14 +26,15 @@ const BLOCK_TAGS = new Set([
   'table', 'tr'
 ])
 
-// Text that is not the guide's own: code, words for screen readers only, and
-// the headings' pin and bookmark controls.
+// Text that is not the guide's own: code, words for screen readers only, the
+// headings' pin and bookmark controls, and a missing picture's placeholder.
 const SKIPPED_TAGS = new Set(['script', 'style'])
 const SKIPPED_CLASSES = new Set([
   'govuk-visually-hidden',
   'app-guide-section-bookmark',
   'app-guide-section-bookmarked',
-  'app-guide-section-pin'
+  'app-guide-section-pin',
+  PLACEHOLDER_CLASS
 ])
 
 /**

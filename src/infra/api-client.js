@@ -10,6 +10,8 @@
  * @property {'json'|'text'|'buffer'} [responseType] - Defaults to 'json'
  */
 
+import { MIME_TYPES } from '../constants/mime-types.js'
+
 /**
  * Shared base class for HTTP clients.
  */
@@ -85,7 +87,7 @@ function _buildFetchOptions (options, timeout, authHeaders) {
   const method = options.method || 'GET'
 
   const headers = _mergeHeaders(
-    options.body ? { 'Content-Type': 'application/json' } : {},
+    options.body ? { 'Content-Type': MIME_TYPES.JSON } : {},
     authHeaders,
     options.headers
   )

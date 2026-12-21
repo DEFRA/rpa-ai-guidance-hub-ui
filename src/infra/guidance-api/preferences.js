@@ -1,3 +1,4 @@
+import { MIME_TYPES } from '../../constants/mime-types.js'
 import { guidanceApiClient } from './client.js'
 
 /**
@@ -28,7 +29,7 @@ async function patchPreferences (userId, changes) {
   return guidanceApiClient.request(_preferencesPath(userId), {
     method: 'PATCH',
     body: changes,
-    headers: { 'Content-Type': 'application/merge-patch+json' }
+    headers: { 'Content-Type': MIME_TYPES.MERGE_PATCH }
   })
 }
 

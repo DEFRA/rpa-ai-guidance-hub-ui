@@ -1,3 +1,5 @@
+import { hasFailed, showImagePlaceholder } from './guide-image-placeholder.js'
+
 const TOOLTIP_DISMISSED_CLASS = 'app-side-nav__rail-item--tooltip-dismissed'
 
 /**
@@ -36,7 +38,7 @@ function _tooltipOf (target) {
 
 /**
  * Marks guide images as `is-loaded` so the styles can reserve space for the
- * ones still loading.
+ * ones still loading, and puts a placeholder where one fails to load.
  * @returns {void}
  */
 function initGuideImages () {
@@ -49,17 +51,28 @@ function initGuideImages () {
   root.classList.add('app-guide-reading--track-images')
 
   const markLoaded = (image) => image.classList.add('is-loaded')
-  const onSettled = (event) => {
+  const onLoad = (event) => {
     if (event.target.tagName === 'IMG') {
       markLoaded(event.target)
     }
   }
+  const onError = (event) => {
+    if (event.target.tagName === 'IMG') {
+      showImagePlaceholder(event.target)
+    }
+  }
 
   // `load` and `error` do not bubble, so capture them
-  root.addEventListener('load', onSettled, true)
-  root.addEventListener('error', onSettled, true)
+  root.addEventListener('load', onLoad, true)
+  root.addEventListener('error', onError, true)
 
   root.querySelectorAll('img').forEach((image) => {
+    if (hasFailed(image)) {
+      showImagePlaceholder(image)
+
+      return
+    }
+
     if (image.complete) {
       markLoaded(image)
     }

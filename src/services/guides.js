@@ -1,3 +1,4 @@
+import { SERVED_IMAGE_TYPES } from '../constants/guide-images.js'
 import { SCHEME_YEAR } from '../constants/scheme-year.js'
 import { statusCodes } from '../constants/status-codes.js'
 
@@ -69,11 +70,7 @@ const RESULTS = {
 // The most guides the API lists on one page.
 const LARGEST_PAGE = 100
 
-const ALLOWED_ASSET_CONTENT_TYPES = new Set([
-  'image/png',
-  'image/jpeg',
-  'image/webp'
-])
+const ALLOWED_ASSET_CONTENT_TYPES = new Set(SERVED_IMAGE_TYPES.values())
 
 /**
  * Convert an upload into a guide, recording its answers and who made it.
