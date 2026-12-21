@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { within } from '@testing-library/dom'
-import { getSchema } from '@tiptap/core'
+import { Editor, getSchema } from '@tiptap/core'
 import { DOMSerializer } from '@tiptap/pm/model'
 
 import { EXTENSIONS } from '../../../../../src/client/javascripts/tiptap/extensions.js'
@@ -50,5 +50,59 @@ describe('the viewer\'s links', () => {
 
     expect(link).not.toHaveAttribute('target')
     expect(link).not.toHaveAttribute('href', 'javascript:alert(1)')
+  })
+})
+
+describe('the viewer\'s images', () => {
+  let editor
+
+  function viewerOf (markdown) {
+    const element = document.createElement('div')
+
+    document.body.replaceChildren(element)
+
+    editor = new Editor({
+      element,
+      extensions: EXTENSIONS,
+      content: markdown,
+      contentType: 'markdown',
+      editable: false
+    })
+
+    return editor.view.dom
+  }
+
+  afterEach(() => editor.destroy())
+
+  test('show a placeholder for a type not served', () => {
+    const dom = viewerOf('![The Save button](/guides/g/assets/a.emf)')
+
+    expect(dom.querySelector('img')).toBeNull()
+    expect(within(dom).getByText('The picture of ‘The Save button’ cannot be shown.')).toBeInTheDocument()
+  })
+
+  test('show a placeholder when one fails', () => {
+    const dom = viewerOf('![](/guides/g/assets/a.png)')
+
+    dom.querySelector('img').dispatchEvent(new window.Event('error'))
+
+    expect(dom.querySelector('img')).toBeNull()
+    expect(within(dom).getByText('This picture cannot be shown.')).toBeInTheDocument()
+  })
+
+  test('keep one that loads', () => {
+    const dom = viewerOf('![](/guides/g/assets/a.png)')
+
+    expect(dom.querySelector('img')).toHaveAttribute('src', '/guides/g/assets/a.png')
+    expect(dom.querySelector('img')).toHaveAttribute('loading', 'lazy')
+    expect(dom.querySelector('.app-guide-image-error')).toBeNull()
+  })
+
+  test('keep their Markdown', () => {
+    const dom = viewerOf('![shot](/guides/g/assets/a.png)\n\n![old](/guides/g/assets/b.emf)')
+
+    dom.querySelector('img').dispatchEvent(new window.Event('error'))
+
+    expect(editor.getMarkdown()).toBe('![shot](/guides/g/assets/a.png)\n\n![old](/guides/g/assets/b.emf)')
   })
 })

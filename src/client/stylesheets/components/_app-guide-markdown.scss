@@ -110,6 +110,30 @@
     margin-bottom: govuk-spacing(4);
   }
 
+  // Where a picture that cannot be shown would be, so the reader can see
+  // there is one.
+  .app-guide-image-error {
+    @include govuk-font($size: 16);
+
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 8rem;
+    margin-bottom: govuk-spacing(4);
+    padding: govuk-spacing(3);
+    border: $govuk-border-width-form-element dashed $govuk-border-colour;
+    background-color: govuk-colour('light-grey');
+    color: $govuk-text-colour;
+  }
+
+  .app-guide-image-error__line {
+    display: block;
+  }
+
+  .app-guide-image-error__line:first-child {
+    font-weight: $govuk-font-weight-bold;
+  }
+
   // govuk-inset-text's look.
   blockquote {
     margin: govuk-spacing(4) 0 govuk-spacing(6);

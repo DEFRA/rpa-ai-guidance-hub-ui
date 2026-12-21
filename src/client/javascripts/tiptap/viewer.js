@@ -4,6 +4,7 @@
 
 import { Editor } from '@tiptap/core'
 
+import { hasFailed, showImagePlaceholder } from '../guide-image-placeholder.js'
 import { sectionTarget } from '../guide-section-target.js'
 import { extensionsWithBookmarks } from './bookmarked-heading.js'
 import { EXTENSIONS } from './extensions.js'
@@ -65,12 +66,19 @@ function _linkPages () {
  * an image that has not loaded (see initGuideImages) until its `load` event
  * - which comes after the page has been laid out again, so an image the
  * fallback had already loaded would swell and then shrink. One the browser
- * already has (the fallback's, same address) is complete at once, so mark it.
+ * already has (the fallback's, same address) is complete at once, so mark it;
+ * one it already failed to load gets the placeholder.
  *
  * @param {HTMLElement} root - The editor's content
  */
 function keepLoadedImages (root) {
   root.querySelectorAll('img').forEach((image) => {
+    if (hasFailed(image)) {
+      showImagePlaceholder(image)
+
+      return
+    }
+
     if (image.complete) {
       image.classList.add('is-loaded')
     }

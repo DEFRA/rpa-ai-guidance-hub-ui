@@ -244,6 +244,16 @@ describe('#guideController', () => {
       expect(fallback.querySelector('img')).toHaveAttribute('src', `${GUIDE_URL}/assets/abc123.png`)
     })
 
+    test('shows a placeholder without the viewer for a picture it cannot serve', async () => {
+      mockGuide({ markdown: '## Section\n\n![The Save button](../assets/abc123.emf)' })
+
+      const fallback = fallbackOf(await guideAt())
+
+      expect(fallback.querySelector('img')).toBeNull()
+      expect(within(fallback).getByText('The picture of ‘The Save button’ cannot be shown.')).toBeInTheDocument()
+      expect(within(fallback).getByText('Refresh the page to try again. If it still does not show, contact the AI Capability and Enablement team.')).toBeInTheDocument()
+    })
+
     test('colours the parts of a note to fill in without the viewer, by class and not by style', async () => {
       mockGuide({ markdown: '## Section\n\nComplete the parts in [red]{.red}.\n\n> Version used:[&lt;version&gt;]{.red}' })
 

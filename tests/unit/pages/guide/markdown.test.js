@@ -87,6 +87,13 @@ describe('renderMarkdownFallback', () => {
     expect(unsafe).not.toContain('javascript')
   })
 
+  test('shows a placeholder for a type not served', () => {
+    const fallback = fallbackOf('![The Save button](/guides/guide-1/assets/abc.emf)')
+
+    expect(fallback.queryByRole('img')).not.toBeInTheDocument()
+    expect(fallback.getByText('The picture of ‘The Save button’ cannot be shown.')).toBeInTheDocument()
+  })
+
   test('escapes quotes in a title and alt text', () => {
     const html = renderMarkdownFallback('[go](/x "a \\"quoted\\" title")\n\n![a"b](/y.png)')
 
