@@ -48,4 +48,17 @@ describe('mount', () => {
     expect(page.getByAltText('')).toHaveClass('is-loaded')
     expect(page.queryByText('This picture cannot be shown.')).not.toBeInTheDocument()
   })
+
+  test('renders around an unparseable image', () => {
+    const markdown = 'Before\n\n![](/\\\\[)\n\nAfter'
+
+    document.body.innerHTML = `<div data-tiptap-markdown><script type="application/json">${JSON.stringify(markdown)}</script></div>`
+
+    mount(document.querySelector('[data-tiptap-markdown]'))
+
+    const page = within(document.body)
+
+    expect(page.getByText('Before')).toBeInTheDocument()
+    expect(page.getByText('After')).toBeInTheDocument()
+  })
 })

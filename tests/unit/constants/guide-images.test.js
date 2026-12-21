@@ -23,7 +23,8 @@ describe('isUnservedImage', () => {
     '/guides/g/assets/a.png#picture',
     '//example.com/guides/g/assets/a.emf',
     'https://www.gov.uk/a.emf',
-    '/images/a.emf'
+    '/images/a.emf',
+    '/\\['
   ])('is false for %s', (href) => {
     expect(isUnservedImage(href)).toBe(false)
   })

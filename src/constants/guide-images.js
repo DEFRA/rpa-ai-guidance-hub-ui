@@ -56,14 +56,19 @@ function isUnservedImage (href) {
  * @private
  * @param {string} href
  * @returns {string} `href`'s path, without its query or fragment; empty for
- *   another origin's
+ *   another origin's or one that cannot be parsed
  */
 function _pathOf (href) {
   if (!href.startsWith('/') || href.startsWith('//')) {
     return ''
   }
 
-  return new URL(href, ANY_ORIGIN).pathname
+  try {
+    return new URL(href, ANY_ORIGIN).pathname
+  } catch {
+    // e.g. `/\[` - read as `//[`, a host that cannot be parsed
+    return ''
+  }
 }
 
 /**
