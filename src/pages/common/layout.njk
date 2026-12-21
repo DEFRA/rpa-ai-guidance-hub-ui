@@ -19,6 +19,15 @@
   </style>
 {% endblock %}
 
+{# Vite gives the icons hashed names, so the template's own paths do not exist. #}
+{% block headIcons %}
+  {% set govukImages = 'node_modules/govuk-frontend/dist/govuk/assets/images/' %}
+  <link rel="icon" sizes="48x48" href="{{ getAssetPath(govukImages + 'favicon.ico') }}">
+  <link rel="icon" sizes="any" href="{{ getAssetPath(govukImages + 'favicon.svg') }}" type="image/svg+xml">
+  <link rel="mask-icon" href="{{ getAssetPath(govukImages + 'govuk-icon-mask.svg') }}" color="{{ themeColor }}">
+  <link rel="apple-touch-icon" href="{{ getAssetPath(govukImages + 'govuk-icon-180.png') }}">
+{% endblock %}
+
 {# Cookie consent banner. Only rendered when a Google Tag Manager container
    ID is configured, so analytics-enabled environments get it and others do
    not. Loaded in bodyStart, where the service manual puts it. #}
