@@ -284,13 +284,13 @@ function _find (token, source, span) {
     return null
   }
 
-  const lineStarts = lines.map((line, index) => index === 0 ? match.index : match.indices[index][1])
+  const lineStarts = lines.map((_line, index) => index === 0 ? match.index : match.indices[index][1])
   const rawLineStarts = []
-  let rawLineStart = 0
+  let nextLineStart = 0
 
   for (const line of lines) {
-    rawLineStarts.push(rawLineStart)
-    rawLineStart += line.length + 1
+    rawLineStarts.push(nextLineStart)
+    nextLineStart += line.length + 1
   }
 
   return {
@@ -310,7 +310,7 @@ function _find (token, source, span) {
  * @returns {string} `text` matched literally in a regular expression
  */
 function _escapeRegExp (text) {
-  return text.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)
 }
 
 /**
