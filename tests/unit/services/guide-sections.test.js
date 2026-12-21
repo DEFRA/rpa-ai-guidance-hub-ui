@@ -302,6 +302,32 @@ describe('resolveImages', () => {
   test('do not change the sections it is given', () => {
     expect(section.markdown).toContain('![A chart](../assets/chart.png)')
   })
+
+  describe('leave code beside a quoted image as it is', () => {
+    const toServed = href => href.replace('../assets/', '/guides/g/assets/')
+
+    test('inline code', () => {
+      const [quoted] = resolveImages([{ markdown: '> `first\n> ![X](../assets/x.png)` ![X](../assets/x.png)' }], toServed)
+
+      expect(quoted.markdown).toBe('> `first\n> ![X](../assets/x.png)` ![X](/guides/g/assets/x.png)')
+    })
+
+    test('fenced code in the quote', () => {
+      const markdown = '> ```\n> ![X](../assets/x.png)\n> ```\n> `a\n> b` ![X](../assets/x.png)'
+
+      const [quoted] = resolveImages([{ markdown }], toServed)
+
+      expect(quoted.markdown).toBe('> ```\n> ![X](../assets/x.png)\n> ```\n> `a\n> b` ![X](/guides/g/assets/x.png)')
+    })
+
+    test('fenced code after the quote', () => {
+      const markdown = '> `a\n> b` ![X](../assets/x.png)\n\n```\n![X](../assets/x.png)\n```'
+
+      const [quoted] = resolveImages([{ markdown }], toServed)
+
+      expect(quoted.markdown).toBe('> `a\n> b` ![X](/guides/g/assets/x.png)\n\n```\n![X](../assets/x.png)\n```')
+    })
+  })
 })
 
 describe('findHeading', () => {

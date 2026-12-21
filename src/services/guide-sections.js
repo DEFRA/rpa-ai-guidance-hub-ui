@@ -155,8 +155,8 @@ function resolveAnchors (sections, hrefForPage) {
 
   return sections.map((section, index) => ({
     ...section,
-    markdown: _rewrite(section.markdown, (token, start) => token.type === 'link'
-      ? _linkEdit(token, start, slug => {
+    markdown: _rewrite(section.markdown, (token, at) => token.type === 'link'
+      ? _linkEdit(token, at, slug => {
         const page = pageOf.get(slug)
 
         return page && page !== index + 1 ? `${hrefForPage(page)}#${slug}` : null
@@ -178,8 +178,8 @@ function resolveAnchors (sections, hrefForPage) {
 function resolveImages (sections, hrefForImage) {
   return sections.map(section => ({
     ...section,
-    markdown: _rewrite(section.markdown, (token, start) => token.type === 'image'
-      ? _imageEdit(token, start, hrefForImage)
+    markdown: _rewrite(section.markdown, (token, at) => token.type === 'image'
+      ? _imageEdit(token, at, hrefForImage)
       : null)
   }))
 }
@@ -190,15 +190,15 @@ function resolveImages (sections, hrefForImage) {
  *
  * @private
  * @param {string} markdown
- * @param {(token: import('marked').Token, start: number) => {start: number, end: number, text: string}|null} editFor
- *   - The edit to make for a token found at `start` in the source, or null
- *   to leave it as it is
+ * @param {(token: import('marked').Token, at: (offset: number) => number) => {start: number, end: number, text: string}|null} editFor
+ *   - The edit to make for a token, given where an offset in its raw text is
+ *   in the source, or null to leave it as it is
  * @returns {string}
  */
 function _rewrite (markdown, editFor) {
   const edits = []
 
-  _collectEdits(new Lexer().lex(markdown), markdown, 0, editFor, edits)
+  _collectEdits(new Lexer().lex(markdown), markdown, { from: 0, to: markdown.length }, editFor, edits)
 
   return edits.reduceRight(
     (result, { start, end, text }) => result.slice(0, start) + text + result.slice(end),
@@ -221,55 +221,108 @@ function _children (token) {
 }
 
 /**
- * Walk `tokens`, which appear in `source` in order from `from`, and record
+ * Walk `tokens`, which appear in order within `span` of `source`, and record
  * the edit `editFor` gives for each, if any.
  *
  * @private
  * @param {import('marked').Token[]} tokens
  * @param {string} source
- * @param {number} from
- * @param {(token: import('marked').Token, start: number) => {start: number, end: number, text: string}|null} editFor
+ * @param {{from: number, to: number}} span
+ * @param {(token: import('marked').Token, at: (offset: number) => number) => {start: number, end: number, text: string}|null} editFor
  * @param {Array<{start: number, end: number, text: string}>} edits
  * @returns {number} Where in `source` the last token found ends
  */
-function _collectEdits (tokens, source, from, editFor, edits) {
-  let cursor = from
+function _collectEdits (tokens, source, span, editFor, edits) {
+  let cursor = span.from
 
   for (const token of tokens) {
-    const start = source.indexOf(token.raw, cursor)
+    const found = _find(token, source, { from: cursor, to: span.to })
 
-    // A token nested in a list item or quote has its raw text without the
-    // indent or `>` the source has, so only its children can be found.
-    if (start === -1) {
-      cursor = _collectEdits(_children(token), source, cursor, editFor, edits)
+    if (!found) {
+      cursor = _collectEdits(_children(token), source, { from: cursor, to: span.to }, editFor, edits)
 
       continue
     }
 
-    const edit = editFor(token, start)
+    const edit = editFor(token, found.at)
 
     if (edit) {
       edits.push(edit)
     }
 
     // A link's text can hold an image, so look inside it too.
-    _collectEdits(_children(token), source, start, editFor, edits)
+    _collectEdits(_children(token), source, found, editFor, edits)
 
-    cursor = start + token.raw.length
+    cursor = found.to
   }
 
   return cursor
 }
 
 /**
+ * Find a token's raw text within `span` of `source`. A token nested in a
+ * list item or quote has its raw text without the indent or `>` that begins
+ * each of its lines after the first in the source, so those are skipped.
+ *
+ * @private
+ * @param {import('marked').Token} token
+ * @param {string} source
+ * @param {{from: number, to: number}} span
+ * @returns {{from: number, to: number, at: (offset: number) => number}|null}
+ *   Where the token is, and where an offset in its raw text is in the source;
+ *   null when it is not within `span`
+ */
+function _find (token, source, span) {
+  const lines = token.raw.split('\n')
+  const pattern = new RegExp(lines.map(_escapeRegExp).join('\n([ \\t>]*)'), 'dg')
+
+  pattern.lastIndex = span.from
+
+  const match = pattern.exec(source)
+
+  if (!match || match.index + match[0].length > span.to) {
+    return null
+  }
+
+  const lineStarts = lines.map((line, index) => index === 0 ? match.index : match.indices[index][1])
+  const rawLineStarts = []
+  let rawLineStart = 0
+
+  for (const line of lines) {
+    rawLineStarts.push(rawLineStart)
+    rawLineStart += line.length + 1
+  }
+
+  return {
+    from: match.index,
+    to: match.index + match[0].length,
+    at: offset => {
+      const line = rawLineStarts.findLastIndex(rawLineStart => rawLineStart <= offset)
+
+      return lineStarts[line] + offset - rawLineStarts[line]
+    }
+  }
+}
+
+/**
+ * @private
+ * @param {string} text
+ * @returns {string} `text` matched literally in a regular expression
+ */
+function _escapeRegExp (text) {
+  return text.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+/**
  * @private
  * @param {import('marked').Tokens.Link} link
- * @param {number} start - Where the link begins in the source
+ * @param {(offset: number) => number} at - Where an offset in the link's
+ *   raw text is in the source
  * @param {(slug: string) => string|null} resolve
  * @returns {{start: number, end: number, text: string}|null} Null when the
  *   link is not an inline link to an anchor that needs rewriting
  */
-function _linkEdit (link, start, resolve) {
+function _linkEdit (link, at, resolve) {
   const opening = `[${link.text}](#`
   const slug = link.href.slice(1)
   const destination = link.href.startsWith('#') ? resolve(slug) : null
@@ -278,7 +331,7 @@ function _linkEdit (link, start, resolve) {
     return null
   }
 
-  const from = start + opening.length - 1
+  const from = at(opening.length - 1)
 
   return { start: from, end: from + 1 + slug.length, text: destination }
 }
@@ -286,12 +339,13 @@ function _linkEdit (link, start, resolve) {
 /**
  * @private
  * @param {import('marked').Tokens.Image} image
- * @param {number} start - Where the image begins in the source
+ * @param {(offset: number) => number} at - Where an offset in the image's
+ *   raw text is in the source
  * @param {(href: string) => string} resolve
  * @returns {{start: number, end: number, text: string}|null} Null when the
  *   image is not an inline image whose address needs rewriting
  */
-function _imageEdit (image, start, resolve) {
+function _imageEdit (image, at, resolve) {
   const opening = `![${image.text}](`
   const destination = resolve(image.href)
 
@@ -299,7 +353,7 @@ function _imageEdit (image, start, resolve) {
     return null
   }
 
-  const from = start + opening.length
+  const from = at(opening.length)
 
   return { start: from, end: from + image.href.length, text: destination }
 }
