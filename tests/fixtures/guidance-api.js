@@ -85,7 +85,7 @@ function processingResponse (overrides = {}) {
  *
  * Verified against the `ProcessingErrorResponse` schema in the API's
  * `docs/openapi.json` on 2026-12-22: code is a `ProcessingErrorCode`;
- * only a failed parse has problems.
+ * only a parse or save that failed on the file's content has problems.
  *
  * @param {Object} [overrides]
  * @returns {{code: string, message: string, problems: Array<Object>}}

@@ -15,7 +15,11 @@ const PROBLEM_MESSAGES = Object.freeze({
     'Select <strong>Picture (PNG)</strong>, then <strong>OK</strong>.',
     'Check the new picture looks the same, then delete the original.'
   ]),
-  picturesIn: (count, section) => `${count === 1 ? '1 picture' : `${count} pictures`} in ${section}`,
+  picturesIn: (count, section) => {
+    const pictures = count === 1 ? '1 picture' : `${count} pictures`
+
+    return `${pictures} in ${section}`
+  },
   pictureUploadAgain: 'Save your document and upload it again.',
   pictureOthersOne: 'If it still does not upload, do the same for the other pictures in this section.',
   pictureOthersMany: 'If it still does not upload, do the same for the other pictures in these sections.'

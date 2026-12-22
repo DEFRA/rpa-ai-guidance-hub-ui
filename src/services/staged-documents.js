@@ -100,6 +100,25 @@ async function getStagedDocumentById (fileId) {
 }
 
 /**
+ * Why a stage failed, or nulls and no problems for one that has not.
+ *
+ * @private
+ * @param {{code: string, message: string, problems: Array<Object>}|null|undefined} error
+ * @returns {{message: string|null, code: string|null, problems: ProblemModel[]}}
+ */
+function _toFailure (error) {
+  if (!error) {
+    return { message: null, code: null, problems: [] }
+  }
+
+  return {
+    message: error.message,
+    code: error.code,
+    problems: _toProblems(error.problems)
+  }
+}
+
+/**
  * The parse's and the save's statuses, from the API's one `processing`
  * object, which holds only the stage the file is at: `parse`, then `save`.
  *
@@ -109,20 +128,20 @@ async function getStagedDocumentById (fileId) {
  */
 function _toStatuses (processing) {
   const saving = processing.stage === SAVE_STAGE
-  const parseFailure = saving ? null : processing.error
-  const saveFailure = saving ? processing.error : null
+  const parseFailure = _toFailure(saving ? null : processing.error)
+  const saveFailure = _toFailure(saving ? processing.error : null)
 
   return {
     parsingStatus: saving ? 'complete' : processing.status,
-    parsingError: parseFailure?.message ?? null,
-    parsingErrorCode: parseFailure?.code ?? null,
-    parsingProblems: _toProblems(parseFailure?.problems),
+    parsingError: parseFailure.message,
+    parsingErrorCode: parseFailure.code,
+    parsingProblems: parseFailure.problems,
     savingStatus: saving ? processing.status : null,
     saveStepsCompleted: processing.steps?.completed ?? null,
     saveStepsTotal: processing.steps?.total ?? null,
-    saveError: saveFailure?.message ?? null,
-    saveErrorCode: saveFailure?.code ?? null,
-    saveProblems: _toProblems(saveFailure?.problems)
+    saveError: saveFailure.message,
+    saveErrorCode: saveFailure.code,
+    saveProblems: saveFailure.problems
   }
 }
 

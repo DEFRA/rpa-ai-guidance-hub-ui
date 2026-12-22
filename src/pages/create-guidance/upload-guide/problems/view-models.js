@@ -1,4 +1,7 @@
-const UPLOAD_GUIDE_URL = '/create-guidance/upload-guide'
+const PROBLEMS_URL = '/create-guidance/upload-guide/problems'
+
+// Not the upload form: after a failed save it would go on with the same file.
+const START_OVER_URL = `/create-guidance/start-over?returnUrl=${encodeURIComponent(PROBLEMS_URL)}`
 
 /**
  * What the problems page says around its cards, named once, so that one test
@@ -27,7 +30,7 @@ class ProblemsViewModel {
     this.intro = data.cards.length === 1
       ? data.cards[0].summary
       : PROBLEMS_PAGE_MESSAGES.introMany
-    this.uploadUrl = UPLOAD_GUIDE_URL
+    this.uploadUrl = START_OVER_URL
 
     this.pageTitle = `Error: ${PROBLEMS_PAGE_MESSAGES.heading}`
   }
