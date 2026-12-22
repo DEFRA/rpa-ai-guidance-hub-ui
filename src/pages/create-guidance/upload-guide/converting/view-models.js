@@ -15,8 +15,7 @@ class ConvertingViewModel {
    * @param {boolean} [data.isError] - Whether the save failed
    * @param {string|null} [data.message] - User-facing explanation of an error
    * @param {string|null} [data.detail] - What to do about it
-   * @param {string|null} [data.problemsUrl] - The page that says what stopped
-   *   the save, when there is one, for the error to link to
+   * @param {string|null} [data.problemsUrl]
    */
   constructor (data = {}) {
     const {
@@ -40,7 +39,6 @@ class ConvertingViewModel {
     this.isError = isError
     this.errorMessage = isError ? message : null
     this.errorDetail = isError ? detail : null
-    // The link is always there to show, as the page's script may need it.
     this.problemsUrl = PROBLEMS_URL
     this.showProblems = isError && Boolean(problemsUrl)
 

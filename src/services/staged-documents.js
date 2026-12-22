@@ -10,21 +10,7 @@ const OPTIONAL_FIELDS = [
   'promotedAt'
 ]
 
-// The API's stage for a file being saved as a document. A file reaches it
-// only once its parse is complete, so the parse is complete at this stage.
 const SAVE_STAGE = 'save'
-
-/**
- * One thing the API found wrong with the file, and where in the guide.
- *
- * @typedef {Object} ProblemModel
- * @property {string} code - What is wrong, e.g. 'unsupported_picture'
- * @property {string} severity - 'error' | 'warning'
- * @property {Array<{sectionNumber: string, sectionHeading: string, count: number}>} locations -
- *   Each section once, with how many times the problem is in it
- * @property {Object<string, string|number>} details - What only this code
- *   has, e.g. a picture's `format` and `count`
- */
 
 /**
  * Projected staged document status model exposed to application code.
@@ -34,10 +20,8 @@ const SAVE_STAGE = 'save'
  * @property {string} parsingStatus - 'pending' | 'in_progress' | 'complete' |
  *   'failed'
  * @property {string|null} [parsingError] - For logs, never for users
- * @property {string|null} [parsingErrorCode] - Why the parse failed, e.g.
- *   'not_a_word_document' or 'unsupported_content'
- * @property {ProblemModel[]} parsingProblems - What the parse found wrong;
- *   empty unless it failed on content
+ * @property {string|null} [parsingErrorCode]
+ * @property {Object[]} parsingProblems
  * @property {string|null} [title]
  * @property {string|null} [version]
  * @property {string|null} [lastModified]
@@ -53,15 +37,13 @@ const SAVE_STAGE = 'save'
  * @property {number|null} [saveStepsTotal] - Parts to save: one per picture,
  *   and one for the content; null until the API knows
  * @property {string|null} [saveError] - Why the save failed, for logs
- * @property {string|null} [saveErrorCode] - Why the save failed, e.g.
- *   'not_started' or 'unsupported_content'
- * @property {ProblemModel[]} saveProblems - As `parsingProblems`, for a save
- *   that failed on content
+ * @property {string|null} [saveErrorCode]
+ * @property {Object[]} saveProblems
  */
 
 /**
  * @param {Array<Object>|undefined} problems
- * @returns {ProblemModel[]}
+ * @returns {Object[]}
  */
 function _toProblems (problems) {
   return (problems ?? []).map((problem) => ({
@@ -100,11 +82,9 @@ async function getStagedDocumentById (fileId) {
 }
 
 /**
- * Why a stage failed, or nulls and no problems for one that has not.
- *
  * @private
  * @param {{code: string, message: string, problems: Array<Object>}|null|undefined} error
- * @returns {{message: string|null, code: string|null, problems: ProblemModel[]}}
+ * @returns {{message: string|null, code: string|null, problems: Object[]}}
  */
 function _toFailure (error) {
   if (!error) {
@@ -119,12 +99,11 @@ function _toFailure (error) {
 }
 
 /**
- * The parse's and the save's statuses, from the API's one `processing`
- * object, which holds only the stage the file is at: `parse`, then `save`.
+ * Split the API's `processing` object into parse and save statuses.
  *
  * @private
- * @param {{stage: string, status: string, steps?: {completed: number, total: number|null}|null, error?: {code: string, message: string, problems: Array<Object>}|null}} processing
- * @returns {Object} The status fields of a `StagedDocumentStatusModel`
+ * @param {Object} processing
+ * @returns {Object}
  */
 function _toStatuses (processing) {
   const saving = processing.stage === SAVE_STAGE

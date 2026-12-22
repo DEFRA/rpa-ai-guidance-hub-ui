@@ -132,7 +132,6 @@ const STEP_STATE_BY_STATUS = {
     message: UPLOAD_STEP_MESSAGES.cannotOpen,
     detail: UPLOAD_STEP_MESSAGES.cannotOpenDetail
   },
-  // The page links to the problems page, which says what stopped it.
   [STATUS_IDS.PARSE_UNSUPPORTED]: {
     stepId: STEP_IDS.PARSE,
     label: 'Document could not be converted',

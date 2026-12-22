@@ -7,8 +7,7 @@
  * `setTimeout` calls so requests never overlap.
  *
  * The page never moves on by itself: once the server reports completion it
- * shows the panel's link, for the user to follow in their own time. So too a
- * failure with a page of its own (`problemsUrl`): the error links to it.
+ * shows the panel's link, for the user to follow in their own time.
  */
 
 import { MIME_TYPES } from '../../constants/mime-types.js'
@@ -183,8 +182,6 @@ function _findBarRule (bar) {
 /**
  * @param {HTMLElement} panel
  * @param {{message?: string|null, detail?: string|null, problemsUrl?: string|null}} state
- *   `detail` is optional copy shown below the message; `problemsUrl` whether
- *   to link to the page that says what stopped it
  */
 function _renderError (panel, state) {
   const errorMessage = panel.querySelector(SELECTORS.errorMessage)

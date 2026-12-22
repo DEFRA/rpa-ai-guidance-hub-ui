@@ -10,11 +10,10 @@ const PROCESSING_URL = '/create-guidance/upload-guide/processing'
 
 /**
  * @private
- * What stopped the file's conversion: what its parse found, or, for a file
- * that parsed, what its save found.
+ * Get the problems from whichever stage failed.
  *
  * @param {import('../../../../services/staged-documents.js').StagedDocumentStatusModel|null} stagedDocument
- * @returns {import('../../../../services/staged-documents.js').ProblemModel[]}
+ * @returns {Object[]}
  */
 function _problemsOf (stagedDocument) {
   if (stagedDocument?.parsingStatus === 'failed') {
@@ -29,9 +28,7 @@ function _problemsOf (stagedDocument) {
 }
 
 /**
- * Say what stopped the session's file being converted, and how to fix it.
- * The way on is to upload the document again. With nothing to say, the processing page
- * says where the upload has got to.
+ * Render the problems that stopped the document being converted.
  *
  * @param {import('@hapi/hapi').Request} request
  * @param {import('@hapi/hapi').ResponseToolkit} h

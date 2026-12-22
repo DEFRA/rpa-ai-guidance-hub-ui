@@ -29,10 +29,7 @@ function _belongsOnUploadForm (outcome) {
 
 /**
  * @private
- * The page that says what stopped the conversion, for a file whose content
- * did: the page links to it, and never goes there by itself.
- *
- * @param {{statusId: string}} progress - From `getGuideUploadProgress`
+ * @param {{statusId: string}} progress
  * @returns {string|null}
  */
 function _problemsUrlOf (progress) {
@@ -45,8 +42,7 @@ function _problemsUrlOf (progress) {
  * Sends the user back to the upload form when there is nothing to check.
  * When every step, including parsing, has completed, the page says so and
  * stays, with a link to continue: the user moves on in their own time, with
- * or without client-side JavaScript. Likewise, a file whose content stopped
- * its conversion stays, with a link to the page that says what did.
+ * or without client-side JavaScript.
  *
  * @param {import('@hapi/hapi').Request} request
  * @param {import('@hapi/hapi').ResponseToolkit} h

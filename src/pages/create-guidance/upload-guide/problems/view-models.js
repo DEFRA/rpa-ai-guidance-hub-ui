@@ -3,10 +3,6 @@ const PROBLEMS_URL = '/create-guidance/upload-guide/problems'
 // Not the upload form: after a failed save it would go on with the same file.
 const START_OVER_URL = `/create-guidance/start-over?returnUrl=${encodeURIComponent(PROBLEMS_URL)}`
 
-/**
- * What the problems page says around its cards, named once, so that one test
- * holds their words and the rest name them.
- */
 const PROBLEMS_PAGE_MESSAGES = Object.freeze({
   heading: 'Your guide could not be uploaded',
   introMany: 'The Hub cannot read some things in your document. You need to fix them.',
@@ -17,12 +13,12 @@ const PROBLEMS_PAGE_MESSAGES = Object.freeze({
 })
 
 /**
- * View model for the page that says what stopped a guide's upload.
+ * View model for the problems page.
  */
 class ProblemsViewModel {
   /**
    * @param {Object} data
-   * @param {import('./problem-cards.js').ProblemCard[]} data.cards
+   * @param {Object[]} data.cards
    */
   constructor (data) {
     this.cards = data.cards.map((card, index) => ({ ...card, id: `problem-${index + 1}` }))

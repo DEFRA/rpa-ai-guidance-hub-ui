@@ -1,8 +1,3 @@
-/**
- * What the problems page says of each problem, named once, so that one test
- * holds their words and the rest name them. A step's HTML only bolds the
- * names of Word's menus and buttons.
- */
 const PROBLEM_MESSAGES = Object.freeze({
   pictureHeading: 'Some pictures need replacing',
   pictureSummary: 'The Hub cannot read one or more pictures in your document. You need to replace them.',
@@ -25,34 +20,15 @@ const PROBLEM_MESSAGES = Object.freeze({
   pictureOthersMany: 'If it still does not upload, do the same for the other pictures in these sections.'
 })
 
-/**
- * One card on the problems page: what stopped the upload, where in the guide,
- * and how to fix it.
- *
- * @typedef {Object} ProblemCard
- * @property {string} heading
- * @property {string} summary - What the page says first, of this problem
- * @property {string[]} places - Each section and how many are in it, as
- *   "3 pictures in section 3, ‘Paying’"
- * @property {string} lookFor - What to look for in those sections
- * @property {{intro: string, steps: string[], after: string[]}} fix - What to
- *   do: an introduction, numbered steps as HTML, then what follows them
- */
-
-/**
- * Each code this page can describe, with how its problems become one card.
- * A code not here is left out, so a new one from the API cannot break it.
- */
 const CARD_BUILDERS = Object.freeze({
   unsupported_picture: _pictureCard
 })
 
 /**
- * The cards for what stopped a conversion. Only errors stopped it, so
- * anything else is left out; so is any code this page cannot describe.
+ * Build a card for each kind of error, leaving out codes with no card.
  *
- * @param {import('../../../../services/staged-documents.js').ProblemModel[]} problems
- * @returns {ProblemCard[]}
+ * @param {Object[]} problems
+ * @returns {Object[]}
  */
 function problemCardsOf (problems) {
   const errors = problems.filter((problem) => problem.severity === 'error')
@@ -67,13 +43,11 @@ function problemCardsOf (problems) {
 }
 
 /**
- * One card for every unsupported picture, whatever its format: the API gives
- * one problem per format, which the page never names: most authors would
- * not know them.
+ * Build one card for all unsupported pictures, whatever their format.
  *
  * @private
- * @param {import('../../../../services/staged-documents.js').ProblemModel[]} problems
- * @returns {ProblemCard}
+ * @param {Object[]} problems
+ * @returns {Object}
  */
 function _pictureCard (problems) {
   const places = _placesOf(problems)
@@ -95,11 +69,10 @@ function _pictureCard (problems) {
 }
 
 /**
- * Every section the pictures are in, once each, in the guide's order, with how
- * many it has. The API gives each format's count in each of its sections.
+ * List each section once, in guide order, with its total number of pictures.
  *
  * @private
- * @param {import('../../../../services/staged-documents.js').ProblemModel[]} problems
+ * @param {Object[]} problems
  * @returns {string[]}
  */
 function _placesOf (problems) {
@@ -119,8 +92,7 @@ function _placesOf (problems) {
 }
 
 /**
- * A section as the page names it: "section 3, ‘Work the anomaly’". The
- * heading's own full stop is dropped, as the quotes end it.
+ * Name a section, e.g. "section 3, ‘Work the anomaly’".
  *
  * @private
  * @param {{sectionNumber: string, sectionHeading: string}} location
@@ -133,8 +105,7 @@ function _placeOf (location) {
 }
 
 /**
- * Orders section numbers as the guide does: 2 before 10, 3 before 3.1, and
- * appendices, lettered, after every numbered section: 10 before A.
+ * Order section numbers: 2 before 10, 3 before 3.1, 10 before A.
  *
  * @private
  * @param {string} first
@@ -157,8 +128,7 @@ function _compareSectionNumbers (first, second) {
 }
 
 /**
- * One part of two section numbers: none (a shorter number) first, then
- * numbers by value, then letters A to Z.
+ * Order one part of two section numbers: missing, then numbers, then letters.
  *
  * @private
  * @param {string} [first]

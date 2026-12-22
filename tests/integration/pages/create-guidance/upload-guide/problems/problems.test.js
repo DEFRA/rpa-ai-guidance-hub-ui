@@ -40,10 +40,6 @@ const PICTURES = [
   })
 ]
 
-/**
- * An upload scanned clean, with the file id in the session, whose parse has
- * not been seen yet.
- */
 async function scannedUpload (server) {
   const cookie = await startMigration(server, await loginAsDevUser(server))
 

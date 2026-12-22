@@ -10,8 +10,7 @@ const CONVERTED_URL = '/create-guidance/upload-guide/converted'
 /**
  * Follow the save of the converted document. Once it is complete, the
  * upload is now a guide: the next guide starts with a new upload, and the
- * user is shown the guide they converted. A save stopped by the document's
- * content links to the page that says what stopped it.
+ * user is shown the guide they converted.
  *
  * @param {import('@hapi/hapi').Request} request
  * @param {import('@hapi/hapi').ResponseToolkit} h

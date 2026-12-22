@@ -1,7 +1,5 @@
 @use '../variables/colours' as *;
 
-// What stopped a guide's conversion, after the MOJ alert: a red border and an
-// octagon, so the card reads as an error without colour too.
 .app-problem-card {
   display: flex;
   gap: 15px;
@@ -11,7 +9,6 @@
   border: 5px solid $govuk-red;
 }
 
-// As tall as the heading's first line, so the two sit level.
 .app-problem-card__icon {
   flex: none;
   color: $govuk-red;

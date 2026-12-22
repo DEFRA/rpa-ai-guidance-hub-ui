@@ -24,8 +24,7 @@ class UploadProcessingViewModel {
    * @param {boolean} [data.isError] - Whether processing encountered an error
    * @param {string|null} [data.message] - User-facing explanation of an error
    * @param {string|null} [data.detail] - Optional supporting copy for an error
-   * @param {string|null} [data.problemsUrl] - The page that says what stopped
-   *   the conversion, when there is one, for the error to link to
+   * @param {string|null} [data.problemsUrl]
    */
   constructor (data = {}) {
     const {
@@ -49,7 +48,6 @@ class UploadProcessingViewModel {
     this.isError = isError
     this.errorMessage = this.#buildErrorField(isError, message)
     this.errorDetail = this.#buildErrorField(isError, detail)
-    // The link is always there to show, as the page's script may need it.
     this.problemsUrl = PROBLEMS_URL
     this.showProblems = isError && Boolean(problemsUrl)
 

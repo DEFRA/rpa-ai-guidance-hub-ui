@@ -1,8 +1,3 @@
-/**
- * What the user is told when the guidance API cannot read a file, named once,
- * so that one test holds their words and the rest name them. Each `…Detail`
- * says what to do about the one before it.
- */
 const FAILURE_MESSAGES = Object.freeze({
   notWordDocument: 'The selected file is not a Word document',
   notWordDocumentDetail: 'Save it as a Word document (.docx), then upload it again.',
@@ -17,10 +12,6 @@ const NOT_WORD_DOCUMENT = {
   detail: FAILURE_MESSAGES.notWordDocumentDetail
 }
 
-/**
- * The API's codes for a file it cannot read, which its parse and its save
- * share, each with what the user is told.
- */
 const FILE_FAILURES = Object.freeze({
   not_a_zip: NOT_WORD_DOCUMENT,
   not_an_office_package: NOT_WORD_DOCUMENT,
@@ -38,10 +29,8 @@ const FILE_FAILURES = Object.freeze({
 /**
  * What the user is told about a file the API cannot read, by the API's code.
  *
- * @param {string|null} code - `parsingErrorCode` or `saveErrorCode`
- * @returns {{message: string, detail: string}|null} Null for a code that is
- *   not about the file, or one this UI does not know, for the caller to say
- *   what it says of any failure
+ * @param {string|null} code
+ * @returns {{message: string, detail: string}|null} Null if the code is not about the file
  */
 function fileFailureOf (code) {
   return Object.hasOwn(FILE_FAILURES, code ?? '') ? FILE_FAILURES[code] : null

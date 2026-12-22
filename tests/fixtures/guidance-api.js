@@ -57,15 +57,10 @@ function audiencesResponse (overrides) {
 }
 
 /**
- * The `processing` object of a staged document: the stage the file is at
- * (`parse`, then `save` once a user submits it) and how far that has got.
+ * The `processing` object of a staged document.
  *
- * Verified against the `ProcessingResponse` schema in the API's
- * `docs/openapi.json` on 2026-12-22 (commit 38bf120 on rai-371-emf-fail-parse):
- * status is 'pending' | 'in_progress' | 'complete' | 'failed'; `steps` is set
- * once a save starts, its `total` null until the save knows it; `error` is
- * `{code, message, problems}` for a failed stage, and only a parse has
- * problems (see `problemResponse`).
+ * Verified against `ProcessingResponse` in the API's `docs/openapi.json`
+ * on 2026-12-22.
  *
  * @param {Object} [overrides]
  * @returns {{stage: string, status: string, steps: {completed: number, total: number|null}|null, error: {code: string, message: string, problems: Array<Object>}|null}}
@@ -81,11 +76,10 @@ function processingResponse (overrides = {}) {
 }
 
 /**
- * Why a stage failed: `processing.error` of a staged document.
+ * The `processing.error` object of a staged document.
  *
- * Verified against the `ProcessingErrorResponse` schema in the API's
- * `docs/openapi.json` on 2026-12-22: code is a `ProcessingErrorCode`;
- * only a parse or save that failed on the file's content has problems.
+ * Verified against `ProcessingErrorResponse` in the API's `docs/openapi.json`
+ * on 2026-12-22.
  *
  * @param {Object} [overrides]
  * @returns {{code: string, message: string, problems: Array<Object>}}
@@ -102,10 +96,8 @@ function processingErrorResponse (overrides = {}) {
 /**
  * Body of `GET /guides/staging/{fileId}` on 200.
  *
- * Verified against the `StagedDocumentResponse` schema in the API's
- * `docs/openapi.json` on 2026-12-22: how far the file has got is all in
- * `processing` (see `processingResponse`); documentIdLink is the file's link
- * by its SharePoint Document ID, null for a file with none.
+ * Verified against `StagedDocumentResponse` in the API's `docs/openapi.json`
+ * on 2026-12-22.
  *
  * @param {Object} [overrides]
  * @returns {{fileId: string, processing: Object, title: string|null, version: string|null, lastModified: string|null, documentIdLink: string|null, documentId: string|null, promotedAt: string|null}}
@@ -127,14 +119,10 @@ function stagedDocumentResponse (overrides = {}) {
 const draftResponse = stagedDocumentResponse
 
 /**
- * One problem in a failed stage's `processing.error.problems`.
+ * One entry in `processing.error.problems`.
  *
- * Verified against the `ProblemResponse` schema in the API's
- * `docs/openapi.json` on 2026-12-22 (uncommitted on rai-371-emf-fail-parse):
- * `code` is `unsupported_picture`, the only code yet; the API sends one
- * problem per picture format, its total in `details.count`, and each section
- * the pictures are in once, with that section's `count`. A format the API
- * cannot tell is `unknown`. `excerpt` is null for pictures.
+ * Verified against `ProblemResponse` in the API's `docs/openapi.json`
+ * on 2026-12-22.
  *
  * @param {Object} [overrides]
  * @returns {{code: string, severity: string, locations: Array<{sectionNumber: string, sectionHeading: string, excerpt: string|null, count: number}>, details: Object}}

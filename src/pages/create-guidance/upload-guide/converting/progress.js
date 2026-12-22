@@ -25,8 +25,6 @@ const EXPIRED = { message: CONVERSION_MESSAGES.expired, detail: CONVERSION_MESSA
 
 const NOT_CONVERTED = { message: CONVERSION_MESSAGES.notConverted, detail: CONVERSION_MESSAGES.notConvertedDetail }
 
-// The API's codes for a save that would fail again however often it is tried.
-// Any other code, none, or one this UI does not know, may work next time.
 const UNFIXABLE_CODES = new Set([
   'source_refused',
   'misfiled_version',
@@ -44,8 +42,7 @@ const UNFIXABLE_CODES = new Set([
  * @returns {Promise<{percentage: number, label: string, isComplete: boolean,
  *   isError: boolean, message: string|null, detail: string|null,
  *   problemsUrl: string|null, guideId: string|null}>}
- *   `guideId` is the guide a complete save made; `problemsUrl` the page that
- *   says what stopped it, when there is one, for the page to link to
+ *   `guideId` is the guide a complete save made
  */
 async function getConversionProgress (fileId) {
   const stagedDocument = await getStagedDocumentById(fileId)
@@ -92,8 +89,6 @@ function _percentage (completed, total) {
 
 /**
  * @private
- * What the page says of a failed save, by its `saveErrorCode`.
- *
  * @param {import('../../../../services/staged-documents.js').StagedDocumentStatusModel} stagedDocument
  * @returns {{message: string, detail: string|null, problemsUrl?: string}}
  */
