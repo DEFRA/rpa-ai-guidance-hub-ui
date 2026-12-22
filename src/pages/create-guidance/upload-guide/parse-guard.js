@@ -5,8 +5,8 @@ import { STEP_IDS } from './steps.js'
 const PROCESSING_URL = '/create-guidance/upload-guide/processing'
 
 /**
- * Route prerequisite that sends a file that failed parsing back to the
- * processing page.
+ * Route prerequisite that sends an upload back to the processing page when
+ * its file failed parsing, or is not known yet.
  *
  * @param {import('@hapi/hapi').Request} request
  * @param {import('@hapi/hapi').ResponseToolkit} h
@@ -15,8 +15,12 @@ const PROCESSING_URL = '/create-guidance/upload-guide/processing'
 async function stopFailedParse (request, h) {
   const upload = getGuideUpload(request)
 
-  if (!upload?.fileId) {
+  if (!upload?.hasUpload()) {
     return h.continue
+  }
+
+  if (!upload.fileId) {
+    return h.redirect(PROCESSING_URL).takeover()
   }
 
   if (upload.completedStepIds.includes(STEP_IDS.PARSE)) {

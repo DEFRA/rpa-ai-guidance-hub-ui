@@ -9,10 +9,10 @@ import { errorSummaryOf, pageOf, summaryValueOf } from '../../../../../helpers/p
 import {
   completeAllMetadata,
   completeDetails,
+  completeParse,
   expectFreshUploadForm,
   mockReferenceData,
   mockStagedFileRead,
-  startMigration,
   uploadReadyToConvert
 } from '../../../../../helpers/upload-journey.js'
 import { config } from '../../../../../../../src/config/config.js'
@@ -96,7 +96,7 @@ describe('#checkAnswersController Integration', () => {
 
     test('GET redirects to the guide details form if the guide details are missing', async () => {
       const devCookie = await loginAsDevUser(server)
-      const cookie = await startMigration(server, devCookie)
+      const cookie = await completeParse(server, devCookie)
 
       mockReferenceData()
 

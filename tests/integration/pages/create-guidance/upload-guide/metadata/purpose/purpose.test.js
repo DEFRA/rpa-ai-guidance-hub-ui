@@ -6,17 +6,16 @@ import { crumbOf, crumbsOf, postWithCrumb } from '../../../../../helpers/crumb.j
 import { loginAsDevUser } from '../../../../../helpers/login.js'
 import { mergeCookies } from '../../../../../helpers/cookies.js'
 import { errorSummaryOf, pageOf, summaryValueOf } from '../../../../../helpers/page.js'
+import { completeParse, mockStagedFileRead } from '../../../../../helpers/upload-journey.js'
 import { config } from '../../../../../../../src/config/config.js'
 import {
   schemesResponse,
   systemsResponse,
   audiencesResponse
 } from '../../../../../../fixtures/guidance-api.js'
-import { initiateUploadResponse } from '../../../../../../fixtures/cdp-uploader.js'
 import { PURPOSE_MESSAGES } from '../../../../../../fixtures/messages.js'
 
 const GUIDANCE_API_BASE_URL = config.get('guidanceApi.baseUrl')
-const CDP_UPLOADER_URL = config.get('cdpUploader.baseUrl')
 
 const PURPOSE_URL = '/create-guidance/upload-guide/metadata/purpose'
 const CHECK_ANSWERS_URL = '/create-guidance/upload-guide/metadata/check-answers'
@@ -41,22 +40,6 @@ function validPayload (overrides = {}) {
   }
 }
 
-async function startMigration (server, cookie, uploadId = 'u-purpose') {
-  nock(CDP_UPLOADER_URL)
-    .post('/initiate')
-    .reply(statusCodes.HTTP_STATUS_OK, initiateUploadResponse({ uploadId }))
-
-  const get = await server.inject({
-    method: 'GET',
-    url: '/create-guidance/upload-guide',
-    headers: { cookie }
-  })
-
-  expect(get.statusCode).toBe(statusCodes.HTTP_STATUS_OK)
-
-  return mergeCookies(cookie, get.headers['set-cookie'])
-}
-
 async function completeGuideDetails (server, cookie) {
   mockSchemes()
 
@@ -74,7 +57,7 @@ async function completeGuideDetails (server, cookie) {
 
 async function reachPurposeScreen (server) {
   const devCookie = await loginAsDevUser(server)
-  const uploadCookie = await startMigration(server, devCookie)
+  const uploadCookie = await completeParse(server, devCookie)
 
   return completeGuideDetails(server, uploadCookie)
 }
@@ -110,7 +93,7 @@ describe('#purposeController Integration', () => {
 
     test('GET redirects to the guide details form if its answers are missing', async () => {
       const devCookie = await loginAsDevUser(server)
-      const cookie = await startMigration(server, devCookie)
+      const cookie = await completeParse(server, devCookie)
 
       const response = await server.inject({ method: 'GET', url: PURPOSE_URL, headers: { cookie } })
 
@@ -233,6 +216,8 @@ describe('#purposeController Integration', () => {
 
       mockSchemes()
       mockReferenceOptions()
+      mockStagedFileRead()
+
       const checkAnswers = await server.inject({ method: 'GET', url: CHECK_ANSWERS_URL, headers: { cookie: savedCookie } })
 
       const answers = pageOf(checkAnswers.payload)
@@ -254,6 +239,8 @@ describe('#purposeController Integration', () => {
 
       // ...and the guide details, proving the two screens merged into one session object
       mockSchemes()
+      mockStagedFileRead()
+
       const details = await server.inject({ method: 'GET', url: '/create-guidance/upload-guide/metadata', headers: { cookie: savedCookie } })
 
       expect(pageOf(details.payload).getByLabelText('Guidance title')).toHaveValue('A valid title')

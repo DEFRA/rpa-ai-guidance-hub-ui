@@ -103,6 +103,20 @@ describe('upload guide problems page', () => {
     expect(res.headers.location).toBe('/create-guidance/upload-guide')
   })
 
+  test.each([
+    '/create-guidance/upload-guide/new-or-update',
+    '/create-guidance/upload-guide/metadata',
+    '/create-guidance/upload-guide/metadata/purpose',
+    '/create-guidance/upload-guide/metadata/check-answers'
+  ])('%s goes to an unvisited processing page', async (url) => {
+    const cookie = await startMigration(server, await loginAsDevUser(server))
+
+    const res = await server.inject({ method: 'GET', url, headers: { cookie } })
+
+    expect(res.statusCode).toBe(statusCodes.HTTP_STATUS_FOUND)
+    expect(res.headers.location).toBe(PROCESSING_URL)
+  })
+
   describe('when the parse failed on pictures', () => {
     let cookie
 

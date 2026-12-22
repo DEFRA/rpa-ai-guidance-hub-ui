@@ -144,7 +144,7 @@ describe('#metadataController Integration', () => {
 
     test('POST /create-guidance/upload-guide/metadata normalizes "none" out and redirects when submitted alongside another scheme', async () => {
       const devCookie = await loginAsDevUser(server)
-      const cookie = await startMigration(server, devCookie)
+      const cookie = await completeParse(server, devCookie)
 
       mockSchemes()
 
@@ -261,7 +261,7 @@ describe('#metadataController Integration', () => {
 
     test('POST /create-guidance/upload-guide/metadata goes on with a source link the hub takes, keeping it as given', async () => {
       const devCookie = await loginAsDevUser(server)
-      const cookie = await startMigration(server, devCookie)
+      const cookie = await completeParse(server, devCookie)
       const sourceLink = 'https://example.sharepoint.com/:w:/r/teams/Team1234/Claims/Claims%20guide.docx?web=1'
       mockSchemes()
       const check = nock(GUIDANCE_API_BASE_URL)
@@ -279,6 +279,8 @@ describe('#metadataController Integration', () => {
       expect(response.headers.location).toBe('/create-guidance/upload-guide/metadata/purpose')
 
       mockSchemes()
+      nock(GUIDANCE_API_BASE_URL).get('/guides/staging/file-1').reply(statusCodes.HTTP_STATUS_OK, stagedDocumentResponse({ processing: processingResponse({ status: 'complete' }) }))
+
       const again = await server.inject({
         method: 'GET',
         url: '/create-guidance/upload-guide/metadata',

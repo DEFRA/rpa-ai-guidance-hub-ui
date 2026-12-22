@@ -119,6 +119,7 @@ describe('conversion progress', () => {
     ])('offers to convert again after %s', async (code) => {
       expect(await failedWith(code)).toEqual(expect.objectContaining({
         message: CONVERSION_MESSAGES.failed,
+        detail: CONVERSION_MESSAGES.failedDetail,
         problemsUrl: null
       }))
     })
