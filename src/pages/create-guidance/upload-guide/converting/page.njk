@@ -43,6 +43,10 @@
           Do not close this page. If nothing happens, <a class="govuk-link" href="{{ convertingUrl }}">check progress</a>.
         </p>
 
+        <p class="govuk-body" data-progress-problems{% if not showProblems %} hidden{% endif %}>
+          <a class="govuk-link" href="{{ problemsUrl }}">See what stopped the conversion</a>
+        </p>
+
         <p class="govuk-body" data-progress-retry{% if not isError %} hidden{% endif %}>
           <a class="govuk-link" href="{{ checkAnswersUrl }}">Go back to check your answers</a>
         </p>

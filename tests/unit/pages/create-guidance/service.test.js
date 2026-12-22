@@ -22,7 +22,7 @@ import {
   RESULTS,
   startMigration
 } from '../../../../src/pages/create-guidance/service.js'
-import { UPLOAD_STEP_MESSAGES } from '../../../fixtures/messages.js'
+import { FAILURE_MESSAGES, UPLOAD_STEP_MESSAGES } from '../../../fixtures/messages.js'
 
 const initiated = { uploadStatus: 'initiated', isReady: false, files: [], hasRejectedFiles: false }
 const pending = { uploadStatus: 'pending', isReady: false, files: [{ fileStatus: 'pending' }], hasRejectedFiles: false }
@@ -86,7 +86,7 @@ describe('create-guidance service', () => {
     test('returns UPLOAD_COMPLETE while the scanned-clean file is still being validated', async () => {
       const upload = { hasUpload: () => true, activeUploadId: 'u-1' }
       getUploadStatus.mockResolvedValue(complete)
-      getStagedDocumentById.mockResolvedValue({ fileId: 'file-1', parsingStatus: 'in_progress', parsingError: null })
+      getStagedDocumentById.mockResolvedValue({ fileId: 'file-1', parsingStatus: 'in_progress', parsingError: null, parsingErrorCode: null, parsingProblems: [] })
 
       const result = await startMigration(upload)
 
@@ -96,7 +96,7 @@ describe('create-guidance service', () => {
     test('initiates a fresh upload when the scanned-clean file failed validation', async () => {
       const upload = { hasUpload: () => true, activeUploadId: 'u-1' }
       getUploadStatus.mockResolvedValue(complete)
-      getStagedDocumentById.mockResolvedValue({ fileId: 'file-1', parsingStatus: 'failed', parsingError: 'boom' })
+      getStagedDocumentById.mockResolvedValue({ fileId: 'file-1', parsingStatus: 'failed', parsingError: 'boom', parsingErrorCode: null, parsingProblems: [] })
       initiateUpload.mockResolvedValue({ uploadId: 'u-2' })
 
       const result = await startMigration(upload)
@@ -153,7 +153,7 @@ describe('create-guidance service', () => {
 
     test('restricts a replacement upload to .docx files when the earlier file failed validation', async () => {
       getUploadStatus.mockResolvedValue(complete)
-      getStagedDocumentById.mockResolvedValue({ fileId: 'file-1', parsingStatus: 'failed', parsingError: 'boom' })
+      getStagedDocumentById.mockResolvedValue({ fileId: 'file-1', parsingStatus: 'failed', parsingError: 'boom', parsingErrorCode: null, parsingProblems: [] })
       initiateUpload.mockResolvedValue({ uploadId: 'u-2' })
 
       await startMigration({ hasUpload: () => true, activeUploadId: 'u-1' })
@@ -261,7 +261,7 @@ describe('create-guidance service', () => {
       })
 
       test('reports completion once parsing is complete', async () => {
-        getStagedDocumentById.mockResolvedValue({ fileId: 'file-1', parsingStatus: 'complete', parsingError: null })
+        getStagedDocumentById.mockResolvedValue({ fileId: 'file-1', parsingStatus: 'complete', parsingError: null, parsingErrorCode: null, parsingProblems: [] })
 
         const progress = await getGuideUploadProgress(request)
 
@@ -272,7 +272,7 @@ describe('create-guidance service', () => {
       })
 
       test('does not report complete while parsing is still pending', async () => {
-        getStagedDocumentById.mockResolvedValue({ fileId: 'file-1', parsingStatus: 'pending', parsingError: null })
+        getStagedDocumentById.mockResolvedValue({ fileId: 'file-1', parsingStatus: 'pending', parsingError: null, parsingErrorCode: null, parsingProblems: [] })
 
         const progress = await getGuideUploadProgress(request)
 
@@ -281,7 +281,7 @@ describe('create-guidance service', () => {
       })
 
       test('does not report complete while parsing is in_progress', async () => {
-        getStagedDocumentById.mockResolvedValue({ fileId: 'file-1', parsingStatus: 'in_progress', parsingError: null })
+        getStagedDocumentById.mockResolvedValue({ fileId: 'file-1', parsingStatus: 'in_progress', parsingError: null, parsingErrorCode: null, parsingProblems: [] })
 
         const progress = await getGuideUploadProgress(request)
 
@@ -290,7 +290,7 @@ describe('create-guidance service', () => {
       })
 
       test('reports an error once parsing fails', async () => {
-        getStagedDocumentById.mockResolvedValue({ fileId: 'file-1', parsingStatus: 'failed', parsingError: 'boom' })
+        getStagedDocumentById.mockResolvedValue({ fileId: 'file-1', parsingStatus: 'failed', parsingError: 'boom', parsingErrorCode: null, parsingProblems: [] })
 
         const progress = await getGuideUploadProgress(request)
 
@@ -299,6 +299,40 @@ describe('create-guidance service', () => {
         expect(progress.statusId).toBe('parse:failed')
         expect(progress.message).toBe(UPLOAD_STEP_MESSAGES.cannotOpen)
         expect(progress.detail).toBe(UPLOAD_STEP_MESSAGES.cannotOpenDetail)
+      })
+
+      test('says why parsing failed, by its code', async () => {
+        getStagedDocumentById.mockResolvedValue({ fileId: 'file-1', parsingStatus: 'failed', parsingError: 'boom', parsingErrorCode: 'not_a_word_document', parsingProblems: [] })
+
+        const progress = await getGuideUploadProgress(request)
+
+        expect(progress.statusId).toBe('parse:failed')
+        expect(progress.message).toBe(FAILURE_MESSAGES.notWordDocument)
+        expect(progress.detail).toBe(FAILURE_MESSAGES.notWordDocumentDetail)
+      })
+
+      test('reports pictures it cannot convert as unsupported', async () => {
+        getStagedDocumentById.mockResolvedValue({
+          fileId: 'file-1',
+          parsingStatus: 'failed',
+          parsingError: 'boom',
+          parsingErrorCode: 'unsupported_content',
+          parsingProblems: [{ code: 'unsupported_picture', severity: 'error', locations: [], details: { format: 'emf', count: 1 } }]
+        })
+
+        const progress = await getGuideUploadProgress(request)
+
+        expect(progress.isError).toBe(true)
+        expect(progress.statusId).toBe('parse:unsupported')
+      })
+
+      test('keeps unsupported content no card describes on the processing page', async () => {
+        getStagedDocumentById.mockResolvedValue({ fileId: 'file-1', parsingStatus: 'failed', parsingError: 'boom', parsingErrorCode: 'unsupported_content', parsingProblems: [] })
+
+        const progress = await getGuideUploadProgress(request)
+
+        expect(progress.statusId).toBe('parse:failed')
+        expect(progress.message).toBe(FAILURE_MESSAGES.unsupported)
       })
 
       test('does not report complete or error while no staged document has been claimed yet (404)', async () => {
@@ -359,7 +393,7 @@ describe('create-guidance service', () => {
 
     test('does not persist or re-check steps already completed in session', async () => {
       getGuideUpload.mockReturnValue({ activeUploadId: 'u-1', fileId: 'file-1', hasUpload: () => true, completedStepIds: ['scanning', 'parse'] })
-      getStagedDocumentById.mockResolvedValue({ fileId: 'file-1', parsingStatus: 'complete', parsingError: null })
+      getStagedDocumentById.mockResolvedValue({ fileId: 'file-1', parsingStatus: 'complete', parsingError: null, parsingErrorCode: null, parsingProblems: [] })
 
       const progress = await getGuideUploadProgress(request)
 
@@ -378,7 +412,7 @@ describe('create-guidance service', () => {
 
     test('persists newly-discovered fileId to session', async () => {
       getUploadStatus.mockResolvedValue(complete)
-      getStagedDocumentById.mockResolvedValue({ fileId: 'file-1', parsingStatus: 'complete', parsingError: null })
+      getStagedDocumentById.mockResolvedValue({ fileId: 'file-1', parsingStatus: 'complete', parsingError: null, parsingErrorCode: null, parsingProblems: [] })
 
       await getGuideUploadProgress(request)
 

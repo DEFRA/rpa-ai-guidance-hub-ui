@@ -89,16 +89,53 @@ const CONVERSION_MESSAGES = Object.freeze({
   failed: 'The document could not be converted',
   failedDetail: 'Go back to check your answers and select Convert document again. If this keeps happening, contact the support team',
   expired: 'The uploaded document has expired',
-  expiredDetail: 'Start over and upload it again'
+  expiredDetail: 'Start over and upload it again',
+  notConverted: 'The document could not be converted',
+  notConvertedDetail: 'Go back to check your answers, then start over and upload it again. If this keeps happening, contact the support team'
+})
+
+const FAILURE_MESSAGES = Object.freeze({
+  notWordDocument: 'The selected file is not a Word document',
+  notWordDocumentDetail: 'Save it as a Word document (.docx), then upload it again.',
+  damaged: 'This file cannot be opened',
+  damagedDetail: 'It may be damaged. Open it in Word and save it again, then upload it again. If this keeps happening, contact the support team.',
+  unsupported: 'Your guide could not be converted',
+  unsupportedDetail: 'It has content that cannot be converted. Contact the support team to find out what needs changing.'
+})
+
+const PROBLEM_MESSAGES = Object.freeze({
+  pictureHeading: 'Some pictures need replacing',
+  pictureSummary: 'The Hub cannot read one or more pictures in your document. You need to replace them.',
+  pictureLookFor: 'Look for screenshots with a box, arrow or other shape drawn on them.',
+  pictureFixIntro: 'Do this for each of these pictures:',
+  pictureSteps: [
+    'In your Word document, right-click the picture and select Copy.',
+    'Click on the line below the picture.',
+    'On the Home tab, select the arrow under Paste, then Paste Special.',
+    'Select Picture (PNG), then OK.',
+    'Check the new picture looks the same, then delete the original.'
+  ],
+  pictureUploadAgain: 'Save your document and upload it again.',
+  pictureOthersOne: 'If it still does not upload, do the same for the other pictures in this section.',
+  pictureOthersMany: 'If it still does not upload, do the same for the other pictures in these sections.'
+})
+
+const PROBLEMS_PAGE_MESSAGES = Object.freeze({
+  heading: 'Your guide could not be uploaded',
+  uploadAgain: 'Upload your document again',
+  help: 'If you still need help, contact the support team.'
 })
 
 export {
   BOOKMARK_MESSAGES,
   CONVERSION_MESSAGES,
+  FAILURE_MESSAGES,
   HEADING_BOOKMARK_MESSAGES,
   HUB_MESSAGES,
   METADATA_MESSAGES,
   PIN_MESSAGES,
+  PROBLEM_MESSAGES,
+  PROBLEMS_PAGE_MESSAGES,
   PURPOSE_MESSAGES,
   REFUSAL_MESSAGES,
   SIDE_NAV_MESSAGES,

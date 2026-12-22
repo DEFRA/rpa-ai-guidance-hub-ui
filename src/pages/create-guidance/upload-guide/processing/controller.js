@@ -10,6 +10,7 @@ import { UploadProcessingViewModel } from './view-models.js'
 
 const PROCESSING_VIEW = 'create-guidance/upload-guide/processing/page.njk'
 const UPLOAD_GUIDE_URL = '/create-guidance/upload-guide'
+const PROBLEMS_URL = '/create-guidance/upload-guide/problems'
 
 /**
  * @private
@@ -27,12 +28,25 @@ function _belongsOnUploadForm (outcome) {
 }
 
 /**
+ * @private
+ * The page that says what stopped the conversion, for a file whose content
+ * did: the page links to it, and never goes there by itself.
+ *
+ * @param {{statusId: string}} progress - From `getGuideUploadProgress`
+ * @returns {string|null}
+ */
+function _problemsUrlOf (progress) {
+  return progress.statusId === STATUS_IDS.PARSE_UNSUPPORTED ? PROBLEMS_URL : null
+}
+
+/**
  * Render the document upload processing page while an upload is being checked.
  *
  * Sends the user back to the upload form when there is nothing to check.
  * When every step, including parsing, has completed, the page says so and
  * stays, with a link to continue: the user moves on in their own time, with
- * or without client-side JavaScript.
+ * or without client-side JavaScript. Likewise, a file whose content stopped
+ * its conversion stays, with a link to the page that says what did.
  *
  * @param {import('@hapi/hapi').Request} request
  * @param {import('@hapi/hapi').ResponseToolkit} h
@@ -46,7 +60,7 @@ async function getStatusPage (request, h) {
   }
 
   const progress = await getGuideUploadProgress(request, { status: outcome.status })
-  const viewModel = new UploadProcessingViewModel(progress)
+  const viewModel = new UploadProcessingViewModel({ ...progress, problemsUrl: _problemsUrlOf(progress) })
 
   return h.view(PROCESSING_VIEW, viewModel)
     .code(statusCodes.HTTP_STATUS_OK)
@@ -75,7 +89,8 @@ async function getStatus (request, h) {
     message: progress.message,
     detail: progress.detail,
     isComplete: progress.isComplete,
-    isError: progress.isError
+    isError: progress.isError,
+    problemsUrl: _problemsUrlOf(progress)
   }).code(statusCodes.HTTP_STATUS_OK)
 }
 

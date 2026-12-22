@@ -2,18 +2,29 @@ import { statusCodes } from '../constants/status-codes.js'
 import * as stagedDocumentsApi from '../infra/guidance-api/staged-documents.js'
 
 const OPTIONAL_FIELDS = [
-  'parsingError',
   'title',
   'version',
   'lastModified',
   'documentIdLink',
   'documentId',
-  'promotedAt',
-  'savingStatus',
-  'saveStepsCompleted',
-  'saveStepsTotal',
-  'saveError'
+  'promotedAt'
 ]
+
+// The API's stage for a file being saved as a document. A file reaches it
+// only once its parse is complete, so the parse is complete at this stage.
+const SAVE_STAGE = 'save'
+
+/**
+ * One thing the API found wrong with the file, and where in the guide.
+ *
+ * @typedef {Object} ProblemModel
+ * @property {string} code - What is wrong, e.g. 'unsupported_picture'
+ * @property {string} severity - 'error' | 'warning'
+ * @property {Array<{sectionNumber: string, sectionHeading: string, count: number}>} locations -
+ *   Each section once, with how many times the problem is in it
+ * @property {Object<string, string|number>} details - What only this code
+ *   has, e.g. a picture's `format` and `count`
+ */
 
 /**
  * Projected staged document status model exposed to application code.
@@ -22,7 +33,11 @@ const OPTIONAL_FIELDS = [
  * @property {string} fileId
  * @property {string} parsingStatus - 'pending' | 'in_progress' | 'complete' |
  *   'failed'
- * @property {string|null} [parsingError]
+ * @property {string|null} [parsingError] - For logs, never for users
+ * @property {string|null} [parsingErrorCode] - Why the parse failed, e.g.
+ *   'not_a_word_document' or 'unsupported_content'
+ * @property {ProblemModel[]} parsingProblems - What the parse found wrong;
+ *   empty unless it failed on content
  * @property {string|null} [title]
  * @property {string|null} [version]
  * @property {string|null} [lastModified]
@@ -32,13 +47,34 @@ const OPTIONAL_FIELDS = [
  *   into, once its ids are reserved
  * @property {string|null} [promotedAt] - When that conversion was committed;
  *   null until it has finished
- * @property {string|null} [savingStatus] - 'in_progress' | 'complete' |
- *   'failed'; null until a save of the document has started
+ * @property {string|null} [savingStatus] - 'pending' | 'in_progress' |
+ *   'complete' | 'failed'; null until the file reaches the save stage
  * @property {number|null} [saveStepsCompleted] - Parts of the document saved
  * @property {number|null} [saveStepsTotal] - Parts to save: one per picture,
  *   and one for the content; null until the API knows
- * @property {string|null} [saveError] - Why the save failed
+ * @property {string|null} [saveError] - Why the save failed, for logs
+ * @property {string|null} [saveErrorCode] - Why the save failed, e.g.
+ *   'not_started' or 'unsupported_content'
+ * @property {ProblemModel[]} saveProblems - As `parsingProblems`, for a save
+ *   that failed on content
  */
+
+/**
+ * @param {Array<Object>|undefined} problems
+ * @returns {ProblemModel[]}
+ */
+function _toProblems (problems) {
+  return (problems ?? []).map((problem) => ({
+    code: problem.code,
+    severity: problem.severity,
+    locations: (problem.locations ?? []).map((location) => ({
+      sectionNumber: location.sectionNumber,
+      sectionHeading: location.sectionHeading,
+      count: location.count ?? 1
+    })),
+    details: problem.details ?? {}
+  }))
+}
 
 /**
  * Get the parse status of a staged document for a file by its
@@ -58,8 +94,35 @@ async function getStagedDocumentById (fileId) {
 
   return {
     fileId: res.data.fileId,
-    parsingStatus: res.data.parsingStatus,
-    ...Object.fromEntries(OPTIONAL_FIELDS.map((field) => [field, res.data[field] ?? null]))
+    ...Object.fromEntries(OPTIONAL_FIELDS.map((field) => [field, res.data[field] ?? null])),
+    ..._toStatuses(res.data.processing)
+  }
+}
+
+/**
+ * The parse's and the save's statuses, from the API's one `processing`
+ * object, which holds only the stage the file is at: `parse`, then `save`.
+ *
+ * @private
+ * @param {{stage: string, status: string, steps?: {completed: number, total: number|null}|null, error?: {code: string, message: string, problems: Array<Object>}|null}} processing
+ * @returns {Object} The status fields of a `StagedDocumentStatusModel`
+ */
+function _toStatuses (processing) {
+  const saving = processing.stage === SAVE_STAGE
+  const parseFailure = saving ? null : processing.error
+  const saveFailure = saving ? processing.error : null
+
+  return {
+    parsingStatus: saving ? 'complete' : processing.status,
+    parsingError: parseFailure?.message ?? null,
+    parsingErrorCode: parseFailure?.code ?? null,
+    parsingProblems: _toProblems(parseFailure?.problems),
+    savingStatus: saving ? processing.status : null,
+    saveStepsCompleted: processing.steps?.completed ?? null,
+    saveStepsTotal: processing.steps?.total ?? null,
+    saveError: saveFailure?.message ?? null,
+    saveErrorCode: saveFailure?.code ?? null,
+    saveProblems: _toProblems(saveFailure?.problems)
   }
 }
 

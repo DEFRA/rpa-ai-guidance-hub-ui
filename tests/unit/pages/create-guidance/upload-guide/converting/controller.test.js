@@ -26,6 +26,7 @@ function mockProgress (fields = {}) {
     isError: false,
     message: null,
     detail: null,
+    problemsUrl: null,
     ...fields
   })
 }
@@ -94,6 +95,19 @@ describe('converting controller', () => {
       }))
       expect(clearSpy).not.toHaveBeenCalled()
     })
+
+    test('links to the page that says what stopped the save, and stays', async () => {
+      mockUpload()
+      mockProgress({ isError: true, problemsUrl: '/create-guidance/upload-guide/problems' })
+
+      await getConvertingPage(request, h)
+
+      expect(h.redirect).not.toHaveBeenCalled()
+      expect(h.view).toHaveBeenCalledWith(CONVERTING_VIEW, expect.objectContaining({
+        showProblems: true,
+        problemsUrl: '/create-guidance/upload-guide/problems'
+      }))
+    })
   })
 
   describe('getConvertingStatus', () => {
@@ -109,7 +123,8 @@ describe('converting controller', () => {
         message: null,
         detail: null,
         isComplete: false,
-        isError: false
+        isError: false,
+        problemsUrl: null
       })
       expect(code).toHaveBeenCalledWith(statusCodes.HTTP_STATUS_OK)
     })

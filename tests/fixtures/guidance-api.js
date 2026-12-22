@@ -57,34 +57,97 @@ function audiencesResponse (overrides) {
 }
 
 /**
- * Body of `GET /guides/staging/{fileId}` on 200.
+ * The `processing` object of a staged document: the stage the file is at
+ * (`parse`, then `save` once a user submits it) and how far that has got.
  *
- * Verified against `src/services/staged-documents.js#getStagedDocumentById`:
- * the guidance API returns raw (Python StrEnum) parsingStatus values -
- * 'pending' | 'in_progress' | 'complete' | 'failed' - not UI-style enum
- * strings.
- *
- * Verified against the `StagedDocumentResponse` schema on 2026-11-26:
- * documentIdLink, the file's link by its SharePoint Document ID, null for a
- * file with none.
+ * Verified against the `ProcessingResponse` schema in the API's
+ * `docs/openapi.json` on 2026-12-22 (commit 38bf120 on rai-371-emf-fail-parse):
+ * status is 'pending' | 'in_progress' | 'complete' | 'failed'; `steps` is set
+ * once a save starts, its `total` null until the save knows it; `error` is
+ * `{code, message, problems}` for a failed stage, and only a parse has
+ * problems (see `problemResponse`).
  *
  * @param {Object} [overrides]
- * @returns {{fileId: string, parsingStatus: string, parsingError: string|null, title: string|null, version: string|null, lastModified: string|null, documentIdLink: string|null}}
+ * @returns {{stage: string, status: string, steps: {completed: number, total: number|null}|null, error: {code: string, message: string, problems: Array<Object>}|null}}
+ */
+function processingResponse (overrides = {}) {
+  return {
+    stage: 'parse',
+    status: 'pending',
+    steps: null,
+    error: null,
+    ...overrides
+  }
+}
+
+/**
+ * Why a stage failed: `processing.error` of a staged document.
+ *
+ * Verified against the `ProcessingErrorResponse` schema in the API's
+ * `docs/openapi.json` on 2026-12-22: code is a `ProcessingErrorCode`;
+ * only a failed parse has problems.
+ *
+ * @param {Object} [overrides]
+ * @returns {{code: string, message: string, problems: Array<Object>}}
+ */
+function processingErrorResponse (overrides = {}) {
+  return {
+    code: 'unexpected',
+    message: 'Something went wrong',
+    problems: [],
+    ...overrides
+  }
+}
+
+/**
+ * Body of `GET /guides/staging/{fileId}` on 200.
+ *
+ * Verified against the `StagedDocumentResponse` schema in the API's
+ * `docs/openapi.json` on 2026-12-22: how far the file has got is all in
+ * `processing` (see `processingResponse`); documentIdLink is the file's link
+ * by its SharePoint Document ID, null for a file with none.
+ *
+ * @param {Object} [overrides]
+ * @returns {{fileId: string, processing: Object, title: string|null, version: string|null, lastModified: string|null, documentIdLink: string|null, documentId: string|null, promotedAt: string|null}}
  */
 function stagedDocumentResponse (overrides = {}) {
   return {
     fileId: 'file-1',
-    parsingStatus: 'pending',
-    parsingError: null,
+    processing: processingResponse(),
     title: null,
     version: null,
     lastModified: null,
     documentIdLink: null,
+    documentId: null,
+    promotedAt: null,
     ...overrides
   }
 }
 
 const draftResponse = stagedDocumentResponse
+
+/**
+ * One problem in a failed stage's `processing.error.problems`.
+ *
+ * Verified against the `ProblemResponse` schema in the API's
+ * `docs/openapi.json` on 2026-12-22 (uncommitted on rai-371-emf-fail-parse):
+ * `code` is `unsupported_picture`, the only code yet; the API sends one
+ * problem per picture format, its total in `details.count`, and each section
+ * the pictures are in once, with that section's `count`. A format the API
+ * cannot tell is `unknown`. `excerpt` is null for pictures.
+ *
+ * @param {Object} [overrides]
+ * @returns {{code: string, severity: string, locations: Array<{sectionNumber: string, sectionHeading: string, excerpt: string|null, count: number}>, details: Object}}
+ */
+function problemResponse (overrides = {}) {
+  return {
+    code: 'unsupported_picture',
+    severity: 'error',
+    locations: [{ sectionNumber: '3.1', sectionHeading: 'Who can apply', excerpt: null, count: 1 }],
+    details: { format: 'emf', count: 1 },
+    ...overrides
+  }
+}
 
 /**
  * Body of `POST /guides/source-link-checks` on 200: the link's canonical link
@@ -548,6 +611,9 @@ export {
   schemesResponse,
   systemsResponse,
   audiencesResponse,
+  problemResponse,
+  processingErrorResponse,
+  processingResponse,
   stagedDocumentResponse,
   draftResponse,
   createdGuideResponse,

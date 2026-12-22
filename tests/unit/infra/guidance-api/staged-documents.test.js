@@ -18,7 +18,7 @@ describe('staged-documents infra', () => {
       status: 200,
       data: {
         fileId: 'file-123',
-        parsingStatus: 'complete'
+        processing: { stage: 'parse', status: 'complete' }
       }
     }
     guidanceApiClient.request.mockResolvedValue(mockResponse)

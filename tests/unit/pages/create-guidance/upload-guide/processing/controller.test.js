@@ -187,7 +187,8 @@ describe('processingController', () => {
         label: 'Scanning for viruses',
         message: null,
         isComplete: false,
-        isError: false
+        isError: false,
+        problemsUrl: null
       })
       expect(code).toHaveBeenCalledWith(statusCodes.HTTP_STATUS_OK)
     })

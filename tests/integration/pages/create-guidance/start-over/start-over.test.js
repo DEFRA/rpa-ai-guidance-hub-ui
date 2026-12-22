@@ -3,7 +3,7 @@ import { constants as statusCodes } from 'node:http2'
 import nock from 'nock'
 
 import { initiateUploadResponse, rejectedFile, uploadStatusResponse } from '../../../../fixtures/cdp-uploader.js'
-import { audiencesResponse, schemesResponse, stagedDocumentResponse, systemsResponse } from '../../../../fixtures/guidance-api.js'
+import { audiencesResponse, schemesResponse, stagedDocumentResponse, systemsResponse, processingResponse } from '../../../../fixtures/guidance-api.js'
 import { createServer } from '../../../../../src/server/server.js'
 import { crumbOf, crumbsOf, postWithCrumb } from '../../../helpers/crumb.js'
 import { loginAsDevUser } from '../../../helpers/login.js'
@@ -51,7 +51,7 @@ async function completeUpload (server, cookie, uploadId = 'u-start-over') {
   const first = await server.inject({ method: 'GET', url: PROCESSING_URL, headers: { cookie: sessionCookie } })
   sessionCookie = mergeCookies(sessionCookie, first.headers['set-cookie'])
 
-  nock(GUIDANCE_API_URL).get('/guides/staging/file-1').once().reply(statusCodes.HTTP_STATUS_OK, stagedDocumentResponse({ parsingStatus: 'complete' }))
+  nock(GUIDANCE_API_URL).get('/guides/staging/file-1').once().reply(statusCodes.HTTP_STATUS_OK, stagedDocumentResponse({ processing: processingResponse({ status: 'complete' }) }))
 
   const second = await server.inject({ method: 'GET', url: PROCESSING_URL, headers: { cookie: sessionCookie } })
   // The page now says the file is checked, and the journey goes on from there.
@@ -127,7 +127,7 @@ describe('start-over', () => {
 
       mockReferenceData()
       nock(GUIDANCE_API_URL).get('/guides/staging/file-1').reply(statusCodes.HTTP_STATUS_OK, stagedDocumentResponse({
-        parsingStatus: 'complete',
+        processing: processingResponse({ status: 'complete' }),
         version: '1.4',
         lastModified: '2024-03-01T00:00:00.000Z'
       }))
@@ -147,7 +147,7 @@ describe('start-over', () => {
       // Confirming this GET did not itself clear anything - the upload is
       // still there and still reported as complete.
       nock(CDP_UPLOADER_URL).get(`/status/${uploadId}`).reply(statusCodes.HTTP_STATUS_OK, uploadStatusResponse({ uploadStatus: 'ready' }))
-      nock(GUIDANCE_API_URL).get('/guides/staging/file-1').reply(statusCodes.HTTP_STATUS_OK, stagedDocumentResponse({ parsingStatus: 'complete' }))
+      nock(GUIDANCE_API_URL).get('/guides/staging/file-1').reply(statusCodes.HTTP_STATUS_OK, stagedDocumentResponse({ processing: processingResponse({ status: 'complete' }) }))
 
       const stillThere = await server.inject({ method: 'GET', url: UPLOAD_GUIDE_URL, headers: { cookie } })
       expect(stillThere.statusCode).toBe(statusCodes.HTTP_STATUS_FOUND)
@@ -157,7 +157,7 @@ describe('start-over', () => {
     test('sends the CSRF token', async () => {
       const { cookie } = await completeUpload(server, await loginAsDevUser(server))
       mockReferenceData()
-      nock(GUIDANCE_API_URL).get('/guides/staging/file-1').reply(statusCodes.HTTP_STATUS_OK, stagedDocumentResponse({ parsingStatus: 'complete' }))
+      nock(GUIDANCE_API_URL).get('/guides/staging/file-1').reply(statusCodes.HTTP_STATUS_OK, stagedDocumentResponse({ processing: processingResponse({ status: 'complete' }) }))
 
       const { payload } = await server.inject({ method: 'GET', url: START_OVER_URL, headers: { cookie } })
 
@@ -168,7 +168,7 @@ describe('start-over', () => {
       const { cookie } = await completeUpload(server, await loginAsDevUser(server))
 
       mockReferenceData()
-      nock(GUIDANCE_API_URL).get('/guides/staging/file-1').reply(statusCodes.HTTP_STATUS_OK, stagedDocumentResponse({ parsingStatus: 'complete' }))
+      nock(GUIDANCE_API_URL).get('/guides/staging/file-1').reply(statusCodes.HTTP_STATUS_OK, stagedDocumentResponse({ processing: processingResponse({ status: 'complete' }) }))
 
       const res = await server.inject({
         method: 'GET',

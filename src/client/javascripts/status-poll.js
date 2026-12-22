@@ -7,7 +7,8 @@
  * `setTimeout` calls so requests never overlap.
  *
  * The page never moves on by itself: once the server reports completion it
- * shows the panel's link, for the user to follow in their own time.
+ * shows the panel's link, for the user to follow in their own time. So too a
+ * failure with a page of its own (`problemsUrl`): the error links to it.
  */
 
 import { MIME_TYPES } from '../../constants/mime-types.js'
@@ -38,6 +39,7 @@ const SELECTORS = {
   errorDetail: '[data-progress-error-detail]',
   waiting: '[data-progress-waiting]',
   retry: '[data-progress-retry]',
+  problems: '[data-progress-problems]',
   complete: '[data-progress-complete]',
   timeout: '[data-progress-timeout]'
 }
@@ -118,7 +120,7 @@ async function _fetchState (pollUrl) {
  * Update the panel to reflect a state returned by the poll endpoint.
  *
  * @param {HTMLElement} panel
- * @param {{percentage: number, label: string, message?: string|null, detail?: string|null, isComplete: boolean, isError: boolean}} state
+ * @param {{percentage: number, label: string, message?: string|null, detail?: string|null, isComplete: boolean, isError: boolean, problemsUrl?: string|null}} state
  */
 function _render (panel, state) {
   const bar = panel.querySelector(SELECTORS.bar)
@@ -141,7 +143,7 @@ function _render (panel, state) {
   panel.querySelector(SELECTORS.panel)?.classList.toggle(ERROR_CLASS, state.isError)
 
   if (state.isError) {
-    _renderError(panel, state.message, state.detail)
+    _renderError(panel, state)
   }
 
   if (state.isComplete) {
@@ -180,23 +182,28 @@ function _findBarRule (bar) {
 
 /**
  * @param {HTMLElement} panel
- * @param {string|null} [message]
- * @param {string|null} [detail] - Optional supporting copy shown below the message
+ * @param {{message?: string|null, detail?: string|null, problemsUrl?: string|null}} state
+ *   `detail` is optional copy shown below the message; `problemsUrl` whether
+ *   to link to the page that says what stopped it
  */
-function _renderError (panel, message, detail) {
+function _renderError (panel, state) {
   const errorMessage = panel.querySelector(SELECTORS.errorMessage)
 
-  if (errorMessage && message) {
-    errorMessage.textContent = message
+  if (errorMessage && state.message) {
+    errorMessage.textContent = state.message
   }
 
   const errorDetail = panel.querySelector(SELECTORS.errorDetail)
 
   if (errorDetail) {
-    if (detail) {
-      errorDetail.textContent = detail
+    if (state.detail) {
+      errorDetail.textContent = state.detail
     }
-    errorDetail.hidden = !detail
+    errorDetail.hidden = !state.detail
+  }
+
+  if (state.problemsUrl) {
+    _show(panel, SELECTORS.problems)
   }
 
   _hide(panel, SELECTORS.intro)
