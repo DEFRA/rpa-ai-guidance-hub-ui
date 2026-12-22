@@ -1,0 +1,57 @@
+{% extends "common/layout.njk" %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
+
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds app-content">
+      <h1 class="govuk-heading-l">{{ messages.heading }}</h1>
+      <p class="govuk-body">{{ intro }}</p>
+
+      {% for card in cards %}
+        {% set placesHtml %}
+          <ul class="govuk-list govuk-list--bullet">
+            {% for place in card.places %}
+              <li>{{ place }}</li>
+            {% endfor %}
+          </ul>
+          <p class="govuk-body">{{ card.lookFor }}</p>
+        {% endset %}
+
+        {% set fixHtml %}
+          <p class="govuk-body">{{ card.fix.intro }}</p>
+          <ol class="govuk-list govuk-list--number">
+            {% for step in card.fix.steps %}
+              {# Steps are fixed copy whose only markup bolds Word's menu names. #}
+              <li>{{ step | safe }}</li>
+            {% endfor %}
+          </ol>
+          {% for paragraph in card.fix.after %}
+            <p class="govuk-body">{{ paragraph }}</p>
+          {% endfor %}
+        {% endset %}
+
+        <section class="app-problem-card" aria-labelledby="{{ card.id }}-heading">
+          <svg class="app-problem-card__icon" viewBox="0 0 30 30" width="25" height="25" aria-hidden="true" focusable="false">
+            <path d="M9 1h12l8 8v12l-8 8H9l-8-8V9z" fill="currentColor"></path>
+            <path d="M10 10l10 10M20 10L10 20" stroke="#ffffff" stroke-width="3" stroke-linecap="round"></path>
+          </svg>
+          <div class="app-problem-card__content">
+            <h2 class="govuk-heading-s app-problem-card__heading" id="{{ card.id }}-heading">{{ card.heading }}</h2>
+            {{ govukSummaryList({
+              classes: "app-problem-card__rows",
+              rows: [
+                { key: { text: messages.whereToLook }, value: { html: placesHtml } },
+                { key: { text: messages.howToFix }, value: { html: fixHtml } }
+              ]
+            }) }}
+          </div>
+        </section>
+      {% endfor %}
+
+      {{ govukButton({ text: messages.uploadAgain, href: uploadUrl }) }}
+
+      <p class="govuk-body">{{ messages.help }}</p>
+    </div>
+  </div>
+{% endblock %}

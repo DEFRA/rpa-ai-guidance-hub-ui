@@ -27,7 +27,8 @@ const STATUS_IDS = {
   PARSE_STARTED: 'parse:started',
   PARSE_PENDING: 'parse:in-progress',
   PARSE_COMPLETE: 'parse:complete',
-  PARSE_FAILED: 'parse:failed'
+  PARSE_FAILED: 'parse:failed',
+  PARSE_UNSUPPORTED: 'parse:unsupported'
 }
 
 const PARSING_DOCUMENT_LABEL = 'Parsing document'
@@ -130,6 +131,12 @@ const STEP_STATE_BY_STATUS = {
     isError: true,
     message: UPLOAD_STEP_MESSAGES.cannotOpen,
     detail: UPLOAD_STEP_MESSAGES.cannotOpenDetail
+  },
+  [STATUS_IDS.PARSE_UNSUPPORTED]: {
+    stepId: STEP_IDS.PARSE,
+    label: 'Document could not be converted',
+    percentage: 75,
+    isError: true
   }
 }
 

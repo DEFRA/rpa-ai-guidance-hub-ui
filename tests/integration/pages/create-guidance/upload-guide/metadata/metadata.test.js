@@ -6,7 +6,7 @@ import { loginAsDevUser } from '../../../../helpers/login.js'
 import { mergeCookies } from '../../../../helpers/cookies.js'
 import { errorSummaryOf, pageOf, summaryValueOf } from '../../../../helpers/page.js'
 import { config } from '../../../../../../src/config/config.js'
-import { checkedSourceLinkResponse, schemesResponse, stagedDocumentResponse } from '../../../../../fixtures/guidance-api.js'
+import { checkedSourceLinkResponse, schemesResponse, stagedDocumentResponse, processingResponse } from '../../../../../fixtures/guidance-api.js'
 import { initiateUploadResponse, uploadStatusResponse } from '../../../../../fixtures/cdp-uploader.js'
 import { METADATA_MESSAGES } from '../../../../../fixtures/messages.js'
 
@@ -59,7 +59,7 @@ async function completeParse (server, cookie, uploadId = 'u-metadata') {
   expect(first.statusCode).toBe(statusCodes.HTTP_STATUS_OK)
   sessionCookie = mergeCookies(sessionCookie, first.headers['set-cookie'])
 
-  nock(GUIDANCE_API_BASE_URL).get('/guides/staging/file-1').once().reply(statusCodes.HTTP_STATUS_OK, stagedDocumentResponse({ parsingStatus: 'complete' }))
+  nock(GUIDANCE_API_BASE_URL).get('/guides/staging/file-1').once().reply(statusCodes.HTTP_STATUS_OK, stagedDocumentResponse({ processing: processingResponse({ status: 'complete' }) }))
 
   const second = await server.inject({
     method: 'GET',
@@ -144,7 +144,7 @@ describe('#metadataController Integration', () => {
 
     test('POST /create-guidance/upload-guide/metadata normalizes "none" out and redirects when submitted alongside another scheme', async () => {
       const devCookie = await loginAsDevUser(server)
-      const cookie = await startMigration(server, devCookie)
+      const cookie = await completeParse(server, devCookie)
 
       mockSchemes()
 
@@ -164,7 +164,7 @@ describe('#metadataController Integration', () => {
 
       mockSchemes()
       nock(GUIDANCE_API_BASE_URL).get('/guides/staging/file-1').once().reply(statusCodes.HTTP_STATUS_OK, stagedDocumentResponse({
-        parsingStatus: 'complete',
+        processing: processingResponse({ status: 'complete' }),
         title: 'Parsed Document Title',
         version: '2.0',
         lastModified: '2026-05-10T12:00:00.000Z'
@@ -212,7 +212,7 @@ describe('#metadataController Integration', () => {
     test('GET sends the CSRF token', async () => {
       const cookie = await completeParse(server, await loginAsDevUser(server))
       mockSchemes()
-      nock(GUIDANCE_API_BASE_URL).get('/guides/staging/file-1').once().reply(statusCodes.HTTP_STATUS_OK, stagedDocumentResponse({ parsingStatus: 'complete' }))
+      nock(GUIDANCE_API_BASE_URL).get('/guides/staging/file-1').once().reply(statusCodes.HTTP_STATUS_OK, stagedDocumentResponse({ processing: processingResponse({ status: 'complete' }) }))
 
       const { payload } = await server.inject({ method: 'GET', url: '/create-guidance/upload-guide/metadata', headers: { cookie } })
 
@@ -223,7 +223,7 @@ describe('#metadataController Integration', () => {
       const devCookie = await loginAsDevUser(server)
       const cookie = await completeParse(server, devCookie)
       mockSchemes()
-      nock(GUIDANCE_API_BASE_URL).get('/guides/staging/file-1').reply(statusCodes.HTTP_STATUS_OK, stagedDocumentResponse({ parsingStatus: 'complete' }))
+      nock(GUIDANCE_API_BASE_URL).get('/guides/staging/file-1').reply(statusCodes.HTTP_STATUS_OK, stagedDocumentResponse({ processing: processingResponse({ status: 'complete' }) }))
 
       const response = await server.inject({
         method: 'GET',
@@ -261,7 +261,7 @@ describe('#metadataController Integration', () => {
 
     test('POST /create-guidance/upload-guide/metadata goes on with a source link the hub takes, keeping it as given', async () => {
       const devCookie = await loginAsDevUser(server)
-      const cookie = await startMigration(server, devCookie)
+      const cookie = await completeParse(server, devCookie)
       const sourceLink = 'https://example.sharepoint.com/:w:/r/teams/Team1234/Claims/Claims%20guide.docx?web=1'
       mockSchemes()
       const check = nock(GUIDANCE_API_BASE_URL)
@@ -279,6 +279,8 @@ describe('#metadataController Integration', () => {
       expect(response.headers.location).toBe('/create-guidance/upload-guide/metadata/purpose')
 
       mockSchemes()
+      nock(GUIDANCE_API_BASE_URL).get('/guides/staging/file-1').reply(statusCodes.HTTP_STATUS_OK, stagedDocumentResponse({ processing: processingResponse({ status: 'complete' }) }))
+
       const again = await server.inject({
         method: 'GET',
         url: '/create-guidance/upload-guide/metadata',
@@ -293,7 +295,7 @@ describe('#metadataController Integration', () => {
       const devCookie = await loginAsDevUser(server)
       const cookie = await completeParse(server, devCookie)
       mockSchemes()
-      nock(GUIDANCE_API_BASE_URL).get('/guides/staging/file-1').once().reply(statusCodes.HTTP_STATUS_OK, stagedDocumentResponse({ parsingStatus: 'complete' }))
+      nock(GUIDANCE_API_BASE_URL).get('/guides/staging/file-1').once().reply(statusCodes.HTTP_STATUS_OK, stagedDocumentResponse({ processing: processingResponse({ status: 'complete' }) }))
 
       const { payload } = await server.inject({ method: 'GET', url: '/create-guidance/upload-guide/metadata', headers: { cookie } })
 

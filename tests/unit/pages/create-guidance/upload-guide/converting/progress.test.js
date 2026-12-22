@@ -1,6 +1,6 @@
 import * as stagedDocumentsService from '../../../../../../src/services/staged-documents.js'
 import { getConversionProgress } from '../../../../../../src/pages/create-guidance/upload-guide/converting/progress.js'
-import { CONVERSION_MESSAGES } from '../../../../../fixtures/messages.js'
+import { CONVERSION_MESSAGES, FAILURE_MESSAGES } from '../../../../../fixtures/messages.js'
 
 function stagedDocument (fields = {}) {
   return {
@@ -11,6 +11,8 @@ function stagedDocument (fields = {}) {
     saveStepsCompleted: 0,
     saveStepsTotal: null,
     saveError: null,
+    saveErrorCode: null,
+    saveProblems: [],
     ...fields
   }
 }
@@ -99,5 +101,70 @@ describe('conversion progress', () => {
       message: CONVERSION_MESSAGES.expired,
       detail: CONVERSION_MESSAGES.expiredDetail
     }))
+  })
+
+  describe('when the save fails', () => {
+    function failedWith (saveErrorCode, fields = {}) {
+      vi.spyOn(stagedDocumentsService, 'getStagedDocumentById')
+        .mockResolvedValue(stagedDocument({ savingStatus: 'failed', saveErrorCode, ...fields }))
+
+      return getConversionProgress('file-1')
+    }
+
+    test.each([
+      'not_started',
+      'unexpected',
+      null,
+      'something_new'
+    ])('offers to convert again after %s', async (code) => {
+      expect(await failedWith(code)).toEqual(expect.objectContaining({
+        message: CONVERSION_MESSAGES.failed,
+        detail: CONVERSION_MESSAGES.failedDetail,
+        problemsUrl: null
+      }))
+    })
+
+    test.each([
+      'source_refused',
+      'misfiled_version',
+      'overtaken_version',
+      'content_missing',
+      'index_refused'
+    ])('says it cannot be converted after %s', async (code) => {
+      expect(await failedWith(code)).toEqual(expect.objectContaining({
+        message: CONVERSION_MESSAGES.notConverted,
+        detail: CONVERSION_MESSAGES.notConvertedDetail
+      }))
+    })
+
+    test('says the upload expired after source_missing', async () => {
+      expect(await failedWith('source_missing')).toEqual(expect.objectContaining({
+        message: CONVERSION_MESSAGES.expired
+      }))
+    })
+
+    test('says the file is not a Word document', async () => {
+      expect(await failedWith('not_a_word_document')).toEqual(expect.objectContaining({
+        message: FAILURE_MESSAGES.notWordDocument,
+        problemsUrl: null
+      }))
+    })
+
+    test('links to the problems page for pictures it cannot convert', async () => {
+      const progress = await failedWith('unsupported_content', {
+        saveProblems: [{
+          code: 'unsupported_picture',
+          severity: 'error',
+          locations: [{ sectionNumber: '1', sectionHeading: 'Intro' }],
+          details: { format: 'emf', count: 1 }
+        }]
+      })
+
+      expect(progress).toEqual(expect.objectContaining({
+        message: FAILURE_MESSAGES.unsupported,
+        detail: null,
+        problemsUrl: '/create-guidance/upload-guide/problems'
+      }))
+    })
   })
 })

@@ -1,0 +1,42 @@
+@use '../variables/colours' as *;
+
+.app-problem-card {
+  display: flex;
+  gap: 15px;
+  align-items: flex-start;
+  padding: 20px;
+  margin-bottom: 30px;
+  border: 5px solid $govuk-red;
+}
+
+.app-problem-card__icon {
+  flex: none;
+  color: $govuk-red;
+}
+
+.app-problem-card__content {
+  flex: 1;
+  min-width: 0;
+}
+
+.app-problem-card__heading {
+  margin-bottom: 15px;
+}
+
+.app-problem-card__rows {
+  margin-bottom: 0;
+
+  .govuk-summary-list__row:last-child {
+    border-bottom: 0;
+  }
+
+  .govuk-summary-list__row:last-child .govuk-summary-list__key,
+  .govuk-summary-list__row:last-child .govuk-summary-list__value {
+    padding-bottom: 0;
+  }
+
+  .govuk-body:last-child,
+  .govuk-list:last-child {
+    margin-bottom: 0;
+  }
+}

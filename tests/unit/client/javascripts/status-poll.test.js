@@ -85,4 +85,47 @@ describe('initPolling', () => {
     expect(document.querySelector('[data-progress-complete]')).not.toBeVisible()
     expect(window.fetch).toHaveBeenCalledTimes(1)
   })
+
+  describe('when the page offers a retry', () => {
+    beforeEach(() => {
+      document.querySelector('[data-poll-url]').insertAdjacentHTML('beforeend', `
+        <p data-progress-retry hidden><a href="/check">Go back to check your answers</a></p>`)
+    })
+
+    test('shows the retry for an error', async () => {
+      answerStatus({ percentage: 50, label: 'Conversion failed', isComplete: false, isError: true })
+
+      initPolling()
+      await vi.advanceTimersByTimeAsync(1000)
+
+      expect(document.querySelector('[data-progress-retry]')).toBeVisible()
+    })
+
+    test('links to what stopped it, and stays, for an error with a page of its own', async () => {
+      const assign = vi.fn()
+      vi.stubGlobal('location', { assign })
+      document.querySelector('[data-poll-url]').insertAdjacentHTML('beforeend', `
+        <span data-progress-problems hidden><a href="/problems">See what stopped the conversion</a></span>`)
+      answerStatus({ percentage: 75, label: 'Document could not be converted', isComplete: false, isError: true, problemsUrl: '/problems' })
+
+      initPolling()
+      await vi.advanceTimersByTimeAsync(1000)
+      await vi.advanceTimersByTimeAsync(60000)
+
+      expect(document.querySelector('[data-progress-problems]')).toBeVisible()
+      expect(assign).not.toHaveBeenCalled()
+      expect(window.fetch).toHaveBeenCalledTimes(1)
+    })
+
+    test('does not link to a problems page for an error without one', async () => {
+      document.querySelector('[data-poll-url]').insertAdjacentHTML('beforeend', `
+        <span data-progress-problems hidden><a href="/problems">See what stopped the conversion</a></span>`)
+      answerStatus({ percentage: 50, label: 'Conversion failed', isComplete: false, isError: true })
+
+      initPolling()
+      await vi.advanceTimersByTimeAsync(1000)
+
+      expect(document.querySelector('[data-progress-problems]')).not.toBeVisible()
+    })
+  })
 })

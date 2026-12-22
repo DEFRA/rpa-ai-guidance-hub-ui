@@ -11,7 +11,8 @@ import {
   checkedSourceLinkResponse,
   schemesResponse,
   stagedDocumentResponse,
-  systemsResponse
+  systemsResponse,
+  processingResponse
 } from '../../fixtures/guidance-api.js'
 import {
   initiateUploadResponse,
@@ -85,7 +86,7 @@ async function completeParse (server, cookie, uploadId = 'u-check') {
     .once()
     .reply(
       statusCodes.HTTP_STATUS_OK,
-      stagedDocumentResponse({ parsingStatus: 'complete' })
+      stagedDocumentResponse({ processing: processingResponse({ status: 'complete' }) })
     )
 
   const second = await server.inject({
@@ -107,7 +108,7 @@ async function completeParse (server, cookie, uploadId = 'u-check') {
 function mockStagedFileRead () {
   nock(GUIDANCE_API_BASE_URL)
     .get('/guides/staging/file-1')
-    .reply(statusCodes.HTTP_STATUS_OK, stagedDocumentResponse({ parsingStatus: 'complete' }))
+    .reply(statusCodes.HTTP_STATUS_OK, stagedDocumentResponse({ processing: processingResponse({ status: 'complete' }) }))
 }
 
 /**

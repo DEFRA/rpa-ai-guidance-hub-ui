@@ -2,6 +2,8 @@ import { config } from '../../config/config.js'
 import { MIME_TYPES } from '../../constants/mime-types.js'
 
 import * as session from './session.js'
+import { fileFailureOf } from './upload-guide/failure-messages.js'
+import { problemCardsOf } from './upload-guide/problems/problem-cards.js'
 import * as steps from './upload-guide/steps.js'
 
 import { getStagedDocumentById } from '../../services/staged-documents.js'
@@ -325,7 +327,7 @@ async function _checkScanningStatus ({ uploadId, status: knownStatus }) {
  * reporting, but only `failed` should be treated as reason to abandon the
  * existing upload and start a new one.
  *
- * @returns {Promise<{complete: boolean, error?: boolean, failed?: boolean}>}
+ * @returns {Promise<{complete: boolean, error?: boolean, failed?: boolean, failure?: {statusId: string, message?: string, detail?: string}}>}
  */
 async function _checkParseStatus ({ fileId }) {
   try {
@@ -343,10 +345,25 @@ async function _checkParseStatus ({ fileId }) {
       return { complete: true }
     }
 
-    return { complete: false, error: true, failed: true }
+    return { complete: false, error: true, failed: true, failure: _parseFailureOf(stagedDocument) }
   } catch {
     return { complete: false, error: true }
   }
+}
+
+/**
+ * @private
+ * @param {import('../../services/staged-documents.js').StagedDocumentStatusModel} stagedDocument
+ * @returns {{statusId: string, message?: string, detail?: string}}
+ */
+function _parseFailureOf (stagedDocument) {
+  const wording = fileFailureOf(stagedDocument.parsingErrorCode) ?? {}
+
+  if (problemCardsOf(stagedDocument.parsingProblems).length) {
+    return { statusId: steps.STATUS_IDS.PARSE_UNSUPPORTED, message: wording.message, detail: null }
+  }
+
+  return { statusId: steps.STATUS_IDS.PARSE_FAILED, ...wording }
 }
 
 export {

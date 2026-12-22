@@ -10,6 +10,7 @@ import { UploadProcessingViewModel } from './view-models.js'
 
 const PROCESSING_VIEW = 'create-guidance/upload-guide/processing/page.njk'
 const UPLOAD_GUIDE_URL = '/create-guidance/upload-guide'
+const PROBLEMS_URL = '/create-guidance/upload-guide/problems'
 
 /**
  * @private
@@ -24,6 +25,15 @@ function _belongsOnUploadForm (outcome) {
   return outcome.code === RESULTS.NO_UPLOAD ||
     outcome.code === RESULTS.UPLOAD_AVAILABLE ||
     outcome.failure?.statusId === STATUS_IDS.UPLOADER_NO_FILE
+}
+
+/**
+ * @private
+ * @param {{statusId: string}} progress
+ * @returns {string|null}
+ */
+function _problemsUrlOf (progress) {
+  return progress.statusId === STATUS_IDS.PARSE_UNSUPPORTED ? PROBLEMS_URL : null
 }
 
 /**
@@ -46,7 +56,7 @@ async function getStatusPage (request, h) {
   }
 
   const progress = await getGuideUploadProgress(request, { status: outcome.status })
-  const viewModel = new UploadProcessingViewModel(progress)
+  const viewModel = new UploadProcessingViewModel({ ...progress, problemsUrl: _problemsUrlOf(progress) })
 
   return h.view(PROCESSING_VIEW, viewModel)
     .code(statusCodes.HTTP_STATUS_OK)
@@ -75,7 +85,8 @@ async function getStatus (request, h) {
     message: progress.message,
     detail: progress.detail,
     isComplete: progress.isComplete,
-    isError: progress.isError
+    isError: progress.isError,
+    problemsUrl: _problemsUrlOf(progress)
   }).code(statusCodes.HTTP_STATUS_OK)
 }
 

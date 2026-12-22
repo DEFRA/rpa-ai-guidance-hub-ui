@@ -9,10 +9,10 @@ import { errorSummaryOf, pageOf, summaryValueOf } from '../../../../../helpers/p
 import {
   completeAllMetadata,
   completeDetails,
+  completeParse,
   expectFreshUploadForm,
   mockReferenceData,
   mockStagedFileRead,
-  startMigration,
   uploadReadyToConvert
 } from '../../../../../helpers/upload-journey.js'
 import { config } from '../../../../../../../src/config/config.js'
@@ -21,6 +21,8 @@ import {
   audiencesResponse,
   createdGuideResponse,
   guideResponse,
+  processingErrorResponse,
+  processingResponse,
   refusalResponse,
   schemesResponse,
   stagedDocumentResponse,
@@ -28,7 +30,7 @@ import {
   versionResponse
 } from '../../../../../../fixtures/guidance-api.js'
 import { RESULTS } from '../../../../../../../src/services/guides.js'
-import { CONVERSION_MESSAGES, METADATA_MESSAGES, REFUSAL_MESSAGES } from '../../../../../../fixtures/messages.js'
+import { CONVERSION_MESSAGES, FAILURE_MESSAGES, METADATA_MESSAGES, REFUSAL_MESSAGES } from '../../../../../../fixtures/messages.js'
 
 const GUIDANCE_API_BASE_URL = config.get('guidanceApi.baseUrl')
 const CHECK_ANSWERS_URL = '/create-guidance/upload-guide/metadata/check-answers'
@@ -94,7 +96,7 @@ describe('#checkAnswersController Integration', () => {
 
     test('GET redirects to the guide details form if the guide details are missing', async () => {
       const devCookie = await loginAsDevUser(server)
-      const cookie = await startMigration(server, devCookie)
+      const cookie = await completeParse(server, devCookie)
 
       mockReferenceData()
 
@@ -121,7 +123,7 @@ describe('#checkAnswersController Integration', () => {
         .reply(
           statusCodes.HTTP_STATUS_OK,
           stagedDocumentResponse({
-            parsingStatus: 'complete',
+            processing: processingResponse({ status: 'complete' }),
             version: '1.2',
             lastModified: '2026-04-01T10:00:00.000Z'
           })
@@ -154,7 +156,7 @@ describe('#checkAnswersController Integration', () => {
     test('GET sends the CSRF token', async () => {
       const cookie = await completeAllMetadata(server, await loginAsDevUser(server))
       mockReferenceData()
-      nock(GUIDANCE_API_BASE_URL).get('/guides/staging/file-1').once().reply(statusCodes.HTTP_STATUS_OK, stagedDocumentResponse({ parsingStatus: 'complete' }))
+      nock(GUIDANCE_API_BASE_URL).get('/guides/staging/file-1').once().reply(statusCodes.HTTP_STATUS_OK, stagedDocumentResponse({ processing: processingResponse({ status: 'complete' }) }))
 
       const { payload } = await server.inject({ method: 'GET', url: CHECK_ANSWERS_URL, headers: { cookie } })
 
@@ -186,9 +188,8 @@ describe('#checkAnswersController Integration', () => {
       const VERSION_REQUEST = { ...CONVERSION_REQUEST, replacesVersionId: guide.versions[0].id }
       // What the API answers when it starts to save the new version in the background.
       const SAVE_STARTED = stagedDocumentResponse({
-        parsingStatus: 'complete',
-        documentId: GUIDE_ID,
-        savingStatus: 'in_progress'
+        processing: processingResponse({ stage: 'save', status: 'in_progress' }),
+        documentId: GUIDE_ID
       })
       const SAVE_STARTED_AT = { location: '/guides/staging/file-1' }
 
@@ -461,7 +462,7 @@ describe('#checkAnswersController Integration', () => {
         nock(GUIDANCE_API_BASE_URL)
           .get('/guides/staging/file-1')
           .times(2)
-          .reply(statusCodes.HTTP_STATUS_OK, stagedDocumentResponse({ parsingStatus: 'in_progress' }))
+          .reply(statusCodes.HTTP_STATUS_OK, stagedDocumentResponse({ processing: processingResponse({ status: 'in_progress' }) }))
 
         const response = await submit(cookie)
 
@@ -484,7 +485,7 @@ describe('#checkAnswersController Integration', () => {
           .get('/guides/staging/file-1')
           .times(2)
           .reply(statusCodes.HTTP_STATUS_OK, stagedDocumentResponse({
-            parsingStatus: 'complete',
+            processing: processingResponse({ status: 'complete' }),
             documentId: 'another-guide'
           }))
 
@@ -520,7 +521,7 @@ describe('#checkAnswersController Integration', () => {
           .get('/guides/staging/file-1')
           .times(2)
           .reply(statusCodes.HTTP_STATUS_OK, stagedDocumentResponse({
-            parsingStatus: 'complete',
+            processing: processingResponse({ status: 'complete' }),
             documentId: GUIDE_ID
           }))
 
@@ -534,9 +535,8 @@ describe('#checkAnswersController Integration', () => {
         const LIVE = 'The new version is live in the hub. Everyone who uses the hub can see it.'
         // What the API answers once the new version is saved.
         const SAVED = stagedDocumentResponse({
-          parsingStatus: 'complete',
-          documentId: GUIDE_ID,
-          savingStatus: 'complete'
+          processing: processingResponse({ stage: 'save', status: 'complete' }),
+          documentId: GUIDE_ID
         })
 
         async function confirmation (cookie) {
@@ -700,14 +700,15 @@ describe('#checkAnswersController Integration', () => {
     describe('Saving the converted document in the background', () => {
       const CONVERTING_URL = '/create-guidance/upload-guide/converting'
 
-      function saving (fields) {
+      function saving (processing) {
         return stagedDocumentResponse({
-          parsingStatus: 'complete',
-          documentId: 'document-1',
-          savingStatus: 'in_progress',
-          saveStepsCompleted: 0,
-          saveStepsTotal: null,
-          ...fields
+          processing: processingResponse({
+            stage: 'save',
+            status: 'in_progress',
+            steps: { completed: 0, total: null },
+            ...processing
+          }),
+          documentId: 'document-1'
         })
       }
 
@@ -743,7 +744,7 @@ describe('#checkAnswersController Integration', () => {
       test('the converting page shows a progress bar of the parts saved, in the style of the existing progress bar', async () => {
         const { cookie } = await submit()
 
-        const page = await converting(cookie, saving({ saveStepsCompleted: 37, saveStepsTotal: 74 }))
+        const page = await converting(cookie, saving({ steps: { completed: 37, total: 74 } }))
 
         const shown = pageOf(page.result)
         const progress = shown.getByRole('progressbar', { name: 'Saving the document: 37 of 74 parts saved' })
@@ -756,7 +757,7 @@ describe('#checkAnswersController Integration', () => {
       test('the converting page has a link to check progress, which opens the converting page again', async () => {
         const { cookie } = await submit()
 
-        const page = await converting(cookie, saving({ saveStepsCompleted: 37, saveStepsTotal: 74 }))
+        const page = await converting(cookie, saving({ steps: { completed: 37, total: 74 } }))
 
         const shown = pageOf(page.result)
         expect(shown.getByRole('link', { name: 'check progress' })).toHaveAttribute('href', CONVERTING_URL)
@@ -767,7 +768,7 @@ describe('#checkAnswersController Integration', () => {
         const { cookie } = await submit()
         nock(GUIDANCE_API_BASE_URL)
           .get('/guides/staging/file-1')
-          .reply(statusCodes.HTTP_STATUS_OK, saving({ saveStepsCompleted: 74, saveStepsTotal: 74 }))
+          .reply(statusCodes.HTTP_STATUS_OK, saving({ steps: { completed: 74, total: 74 } }))
 
         const status = await server.inject({ method: 'GET', url: `${CONVERTING_URL}/status`, headers: { cookie } })
 
@@ -777,7 +778,7 @@ describe('#checkAnswersController Integration', () => {
       test('when the save is complete, the service shows the Guidance converted page', async () => {
         const { cookie } = await submit()
 
-        const page = await converting(cookie, saving({ savingStatus: 'complete', saveStepsCompleted: 74, saveStepsTotal: 74 }))
+        const page = await converting(cookie, saving({ status: 'complete', steps: { completed: 74, total: 74 } }))
         expect(page.headers.location).toBe(CONVERTED_URL)
 
         const confirmation = await server.inject({
@@ -792,7 +793,7 @@ describe('#checkAnswersController Integration', () => {
 
       test('when the save is complete, the View the guidance button links to the guide the save made', async () => {
         const { cookie } = await submit()
-        const saved = saving({ savingStatus: 'complete', saveStepsCompleted: 74, saveStepsTotal: 74 })
+        const saved = saving({ status: 'complete', steps: { completed: 74, total: 74 } })
 
         const page = await converting(cookie, saved)
         const confirmation = await server.inject({
@@ -807,12 +808,38 @@ describe('#checkAnswersController Integration', () => {
       test('when the save fails, the page shows an error that tells the user what to do next', async () => {
         const { cookie } = await submit()
 
-        const page = await converting(cookie, saving({ savingStatus: 'failed', saveStepsCompleted: 3, saveStepsTotal: 74, saveError: 'refused' }))
+        const page = await converting(cookie, saving({ status: 'failed', steps: { completed: 3, total: 74 }, error: processingErrorResponse() }))
 
         const shown = pageOf(page.result)
         expect(shown.getByRole('alert')).toHaveTextContent(CONVERSION_MESSAGES.failed)
         expect(shown.getByRole('alert')).toHaveTextContent(CONVERSION_MESSAGES.failedDetail)
         expect(shown.document.title).toMatch(/^Error: Converting your document \| /)
+      })
+
+      test('when the save cannot work again, the page says so, with no start over', async () => {
+        const { cookie } = await submit()
+
+        const page = await converting(cookie, saving({ status: 'failed', error: processingErrorResponse({ code: 'overtaken_version' }) }))
+
+        const shown = pageOf(page.result)
+        expect(shown.getByRole('alert')).toHaveTextContent(CONVERSION_MESSAGES.notConverted)
+        expect(shown.getByRole('alert')).toHaveTextContent(CONVERSION_MESSAGES.notConvertedDetail)
+        expect(shown.getByRole('link', { name: 'Go back to check your answers' })).toBeVisible()
+        expect(shown.queryByRole('link', { name: 'Start over' })).not.toBeInTheDocument()
+      })
+
+      test('when content stops the save, the page says so, with no start over', async () => {
+        const { cookie } = await submit()
+        const failed = saving({ status: 'failed', error: processingErrorResponse({ code: 'unsupported_content' }) })
+
+        const page = await converting(cookie, failed)
+        const shown = pageOf(page.result)
+
+        expect(page.statusCode).toBe(statusCodes.HTTP_STATUS_OK)
+        expect(shown.getByRole('alert')).toHaveTextContent(FAILURE_MESSAGES.unsupported)
+        expect(shown.getByRole('link', { name: 'Go back to check your answers' })).toBeVisible()
+        expect(shown.queryByRole('link', { name: 'Start over' })).not.toBeInTheDocument()
+        expect(shown.queryByRole('link', { name: 'See what stopped the conversion' })).not.toBeInTheDocument()
       })
     })
 
@@ -853,7 +880,7 @@ describe('#checkAnswersController Integration', () => {
       nock(GUIDANCE_API_BASE_URL)
         .get('/guides/staging/file-1')
         .times(2)
-        .reply(statusCodes.HTTP_STATUS_OK, stagedDocumentResponse({ parsingStatus }))
+        .reply(statusCodes.HTTP_STATUS_OK, stagedDocumentResponse({ processing: processingResponse({ status: parsingStatus }) }))
 
       const response = await postWithCrumb(server, {
         url: CHECK_ANSWERS_URL,

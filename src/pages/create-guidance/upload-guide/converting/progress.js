@@ -1,6 +1,9 @@
 import { getStagedDocumentById } from '../../../../services/staged-documents.js'
+import { fileFailureOf } from '../failure-messages.js'
+import { problemCardsOf } from '../problems/problem-cards.js'
 
 const PERCENT = 100
+const PROBLEMS_URL = '/create-guidance/upload-guide/problems'
 
 /**
  * What the converting page says when saving the document cannot go on, named
@@ -11,12 +14,24 @@ const CONVERSION_MESSAGES = Object.freeze({
   failed: 'The document could not be converted',
   failedDetail: 'Go back to check your answers and select Convert document again. If this keeps happening, contact the support team',
   expired: 'The uploaded document has expired',
-  expiredDetail: 'Start over and upload it again'
+  expiredDetail: 'Start over and upload it again',
+  notConverted: 'The document could not be converted',
+  notConvertedDetail: 'Go back to check your answers, then start over and upload it again. If this keeps happening, contact the support team'
 })
 
 const FAILED = { message: CONVERSION_MESSAGES.failed, detail: CONVERSION_MESSAGES.failedDetail }
 
 const EXPIRED = { message: CONVERSION_MESSAGES.expired, detail: CONVERSION_MESSAGES.expiredDetail }
+
+const NOT_CONVERTED = { message: CONVERSION_MESSAGES.notConverted, detail: CONVERSION_MESSAGES.notConvertedDetail }
+
+const UNFIXABLE_CODES = new Set([
+  'source_refused',
+  'misfiled_version',
+  'overtaken_version',
+  'content_missing',
+  'index_refused'
+])
 
 /**
  * How far saving the converted document has got, as the converting page
@@ -26,7 +41,8 @@ const EXPIRED = { message: CONVERSION_MESSAGES.expired, detail: CONVERSION_MESSA
  * @param {string} fileId
  * @returns {Promise<{percentage: number, label: string, isComplete: boolean,
  *   isError: boolean, message: string|null, detail: string|null,
- *   guideId: string|null}>} `guideId` is the guide a complete save made
+ *   problemsUrl: string|null, guideId: string|null}>}
+ *   `guideId` is the guide a complete save made
  */
 async function getConversionProgress (fileId) {
   const stagedDocument = await getStagedDocumentById(fileId)
@@ -48,7 +64,7 @@ async function getConversionProgress (fileId) {
   }
 
   if (savingStatus === 'failed') {
-    return _progress({ percentage, label: 'Conversion failed', isError: true, ...FAILED })
+    return _progress({ percentage, label: 'Conversion failed', isError: true, ..._saveFailureOf(stagedDocument) })
   }
 
   if (!saveStepsTotal) {
@@ -73,9 +89,47 @@ function _percentage (completed, total) {
 
 /**
  * @private
+ * @param {import('../../../../services/staged-documents.js').StagedDocumentStatusModel} stagedDocument
+ * @returns {{message: string, detail: string|null, problemsUrl?: string}}
  */
-function _progress ({ percentage, label, isComplete = false, isError = false, message = null, detail = null, guideId = null }) {
-  return { percentage, label, isComplete, isError, message, detail, guideId }
+function _saveFailureOf (stagedDocument) {
+  const code = stagedDocument.saveErrorCode
+
+  if (code === 'source_missing') {
+    return EXPIRED
+  }
+
+  const fileFailure = fileFailureOf(code)
+
+  if (fileFailure && problemCardsOf(stagedDocument.saveProblems).length) {
+    return { message: fileFailure.message, detail: null, problemsUrl: PROBLEMS_URL }
+  }
+
+  if (fileFailure) {
+    return fileFailure
+  }
+
+  if (UNFIXABLE_CODES.has(code)) {
+    return NOT_CONVERTED
+  }
+
+  return FAILED
+}
+
+/**
+ * @private
+ */
+function _progress (options) {
+  return {
+    percentage: options.percentage,
+    label: options.label,
+    isComplete: options.isComplete ?? false,
+    isError: options.isError ?? false,
+    message: options.message ?? null,
+    detail: options.detail ?? null,
+    problemsUrl: options.problemsUrl ?? null,
+    guideId: options.guideId ?? null
+  }
 }
 
 export {

@@ -20,7 +20,8 @@ import {
   schemesResponse,
   stagedDocumentResponse,
   systemsResponse,
-  versionResponse
+  versionResponse,
+  processingResponse
 } from '../../../../../fixtures/guidance-api.js'
 
 const GUIDANCE_API_URL = config.get('guidanceApi.baseUrl')
@@ -34,7 +35,7 @@ const OTHER_ID = '0199b8a2-4c1e-7b3a-9d2f-6a1e3c5b7d91'
 function mockFileTitle (documentIdLink = null) {
   nock(GUIDANCE_API_URL)
     .get('/guides/staging/file-1')
-    .reply(statusCodes.HTTP_STATUS_OK, stagedDocumentResponse({ parsingStatus: 'complete', title: FILE_TITLE, documentIdLink }))
+    .reply(statusCodes.HTTP_STATUS_OK, stagedDocumentResponse({ processing: processingResponse({ status: 'complete' }), title: FILE_TITLE, documentIdLink }))
 }
 
 const DOCUMENT_ID_LINK = 'https://example.sharepoint.com/teams/Team1234/_layouts/15/DocIdRedir.aspx?ID=RPAINTRA-405-3434'
@@ -269,7 +270,7 @@ describe('Choosing whether an upload is a new guide or a new version of one', ()
     const cookie = await processed()
     nock(GUIDANCE_API_URL)
       .get('/guides/staging/file-1')
-      .reply(statusCodes.HTTP_STATUS_OK, stagedDocumentResponse({ parsingStatus: 'complete', title: null }))
+      .reply(statusCodes.HTTP_STATUS_OK, stagedDocumentResponse({ processing: processingResponse({ status: 'complete' }), title: null }))
 
     const response = await server.inject({ method: 'GET', url: CHOICE_URL, headers: { cookie } })
 
