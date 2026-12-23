@@ -13,6 +13,10 @@ updates:
     directory: /
     open-pull-requests-limit: 10
 
+    # Wait 7 days after release before raising an update
+    cooldown:
+      default-days: 7
+
     # Group all npm package updates into one PR per run
     groups:
       npm:
@@ -20,9 +24,6 @@ updates:
           - '*'
 
     ignore:
-      - dependency-name: 'eslint-*'
-      - dependency-name: 'eslint'
-
       # Bumping stylelint past 17.x is blocked. PR #95 targets stylelint 18.0.0,
       # but stylelint-config-gds@3.0.0 is pinned to the 17.x range, so stylelint
       # >= 18.0.0 is ignored. Remove once stylelint-config-gds supports stylelint 18.
@@ -46,6 +47,10 @@ updates:
   - package-ecosystem: github-actions
     directory: /
 
+    # Wait 7 days after release before raising an update
+    cooldown:
+      default-days: 7
+
     # Group all GitHub Actions updates into one PR per run
     groups:
       github-actions:
@@ -62,13 +67,19 @@ updates:
   - package-ecosystem: docker
     directory: /
 
+    # Wait 7 days after release before raising an update
+    cooldown:
+      default-days: 7
+
+    # Group all base image updates into one PR per run
     groups:
       docker:
         patterns:
           - '*'
 
+    # Schedule run every Monday, local time
     schedule:
-      interval: daily
+      interval: weekly
       time: '10:30'
       timezone: 'Europe/London'
 

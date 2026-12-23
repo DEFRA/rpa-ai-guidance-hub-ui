@@ -381,8 +381,7 @@ docker compose -f compose.yaml -f compose.debug.yaml up --build
 
 ### Dependabot
 
-We have added an example dependabot configuration file to the repository. You can enable it by renaming
-the [.github/example.dependabot.yml](.github/example.dependabot.yml) to `.github/dependabot.yml`
+Dependabot raises weekly grouped updates, configured in [.github/dependabot.yml](.github/dependabot.yml).
 
 ### SonarCloud
 
