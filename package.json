@@ -116,14 +116,9 @@
     "vitest-fetch-mock": "0.4.5"
   },
   "overrides": {
-    "@hapi/catbox-redis": {
-      "joi": "17.13.9"
-    },
     "blankie": {
       "@hapi/joi": "npm:joi@18.3.2"
     },
-    "braces": "3.0.3",
-    "fast-uri": "3.1.9",
     "hapi-pulse": {
       "joi": "18.3.2"
     },
