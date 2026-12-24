@@ -19,6 +19,7 @@ const MAX_POLL_DURATION_MS = 2 * 60 * 1000
 // is given up after this, and polled again.
 const REQUEST_TIMEOUT_MS = 3000
 
+const ERROR_TITLE_PREFIX = 'Error: '
 const ERROR_CLASS = 'app-progress--error'
 const BAR_ERROR_CLASS = 'app-progress__bar--error'
 
@@ -38,6 +39,7 @@ const SELECTORS = {
   errorDetail: '[data-progress-error-detail]',
   waiting: '[data-progress-waiting]',
   retry: '[data-progress-retry]',
+  uploadAgain: '[data-progress-upload-again]',
   problems: '[data-progress-problems]',
   complete: '[data-progress-complete]',
   timeout: '[data-progress-timeout]'
@@ -119,7 +121,7 @@ async function _fetchState (pollUrl) {
  * Update the panel to reflect a state returned by the poll endpoint.
  *
  * @param {HTMLElement} panel
- * @param {{percentage: number, label: string, message?: string|null, detail?: string|null, isComplete: boolean, isError: boolean, problemsUrl?: string|null}} state
+ * @param {{percentage: number, label: string, message?: string|null, detail?: string|null, isComplete: boolean, isError: boolean, problemsUrl?: string|null, uploadAgain?: boolean}} state
  */
 function _render (panel, state) {
   const bar = panel.querySelector(SELECTORS.bar)
@@ -181,7 +183,7 @@ function _findBarRule (bar) {
 
 /**
  * @param {HTMLElement} panel
- * @param {{message?: string|null, detail?: string|null, problemsUrl?: string|null}} state
+ * @param {{message?: string|null, detail?: string|null, problemsUrl?: string|null, uploadAgain?: boolean}} state
  */
 function _renderError (panel, state) {
   const errorMessage = panel.querySelector(SELECTORS.errorMessage)
@@ -199,16 +201,34 @@ function _renderError (panel, state) {
     errorDetail.hidden = !state.detail
   }
 
-  if (state.problemsUrl) {
-    _show(panel, SELECTORS.problems)
-  }
-
   _hide(panel, SELECTORS.intro)
   _hide(panel, SELECTORS.waiting)
-  _show(panel, SELECTORS.retry)
+  _show(panel, _wayOnFrom(state))
   _show(panel, SELECTORS.error)
 
+  if (!document.title.startsWith(ERROR_TITLE_PREFIX)) {
+    document.title = `${ERROR_TITLE_PREFIX}${document.title}`
+  }
+
   panel.querySelector(SELECTORS.errorSummary)?.focus()
+}
+
+/**
+ * The one way on the panel offers from an error.
+ *
+ * @param {{problemsUrl?: string|null, uploadAgain?: boolean}} state
+ * @returns {string} Its selector
+ */
+function _wayOnFrom (state) {
+  if (state.problemsUrl) {
+    return SELECTORS.problems
+  }
+
+  if (state.uploadAgain) {
+    return SELECTORS.uploadAgain
+  }
+
+  return SELECTORS.retry
 }
 
 function _show (panel, selector) {

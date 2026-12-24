@@ -63,7 +63,8 @@ async function getConvertingStatus (request, h) {
     detail: progress.detail,
     isComplete: progress.isComplete,
     isError: progress.isError,
-    problemsUrl: progress.problemsUrl
+    problemsUrl: progress.problemsUrl,
+    uploadAgain: progress.uploadAgain
   }).code(statusCodes.HTTP_STATUS_OK)
 }
 

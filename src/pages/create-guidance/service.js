@@ -2,7 +2,7 @@ import { config } from '../../config/config.js'
 import { MIME_TYPES } from '../../constants/mime-types.js'
 
 import * as session from './session.js'
-import { fileFailureOf } from './upload-guide/failure-messages.js'
+import { fileFailureOf, needsNewUpload } from './upload-guide/failure-messages.js'
 import { problemCardsOf } from './upload-guide/problems/problem-cards.js'
 import * as steps from './upload-guide/steps.js'
 
@@ -79,13 +79,8 @@ const tracker = new ProgressTracker(STEP_CHECKS)
  * used again, so the user can always get back to a form that works. That is
  * one that failed at cdp-uploader (rejected, empty, or no longer known), whose
  * form is spent: `failedStatusId` says how it failed, for the caller to say
- * so. And one whose file scanned clean but was later found invalid by the
- * guidance API - cdp-uploader has no idea about that kind of failure, and
- * reports the file as complete forever, so it has to be checked separately or
- * a retry would just loop back to the same failed file. A transient
- * guidance-API lookup error (as opposed to a real validation failure) is not
- * treated as a failure here, so the existing upload is preserved rather than
- * abandoned in favour of a duplicate new one.
+ * so. And one whose file scanned clean but that the guidance API cannot
+ * convert, which cdp-uploader goes on reporting as complete.
  *
  * @param {import('./session.js').GuideUpload} upload - The GuideUpload instance from session
  * @returns {Promise<{code: string, uploadId?: string, failedStatusId?: string}>}
@@ -102,13 +97,9 @@ async function startMigration (upload) {
     }
 
     if (code === RESULTS.UPLOAD_COMPLETE) {
-      const parseCheck = await _checkParseStatus({ fileId })
+      const isSpent = await _isFileSpent(upload, fileId)
 
-      // Only a real validation failure (parsingStatus === 'failed') should
-      // trigger a fresh upload. A transient guidance-API lookup error must not
-      // abandon the existing upload - fall through and reuse it, letting a
-      // later poll re-check the parse status.
-      if (!parseCheck.error || !parseCheck.failed) {
+      if (!isSpent) {
         return { code }
       }
     }
@@ -123,6 +114,41 @@ async function startMigration (upload) {
     uploadId,
     failedStatusId
   }
+}
+
+/**
+ * Whether the guidance API can never convert the upload's file: it failed the
+ * parse, or a save in a way that would fail again, or has expired. An error
+ * asking is none of these, so the upload is kept.
+ *
+ * @private
+ * @param {import('./session.js').GuideUpload} upload
+ * @param {string} fileId
+ * @returns {Promise<boolean>}
+ */
+async function _isFileSpent (upload, fileId) {
+  let stagedDocument
+
+  try {
+    stagedDocument = await getStagedDocumentById(fileId)
+  } catch {
+    return false
+  }
+
+  if (!stagedDocument) {
+    // Expired if it was there before; else the API has yet to be told of it.
+    return upload.completedStepIds.includes(steps.STEP_IDS.PARSE)
+  }
+
+  if (stagedDocument.parsingStatus === 'failed') {
+    return true
+  }
+
+  if (stagedDocument.savingStatus !== 'failed') {
+    return false
+  }
+
+  return needsNewUpload(stagedDocument.saveErrorCode)
 }
 
 /**
@@ -321,13 +347,7 @@ async function _checkScanningStatus ({ uploadId, status: knownStatus }) {
  * @param {{fileId: string|null}} context - fileId captured from the
  *   scanning step, either just now (same poll) or from session (an earlier
  *   poll, since a completed step's check never runs again)
- * `failed` distinguishes a real validation failure (parsingStatus ===
- * 'failed') from a transient guidance-API lookup error (thrown/unreachable):
- * both set `error`, since either should surface as an error in progress
- * reporting, but only `failed` should be treated as reason to abandon the
- * existing upload and start a new one.
- *
- * @returns {Promise<{complete: boolean, error?: boolean, failed?: boolean, failure?: {statusId: string, message?: string, detail?: string}}>}
+ * @returns {Promise<{complete: boolean, error?: boolean, failure?: {statusId: string, message?: string, detail?: string}}>}
  */
 async function _checkParseStatus ({ fileId }) {
   try {
@@ -345,7 +365,7 @@ async function _checkParseStatus ({ fileId }) {
       return { complete: true }
     }
 
-    return { complete: false, error: true, failed: true, failure: _parseFailureOf(stagedDocument) }
+    return { complete: false, error: true, failure: _parseFailureOf(stagedDocument) }
   } catch {
     return { complete: false, error: true }
   }

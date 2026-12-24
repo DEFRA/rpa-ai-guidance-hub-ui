@@ -141,6 +141,7 @@ describe('start-over', () => {
       // The version number is the user's to enter, and none was yet: not the
       // document's own.
       expect(summaryValueOf(page, 'Version number')).toHaveTextContent('Not provided')
+      expect(page.queryByRole('link', { name: /^Change/ })).not.toBeInTheDocument()
       expect(page.document.querySelector('main')).not.toHaveTextContent('1.4')
       expect(nock.pendingMocks()).toEqual([])
 

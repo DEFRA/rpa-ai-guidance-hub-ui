@@ -1,7 +1,7 @@
 import { toLabels } from '../view-helpers.js'
 import * as purposeController from './controller.js'
 import { buildPurposeSchema } from './schemas/purpose-schema.js'
-import { stopFailedParse } from '../../parse-guard.js'
+import { stopFailedParse, stopSubmitted } from '../../parse-guard.js'
 
 const routes = [
   {
@@ -9,7 +9,7 @@ const routes = [
     path: '/create-guidance/upload-guide/metadata/purpose',
     options: {
       app: { roleRequiredReason: 'set the purpose of a new guide' },
-      pre: [{ method: stopFailedParse }]
+      pre: [{ method: stopFailedParse }, { method: stopSubmitted }]
     },
     handler: purposeController.getPurposeForm
   },

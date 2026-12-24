@@ -122,12 +122,22 @@ class GuideUpload {
   }
 
   /**
-   * Record a new upload id, making it the active upload
+   * Record a new upload id, making it the active upload. It keeps the answers
+   * given for the upload it replaces, but not the version those replace, which
+   * may no longer be the guide's latest.
    * @param {string} uploadId
    * @returns {void}
    */
   addUpload (uploadId) {
-    this.#uploads.push({ uploadId, completedStepIds: [] })
+    const replaced = this.#activeUpload
+    const upload = { uploadId, completedStepIds: [] }
+
+    if (replaced?.metadata) {
+      upload.metadata = replaced.metadata
+      upload.updatesGuideId = replaced.updatesGuideId ?? null
+    }
+
+    this.#uploads.push(upload)
   }
 
   /**
@@ -158,7 +168,8 @@ class GuideUpload {
    * guide's own for a new version, none for a new guide, and the version
    * they came from, which the new version replaces. The same choice again
    * keeps the details, with any changes made to them since, and the version
-   * they came from. Once the conversion is submitted, nothing changes.
+   * they came from, if it is known. Once the conversion is submitted, nothing
+   * changes.
    * @param {string|null} guideId
    * @param {Object} answers - What the details start with
    * @param {string|null} [replacesVersionId] - The guide's latest version
@@ -167,11 +178,18 @@ class GuideUpload {
   setUpdatesGuideId (guideId, answers, replacesVersionId = null) {
     const upload = this.#answerableUpload
 
-    if (upload && guideId !== this.updatesGuideId) {
-      upload.updatesGuideId = guideId
-      upload.replacesVersionId = replacesVersionId
-      upload.metadata = { ...answers }
+    if (!upload) {
+      return
     }
+
+    if (guideId === this.updatesGuideId) {
+      upload.replacesVersionId ??= replacesVersionId
+      return
+    }
+
+    upload.updatesGuideId = guideId
+    upload.replacesVersionId = replacesVersionId
+    upload.metadata = { ...answers }
   }
 
   /**

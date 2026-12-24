@@ -159,7 +159,7 @@ describe('processingController', () => {
       expect(h.view).toHaveBeenCalledWith(PROCESSING_VIEW, expect.objectContaining({
         isError: true,
         errorMessage: 'The selected file contains a virus',
-        retryUrl: '/create-guidance/upload-guide'
+        uploadUrl: '/create-guidance/upload-guide'
       }))
     })
   })
@@ -188,7 +188,8 @@ describe('processingController', () => {
         message: null,
         isComplete: false,
         isError: false,
-        problemsUrl: null
+        problemsUrl: null,
+        uploadAgain: false
       })
       expect(code).toHaveBeenCalledWith(statusCodes.HTTP_STATUS_OK)
     })

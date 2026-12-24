@@ -19,6 +19,13 @@
         Upload a Word document and the hub will convert it into a guide. The file is scanned for viruses before it is accepted.
       </p>
 
+      {% if keptGuideTitle %}
+        <div class="govuk-inset-text">
+          <p class="govuk-body">We have kept the details you entered for ‘{{ keptGuideTitle }}’. If you are uploading a different guide, start over.</p>
+          {% include "create-guidance/common/start-over-link.njk" %}
+        </div>
+      {% endif %}
+
       <form
         class="app-upload-panel"
         action="{{ uploadUrl }}"

@@ -11,7 +11,7 @@ describe('UploadProcessingViewModel', () => {
     const viewModel = new UploadProcessingViewModel()
 
     expect(viewModel.redirectUrl).toBe('/create-guidance/upload-guide/new-or-update')
-    expect(viewModel.retryUrl).toBe('/create-guidance/upload-guide')
+    expect(viewModel.uploadUrl).toBe('/create-guidance/upload-guide')
   })
 
   test('uses default label and percentage when not provided', () => {

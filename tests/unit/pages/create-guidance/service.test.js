@@ -75,8 +75,9 @@ describe('create-guidance service', () => {
     })
 
     test('returns UPLOAD_COMPLETE when the existing upload scanned clean', async () => {
-      const upload = { hasUpload: () => true, activeUploadId: 'u-1' }
+      const upload = { hasUpload: () => true, activeUploadId: 'u-1', completedStepIds: [] }
       getUploadStatus.mockResolvedValue(complete)
+      getStagedDocumentById.mockResolvedValue(null)
 
       const result = await startMigration(upload)
 
@@ -97,6 +98,42 @@ describe('create-guidance service', () => {
       const upload = { hasUpload: () => true, activeUploadId: 'u-1' }
       getUploadStatus.mockResolvedValue(complete)
       getStagedDocumentById.mockResolvedValue({ fileId: 'file-1', parsingStatus: 'failed', parsingError: 'boom', parsingErrorCode: null, parsingProblems: [] })
+      initiateUpload.mockResolvedValue({ uploadId: 'u-2' })
+
+      const result = await startMigration(upload)
+
+      expect(result).toEqual({ code: RESULTS.MIGRATION_STARTED, uploadId: 'u-2' })
+    })
+
+    test.each([
+      'unsupported_content',
+      'overtaken_version'
+    ])('initiates a fresh upload when the save failed with %s', async (saveErrorCode) => {
+      const upload = { hasUpload: () => true, activeUploadId: 'u-1' }
+      getUploadStatus.mockResolvedValue(complete)
+      getStagedDocumentById.mockResolvedValue({ parsingStatus: 'complete', savingStatus: 'failed', saveErrorCode })
+      initiateUpload.mockResolvedValue({ uploadId: 'u-2' })
+
+      const result = await startMigration(upload)
+
+      expect(result).toEqual({ code: RESULTS.MIGRATION_STARTED, uploadId: 'u-2' })
+    })
+
+    test('keeps the upload when its save can be tried again', async () => {
+      const upload = { hasUpload: () => true, activeUploadId: 'u-1' }
+      getUploadStatus.mockResolvedValue(complete)
+      getStagedDocumentById.mockResolvedValue({ parsingStatus: 'complete', savingStatus: 'failed', saveErrorCode: 'unexpected' })
+
+      const result = await startMigration(upload)
+
+      expect(result).toEqual({ code: RESULTS.UPLOAD_COMPLETE })
+      expect(initiateUpload).not.toHaveBeenCalled()
+    })
+
+    test('initiates a fresh upload when a parsed file has expired', async () => {
+      const upload = { hasUpload: () => true, activeUploadId: 'u-1', completedStepIds: ['scanning', 'parse'] }
+      getUploadStatus.mockResolvedValue(complete)
+      getStagedDocumentById.mockResolvedValue(null)
       initiateUpload.mockResolvedValue({ uploadId: 'u-2' })
 
       const result = await startMigration(upload)

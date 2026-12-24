@@ -101,6 +101,40 @@ describe('GuideUpload session helpers', () => {
     })
   })
 
+  test('addGuideUpload keeps the answers, but not the version they replace', () => {
+    yar.get.mockReturnValue({
+      uploads: [{
+        uploadId: 'u-1',
+        fileId: 'file-1',
+        completedStepIds: ['scanning', 'parse'],
+        metadata: { guideTitle: 'Kept' },
+        updatesGuideId: 'guide-1',
+        replacesVersionId: 'version-1',
+        submitted: true
+      }]
+    })
+
+    addGuideUpload(request, 'u-2')
+
+    expect(yar.set.mock.calls[0][1].uploads.at(-1)).toEqual({
+      uploadId: 'u-2',
+      completedStepIds: [],
+      metadata: { guideTitle: 'Kept' },
+      updatesGuideId: 'guide-1'
+    })
+  })
+
+  test('choosing the same guide again fills in the version replaced', () => {
+    const upload = new GuideUpload({
+      uploads: [{ uploadId: 'u-2', metadata: { guideTitle: 'Kept' }, updatesGuideId: 'guide-1' }]
+    })
+
+    upload.setUpdatesGuideId('guide-1', { guideTitle: 'From the guide' }, 'version-2')
+
+    expect(upload.replacesVersionId).toBe('version-2')
+    expect(upload.metadata).toEqual({ guideTitle: 'Kept' })
+  })
+
   test('addGuideUpload creates a new wrapper and persists when no existing session data is present', () => {
     yar.get.mockReturnValue(undefined)
 

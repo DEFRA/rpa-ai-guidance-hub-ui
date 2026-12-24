@@ -79,11 +79,15 @@ function toCheckboxOptions (options = []) {
  * `card` option expects.
  *
  * @param {string} title
- * @param {string} changeHref
+ * @param {string|null} changeHref - Null for a card with no Change link
  * @param {string} changeVisuallyHiddenText
  * @param {Array<{key: {text: string}, value: {text: string}}>} rows
  */
 function buildSummaryCard ({ title, changeHref, changeVisuallyHiddenText, rows }) {
+  if (!changeHref) {
+    return { title: { text: title }, rows }
+  }
+
   return {
     title: { text: title },
     actions: {

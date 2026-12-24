@@ -24,7 +24,6 @@ describe('#GuideDetailsViewModel', () => {
     ])
     expect(viewModel.errors).toEqual({})
     expect(viewModel.errorList).toEqual([])
-    expect(viewModel.notification).toBeNull()
   })
 
   test('fromSession() leaves the version number empty and the date "Not available" when missing', () => {
@@ -37,16 +36,6 @@ describe('#GuideDetailsViewModel', () => {
     expect(viewModel.values.schemes).toBe('')
     expect(viewModel.values.versionNumber).toBe('')
     expect(viewModel.lastModifiedDate).toBe('Not available')
-  })
-
-  test('fromSession() carries a flashed notification through to the view model', () => {
-    const viewModel = GuideDetailsViewModel.fromSession({
-      values: {},
-      schemeOptions: [],
-      notification: 'You have already uploaded a document for this guide'
-    })
-
-    expect(viewModel.notification).toBe('You have already uploaded a document for this guide')
   })
 
   test('fromSession() populates title and formatted last modified date from a staged document, but not the version number', () => {
@@ -176,6 +165,5 @@ describe('#GuideDetailsViewModel', () => {
     expect(viewModel.lastModifiedDate).toBe('Not available')
     expect(viewModel.schemeOptions).toEqual([])
     expect(viewModel.backUrl).toBe('/create-guidance/upload-guide/new-or-update')
-    expect(viewModel.notification).toBeNull()
   })
 })

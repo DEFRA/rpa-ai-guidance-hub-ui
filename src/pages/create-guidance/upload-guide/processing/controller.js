@@ -86,7 +86,8 @@ async function getStatus (request, h) {
     detail: progress.detail,
     isComplete: progress.isComplete,
     isError: progress.isError,
-    problemsUrl: _problemsUrlOf(progress)
+    problemsUrl: _problemsUrlOf(progress),
+    uploadAgain: progress.isError
   }).code(statusCodes.HTTP_STATUS_OK)
 }
 

@@ -26,7 +26,6 @@ class GuideDetailsViewModel {
    * @param {string} [data.lastModifiedDate='Not available']
    * @param {Array} [data.schemeOptions=[]]
    * @param {string|null} [data.backUrl]
-   * @param {string|null} [data.notification]
    */
   constructor (data = {}) {
     const schemeOptions = toCheckboxOptions(data.schemeOptions).map((option) => ({
@@ -42,7 +41,6 @@ class GuideDetailsViewModel {
     this.schemeYear = String(SCHEME_YEAR)
     this.backUrl = data.backUrl || BACK_URL
     this.formAction = data.formAction || '/create-guidance/upload-guide/metadata'
-    this.notification = data.notification || null
     this.pageTitle = titleFor(HEADING, this.errorList)
   }
 
@@ -62,7 +60,6 @@ class GuideDetailsViewModel {
    *   document status, see StagedDocumentStatusModel in
    *   services/staged-documents.js
    * @param {Array} [options.schemeOptions=[]]
-   * @param {string|null} [options.notification=null]
    * @param {string|null} [options.backUrl=null]
    * @param {string|null} [options.formAction=null]
    */
@@ -70,7 +67,6 @@ class GuideDetailsViewModel {
     values = {},
     stagedDocument = null,
     schemeOptions = [],
-    notification = null,
     backUrl = null,
     formAction = null
   } = {}) {
@@ -85,7 +81,6 @@ class GuideDetailsViewModel {
         formatStagedDocumentDate(stagedDocument?.lastModified) ||
         NOT_AVAILABLE,
       schemeOptions,
-      notification,
       backUrl,
       formAction
     })

@@ -167,8 +167,8 @@ describe('upload guide processing page', () => {
       expect(errorSummaryOf(page).getByRole('heading', { name: 'There is a problem' })).toBeInTheDocument()
       expect(page.getByRole('alert')).toHaveTextContent('The selected file contains a virus')
       expect(page.getByRole('progressbar', { name: 'File rejected' })).toBeInTheDocument()
-      expect(page.getByRole('link', { name: 'Go back to upload a document' })).toHaveAttribute('href', '/create-guidance/upload-guide')
-      expect(page.getByRole('link', { name: 'Start over' })).toHaveAttribute('href', '/create-guidance/start-over?returnUrl=%2Fcreate-guidance%2Fupload-guide%2Fprocessing')
+      expect(page.getByRole('button', { name: 'Upload your document again' })).toHaveAttribute('href', '/create-guidance/upload-guide')
+      expect(page.queryByRole('link', { name: 'Start over' })).not.toBeInTheDocument()
       expect(page.document.title).toMatch(/^Error: Document upload/)
       expect(page.document.querySelector('meta[http-equiv="refresh"]')).not.toBeInTheDocument()
     })
@@ -200,7 +200,7 @@ describe('upload guide processing page', () => {
       expect(second.statusCode).toBe(statusCodes.HTTP_STATUS_OK)
       expect(failed.getByRole('alert')).toHaveTextContent(UPLOAD_STEP_MESSAGES.cannotOpen)
       expect(failed.getByRole('alert')).toHaveTextContent(UPLOAD_STEP_MESSAGES.cannotOpenDetail)
-      expect(failed.getByRole('link', { name: 'Start over' })).toBeInTheDocument()
+      expect(failed.getByRole('button', { name: 'Upload your document again' })).toBeInTheDocument()
 
       // cdp-uploader still reports this file as scanned clean - only the
       // guidance API knows it failed - so both have to be checked before the
@@ -290,7 +290,8 @@ describe('upload guide processing page', () => {
         detail: null,
         isComplete: false,
         isError: false,
-        problemsUrl: null
+        problemsUrl: null,
+        uploadAgain: false
       })
     })
 
@@ -337,7 +338,8 @@ describe('upload guide processing page', () => {
         detail: null,
         isComplete: false,
         isError: true,
-        problemsUrl: null
+        problemsUrl: null,
+        uploadAgain: true
       })
     })
 
@@ -378,7 +380,7 @@ describe('upload guide processing page', () => {
 
       const back = await server.inject({
         method: 'GET',
-        url: shown.getByRole('link', { name: 'Go back to upload a document' }).getAttribute('href'),
+        url: shown.getByRole('button', { name: 'Upload your document again' }).getAttribute('href'),
         headers: { cookie }
       })
 

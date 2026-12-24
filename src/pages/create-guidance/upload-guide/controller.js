@@ -6,6 +6,7 @@ import { UploadGuidanceViewModel } from './view-models.js'
 
 const UPLOAD_GUIDANCE_VIEW = 'create-guidance/upload-guide/page.njk'
 const PROCESSING_URL = '/create-guidance/upload-guide/processing'
+const CONVERTING_URL = '/create-guidance/upload-guide/converting'
 const CHOICE_URL = '/create-guidance/upload-guide/new-or-update'
 
 /**
@@ -32,7 +33,8 @@ function _errorAfter (failedStatusId) {
  * Render the upload form for a guide migration, initiating one if none has
  * been started yet, or the last one failed: its form is spent, so the user
  * gets a new one, which says so if the last was sent with no file. An upload
- * still being scanned sends the user back to the processing page; one where
+ * still being scanned sends the user back to the processing page, and one
+ * being converted to the converting page; one where
  * every step, including parsing, has completed sends them on to add metadata.
  *
  * @param {import('@hapi/hapi').Request} request
@@ -45,6 +47,10 @@ async function getUploadForm (request, h) {
 
   if (result.code === RESULTS.UPLOAD_PENDING) {
     return h.redirect(PROCESSING_URL)
+  }
+
+  if (result.code === RESULTS.UPLOAD_COMPLETE && upload.isSubmitted) {
+    return h.redirect(CONVERTING_URL)
   }
 
   if (result.code === RESULTS.UPLOAD_COMPLETE) {
@@ -67,7 +73,8 @@ async function getUploadForm (request, h) {
 
   const viewModel = new UploadGuidanceViewModel({
     uploadId,
-    errorMessage: _errorAfter(result.failedStatusId)
+    errorMessage: _errorAfter(result.failedStatusId),
+    keptGuideTitle: upload.metadata?.guideTitle
   })
 
   // Never kept by the browser: going back to the form after it was sent would

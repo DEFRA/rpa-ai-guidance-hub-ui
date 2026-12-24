@@ -1,7 +1,7 @@
 const POLL_URL = '/create-guidance/upload-guide/processing/status'
 const PROCESSING_URL = '/create-guidance/upload-guide/processing'
 const REDIRECT_URL = '/create-guidance/upload-guide/new-or-update'
-const RETRY_URL = '/create-guidance/upload-guide'
+const UPLOAD_GUIDE_URL = '/create-guidance/upload-guide'
 const PROBLEMS_URL = '/create-guidance/upload-guide/problems'
 
 /**
@@ -40,7 +40,7 @@ class UploadProcessingViewModel {
     this.pollUrl = POLL_URL
     this.processingUrl = PROCESSING_URL
     this.redirectUrl = REDIRECT_URL
-    this.retryUrl = RETRY_URL
+    this.uploadUrl = UPLOAD_GUIDE_URL
 
     this.label = label
     this.percentage = percentage
@@ -50,6 +50,7 @@ class UploadProcessingViewModel {
     this.errorDetail = this.#buildErrorField(isError, detail)
     this.problemsUrl = PROBLEMS_URL
     this.showProblems = isError && Boolean(problemsUrl)
+    this.showUploadAgain = isError && !problemsUrl
 
     this.refreshSeconds = this.#buildRefreshSeconds(isComplete, isError)
 

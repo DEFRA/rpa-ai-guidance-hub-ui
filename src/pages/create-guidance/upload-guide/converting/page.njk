@@ -1,4 +1,5 @@
 {% extends "common/layout.njk" %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
 {% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
 
 {% block head %}
@@ -44,10 +45,14 @@
         </p>
 
         <p class="govuk-body" data-progress-problems{% if not showProblems %} hidden{% endif %}>
-          <a class="govuk-link" href="{{ problemsUrl }}">See what stopped the conversion</a>
+          Fix the problems in your document, then upload it again. <a class="govuk-link" href="{{ problemsUrl }}">See what needs fixing</a>.
         </p>
 
-        <p class="govuk-body" data-progress-retry{% if not isError %} hidden{% endif %}>
+        <div data-progress-upload-again{% if not showUploadAgain %} hidden{% endif %}>
+          {{ govukButton({ text: "Upload your document again", href: uploadUrl }) }}
+        </div>
+
+        <p class="govuk-body" data-progress-retry{% if not showRetry %} hidden{% endif %}>
           <a class="govuk-link" href="{{ checkAnswersUrl }}">Go back to check your answers</a>
         </p>
 

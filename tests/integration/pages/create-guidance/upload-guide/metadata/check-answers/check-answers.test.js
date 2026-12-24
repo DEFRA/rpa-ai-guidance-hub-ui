@@ -17,6 +17,7 @@ import {
 } from '../../../../../helpers/upload-journey.js'
 import { config } from '../../../../../../../src/config/config.js'
 import { guidanceApiClient } from '../../../../../../../src/infra/guidance-api/client.js'
+import { initiateUploadResponse, uploadStatusResponse } from '../../../../../../fixtures/cdp-uploader.js'
 import {
   audiencesResponse,
   createdGuideResponse,
@@ -36,8 +37,7 @@ const GUIDANCE_API_BASE_URL = config.get('guidanceApi.baseUrl')
 const CHECK_ANSWERS_URL = '/create-guidance/upload-guide/metadata/check-answers'
 const CONVERTED_URL = '/create-guidance/upload-guide/converted'
 const CHOICE_URL = '/create-guidance/upload-guide/new-or-update'
-// Where the page's own "Start over" link goes.
-const START_OVER_URL = '/create-guidance/start-over?returnUrl=%2Fcreate-guidance%2Fupload-guide%2Fmetadata%2Fcheck-answers'
+const UPLOAD_GUIDE_URL = '/create-guidance/upload-guide'
 const GUIDE_ID = '0199b8a2-4c1e-7b3a-9d2f-6a1e3c5b7d90'
 
 // What converting sends for the answers `completeAllMetadata` gives.
@@ -814,9 +814,74 @@ describe('#checkAnswersController Integration', () => {
         expect(shown.getByRole('alert')).toHaveTextContent(CONVERSION_MESSAGES.failed)
         expect(shown.getByRole('alert')).toHaveTextContent(CONVERSION_MESSAGES.failedDetail)
         expect(shown.document.title).toMatch(/^Error: Converting your document \| /)
+        expect(shown.getByRole('link', { name: 'Go back to check your answers' })).toHaveAttribute('href', CHECK_ANSWERS_URL)
+        expect(shown.queryByRole('button', { name: 'Upload your document again' })).not.toBeInTheDocument()
       })
 
-      test('when the save cannot work again, the page says so, with no start over', async () => {
+      test('shows submitted answers as read-only', async () => {
+        const { cookie } = await submit()
+        mockReferenceData()
+        mockStagedFileRead()
+
+        const response = await server.inject({ method: 'GET', url: CHECK_ANSWERS_URL, headers: { cookie } })
+
+        const shown = pageOf(response.payload)
+        expect(shown.getByText(/^You cannot change these answers/)).toBeInTheDocument()
+        expect(shown.queryByRole('link', { name: /^Change/ })).not.toBeInTheDocument()
+        expect(within(shown.document.body).getByRole('link', { name: 'Back' })).toHaveAttribute('href', CONVERTING_URL)
+        expect(shown.getByRole('button', { name: 'Convert document' })).toBeInTheDocument()
+      })
+
+      test.each([
+        CHOICE_URL,
+        '/create-guidance/upload-guide/metadata',
+        '/create-guidance/upload-guide/metadata/purpose'
+      ])('%s goes to check answers once submitted', async (url) => {
+        const { cookie } = await submit()
+
+        const response = await server.inject({ method: 'GET', url, headers: { cookie } })
+
+        expect(response.statusCode).toBe(statusCodes.HTTP_STATUS_FOUND)
+        expect(response.headers.location).toBe(CHECK_ANSWERS_URL)
+      })
+
+      function mockUploadScanned () {
+        nock(config.get('cdpUploader.baseUrl'))
+          .get('/status/u-check')
+          .reply(statusCodes.HTTP_STATUS_OK, uploadStatusResponse({ uploadStatus: 'ready' }))
+      }
+
+      test('the upload page goes back to a save that can be tried again', async () => {
+        const { cookie } = await submit()
+        mockUploadScanned()
+        nock(GUIDANCE_API_BASE_URL)
+          .get('/guides/staging/file-1')
+          .reply(statusCodes.HTTP_STATUS_OK, saving({ status: 'failed', error: processingErrorResponse({ code: 'unexpected' }) }))
+
+        const response = await server.inject({ method: 'GET', url: UPLOAD_GUIDE_URL, headers: { cookie } })
+
+        expect(response.headers.location).toBe(CONVERTING_URL)
+      })
+
+      test('uploading again keeps the answers', async () => {
+        const { cookie } = await submit()
+        mockUploadScanned()
+        nock(GUIDANCE_API_BASE_URL)
+          .get('/guides/staging/file-1')
+          .reply(statusCodes.HTTP_STATUS_OK, saving({ status: 'failed', error: processingErrorResponse({ code: 'unsupported_content' }) }))
+        nock(config.get('cdpUploader.baseUrl'))
+          .post('/initiate')
+          .reply(statusCodes.HTTP_STATUS_OK, initiateUploadResponse({ uploadId: 'u-next' }))
+
+        const response = await server.inject({ method: 'GET', url: UPLOAD_GUIDE_URL, headers: { cookie } })
+
+        const shown = pageOf(response.payload)
+        expect(shown.getByLabelText('Upload a file').form).toHaveAttribute('action', '/upload-and-scan/u-next')
+        expect(shown.getByText(/^We have kept the details you entered for ‘Complete Guide Title’/)).toBeInTheDocument()
+        expect(shown.getByRole('link', { name: 'Start over' })).toHaveAttribute('href', '/create-guidance/start-over?returnUrl=%2Fcreate-guidance%2Fupload-guide')
+      })
+
+      test('when the save cannot work again, the page offers only a new upload', async () => {
         const { cookie } = await submit()
 
         const page = await converting(cookie, saving({ status: 'failed', error: processingErrorResponse({ code: 'overtaken_version' }) }))
@@ -824,11 +889,12 @@ describe('#checkAnswersController Integration', () => {
         const shown = pageOf(page.result)
         expect(shown.getByRole('alert')).toHaveTextContent(CONVERSION_MESSAGES.notConverted)
         expect(shown.getByRole('alert')).toHaveTextContent(CONVERSION_MESSAGES.notConvertedDetail)
-        expect(shown.getByRole('link', { name: 'Go back to check your answers' })).toBeVisible()
+        expect(shown.getByRole('button', { name: 'Upload your document again' })).toHaveAttribute('href', UPLOAD_GUIDE_URL)
+        expect(shown.queryByRole('link', { name: 'Go back to check your answers' })).not.toBeInTheDocument()
         expect(shown.queryByRole('link', { name: 'Start over' })).not.toBeInTheDocument()
       })
 
-      test('when content stops the save, the page says so, with no start over', async () => {
+      test('when content stops the save, the page offers only a new upload', async () => {
         const { cookie } = await submit()
         const failed = saving({ status: 'failed', error: processingErrorResponse({ code: 'unsupported_content' }) })
 
@@ -837,13 +903,14 @@ describe('#checkAnswersController Integration', () => {
 
         expect(page.statusCode).toBe(statusCodes.HTTP_STATUS_OK)
         expect(shown.getByRole('alert')).toHaveTextContent(FAILURE_MESSAGES.unsupported)
-        expect(shown.getByRole('link', { name: 'Go back to check your answers' })).toBeVisible()
+        expect(shown.getByRole('button', { name: 'Upload your document again' })).toHaveAttribute('href', UPLOAD_GUIDE_URL)
+        expect(shown.queryByRole('link', { name: 'Go back to check your answers' })).not.toBeInTheDocument()
         expect(shown.queryByRole('link', { name: 'Start over' })).not.toBeInTheDocument()
-        expect(shown.queryByRole('link', { name: 'See what stopped the conversion' })).not.toBeInTheDocument()
+        expect(shown.queryByRole('link', { name: 'See what needs fixing' })).not.toBeInTheDocument()
       })
     })
 
-    test('POST redisplays check answers asking for the document again, with a link to start over, when its upload has expired', async () => {
+    test('POST redisplays check answers asking for the document again, with a link to upload it, when its upload has expired', async () => {
       const devCookie = await loginAsDevUser(server)
       const cookie = await completeAllMetadata(server, devCookie)
 
@@ -863,12 +930,12 @@ describe('#checkAnswersController Integration', () => {
 
       const errors = errorSummaryOf(pageOf(response.payload))
       expect(response.statusCode).toBe(statusCodes.HTTP_STATUS_BAD_REQUEST)
-      expect(errors.getByRole('link', { name: REFUSAL_MESSAGES[RESULTS.UPLOAD_EXPIRED] })).toHaveAttribute('href', START_OVER_URL)
+      expect(errors.getByRole('link', { name: REFUSAL_MESSAGES[RESULTS.UPLOAD_EXPIRED] })).toHaveAttribute('href', UPLOAD_GUIDE_URL)
     })
 
     test.each([
       ['unfinished', 'to the Convert document button', 'in_progress', REFUSAL_MESSAGES[RESULTS.PARSE_PENDING], '#convert-document'],
-      ['failed', 'to start over', 'failed', REFUSAL_MESSAGES[RESULTS.PARSE_FAILED], START_OVER_URL]
+      ['failed', 'to upload it again', 'failed', REFUSAL_MESSAGES[RESULTS.PARSE_FAILED], UPLOAD_GUIDE_URL]
     ])('POST redisplays check answers explaining why when the document parse is %s, with a link %s', async (_status, _where, parsingStatus, message, href) => {
       const devCookie = await loginAsDevUser(server)
       const cookie = await completeAllMetadata(server, devCookie)

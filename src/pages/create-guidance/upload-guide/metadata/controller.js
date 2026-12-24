@@ -28,13 +28,11 @@ async function getMetadataForm (request, h) {
 
   const savedMetadata = upload.metadata || {}
   const schemeOptions = await getSchemes()
-  const [notification] = request.yar.flash('uploadNotification')
 
   const viewModel = GuideDetailsViewModel.fromSession({
     values: savedMetadata,
     stagedDocument,
     schemeOptions,
-    notification,
     backUrl: isChangingFromCheck(request) ? CHECK_ANSWERS_URL : null,
     formAction: isChangingFromCheck(request)
       ? `${METADATA_URL}?from=check`
