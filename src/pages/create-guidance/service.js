@@ -196,17 +196,10 @@ async function getGuideUploadProgress (request, options = {}) {
 
   const trackerStatus = await tracker.getStatus(context, completedStepIds)
 
-  if (trackerStatus.completedStepIds.length !== completedStepIds.length) {
-    session.setGuideUploadCompletedSteps(request, trackerStatus.completedStepIds)
-  }
-
-  if (trackerStatus.data.fileId) {
-    session.setGuideUploadFileId(request, trackerStatus.data.fileId)
-  }
-
-  if (trackerStatus.data.isStaged && !context.wasStaged) {
-    session.setGuideUploadStaged(request)
-  }
+  _saveProgress(request, trackerStatus, {
+    completedStepIds,
+    wasStaged: context.wasStaged
+  })
 
   const statusId = _resolveStatusId(trackerStatus)
   const stepState = steps.getStepState(statusId)
@@ -219,6 +212,31 @@ async function getGuideUploadProgress (request, options = {}) {
     isError: trackerStatus.isError,
     message: trackerStatus.failure?.message ?? stepState.message ?? null,
     detail: trackerStatus.failure?.detail ?? stepState.detail ?? null
+  }
+}
+
+/**
+ * Save what a progress check newly found to the session.
+ *
+ * @private
+ * @param {import('@hapi/hapi').Request} request
+ * @param {{completedStepIds: string[], data: {fileId?: string, isStaged?: boolean}}} trackerStatus
+ * @param {{completedStepIds: string[], wasStaged: boolean}} previous - What
+ *   the session held before the check
+ */
+function _saveProgress (request, trackerStatus, previous) {
+  const { completedStepIds, data } = trackerStatus
+
+  if (completedStepIds.length !== previous.completedStepIds.length) {
+    session.setGuideUploadCompletedSteps(request, completedStepIds)
+  }
+
+  if (data.fileId) {
+    session.setGuideUploadFileId(request, data.fileId)
+  }
+
+  if (data.isStaged && !previous.wasStaged) {
+    session.setGuideUploadStaged(request)
   }
 }
 
