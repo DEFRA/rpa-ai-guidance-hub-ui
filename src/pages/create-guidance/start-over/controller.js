@@ -62,7 +62,8 @@ async function _buildSummaryCards (upload) {
   return buildGuideSummaryCards({
     metadata: upload.metadata ?? {},
     stagedDocument,
-    referenceOptions: { schemes, systems, audience }
+    referenceOptions: { schemes, systems, audience },
+    readOnly: true
   })
 }
 

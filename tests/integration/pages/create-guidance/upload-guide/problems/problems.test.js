@@ -10,10 +10,9 @@ import { FAILURE_MESSAGES, PROBLEM_MESSAGES, PROBLEMS_PAGE_MESSAGES } from '../.
 import { config } from '../../../../../../src/config/config.js'
 import { createServer } from '../../../../../../src/server/server.js'
 import { mergeCookies } from '../../../../helpers/cookies.js'
-import { postWithCrumb } from '../../../../helpers/crumb.js'
 import { loginAsDevUser } from '../../../../helpers/login.js'
 import { pageOf, summaryValueOf } from '../../../../helpers/page.js'
-import { completeParse, expectFreshUploadForm, mockReferenceData, startMigration } from '../../../../helpers/upload-journey.js'
+import { completeParse, expectFreshUploadForm, startMigration } from '../../../../helpers/upload-journey.js'
 
 const CDP_UPLOADER_URL = config.get('cdpUploader.baseUrl')
 const GUIDANCE_API_URL = config.get('guidanceApi.baseUrl')
@@ -21,7 +20,6 @@ const PROCESSING_URL = '/create-guidance/upload-guide/processing'
 const STATUS_URL = '/create-guidance/upload-guide/processing/status'
 const PROBLEMS_URL = '/create-guidance/upload-guide/problems'
 const UPLOAD_GUIDE_URL = '/create-guidance/upload-guide'
-const UPLOAD_AGAIN_URL = '/create-guidance/start-over?returnUrl=%2Fcreate-guidance%2Fupload-guide%2Fproblems'
 
 const PICTURES = [
   problemResponse({
@@ -134,7 +132,10 @@ describe('upload guide problems page', () => {
       const alert = page.getByRole('alert')
       expect(res.statusCode).toBe(statusCodes.HTTP_STATUS_OK)
       expect(alert).toHaveTextContent(FAILURE_MESSAGES.unsupported)
-      expect(page.getByRole('link', { name: 'See what stopped the conversion' })).toHaveAttribute('href', PROBLEMS_URL)
+      const problemsLink = page.getByRole('link', { name: 'See what needs fixing' })
+      expect(problemsLink).toHaveAttribute('href', PROBLEMS_URL)
+      expect(problemsLink.closest('p')).toHaveTextContent('Fix the problems in your document, then upload it again. See what needs fixing.')
+      expect(page.queryByRole('button', { name: PROBLEMS_PAGE_MESSAGES.uploadAgain })).not.toBeInTheDocument()
       expect(within(alert).queryByRole('link')).not.toBeInTheDocument()
     })
 
@@ -197,18 +198,10 @@ describe('upload guide problems page', () => {
       const res = await server.inject({ method: 'GET', url: PROBLEMS_URL, headers: { cookie } })
 
       const page = pageOf(res.payload)
-      expect(page.getByRole('button', { name: PROBLEMS_PAGE_MESSAGES.uploadAgain })).toHaveAttribute('href', UPLOAD_AGAIN_URL)
+      expect(page.getByRole('button', { name: PROBLEMS_PAGE_MESSAGES.uploadAgain })).toHaveAttribute('href', UPLOAD_GUIDE_URL)
       expect(page.getByText(PROBLEMS_PAGE_MESSAGES.help)).toBeInTheDocument()
       expect(page.document.body).not.toHaveTextContent(/\.emf|\.wmf/)
       expect(page.queryByRole('link', { name: 'Start over' })).not.toBeInTheDocument()
-    })
-
-    test('uploading again shows a new form', async () => {
-      const res = await server.inject({ method: 'GET', url: UPLOAD_AGAIN_URL, headers: { cookie } })
-
-      expect(res.statusCode).toBe(statusCodes.HTTP_STATUS_FOUND)
-      expect(res.headers.location).toBe(UPLOAD_GUIDE_URL)
-      await expectFreshUploadForm(server, mergeCookies(cookie, res.headers['set-cookie']))
     })
 
     test.each([
@@ -241,28 +234,19 @@ describe('upload guide problems page', () => {
       const page = pageOf(res.payload)
       expect(res.statusCode).toBe(statusCodes.HTTP_STATUS_OK)
       expect(page.getByRole('region', { name: PROBLEM_MESSAGES.pictureHeading })).toBeInTheDocument()
-      expect(page.getByRole('button', { name: PROBLEMS_PAGE_MESSAGES.uploadAgain })).toHaveAttribute('href', UPLOAD_AGAIN_URL)
+      expect(page.getByRole('button', { name: PROBLEMS_PAGE_MESSAGES.uploadAgain })).toHaveAttribute('href', UPLOAD_GUIDE_URL)
     })
+  })
 
-    test('uploading again asks first', async () => {
-      mockReferenceData()
-      saveFailedWith(PICTURES)
+  test.each([
+    ['the parse', parseFailedWith],
+    ['the save', saveFailedWith]
+  ])('uploading again gives a new form after %s failed', async (_stage, failedWith) => {
+    const cookie = await completeParse(server, await loginAsDevUser(server))
+    nock(CDP_UPLOADER_URL).get('/status/u-check').reply(statusCodes.HTTP_STATUS_OK, uploadStatusResponse({ uploadStatus: 'ready' }))
+    failedWith(PICTURES)
 
-      const res = await server.inject({ method: 'GET', url: UPLOAD_AGAIN_URL, headers: { cookie } })
-
-      const page = pageOf(res.payload)
-      expect(res.statusCode).toBe(statusCodes.HTTP_STATUS_OK)
-      expect(page.getByRole('heading', { level: 1, name: 'Are you sure you want to start over?' })).toBeInTheDocument()
-      expect(page.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', PROBLEMS_URL)
-    })
-
-    test('confirming shows a new form', async () => {
-      const res = await postWithCrumb(server, { url: UPLOAD_AGAIN_URL, headers: { cookie } })
-
-      expect(res.statusCode).toBe(statusCodes.HTTP_STATUS_FOUND)
-      expect(res.headers.location).toBe(UPLOAD_GUIDE_URL)
-      await expectFreshUploadForm(server, mergeCookies(cookie, res.headers['set-cookie']))
-    })
+    await expectFreshUploadForm(server, cookie)
   })
 
   test('goes back to the processing page with nothing to describe', async () => {

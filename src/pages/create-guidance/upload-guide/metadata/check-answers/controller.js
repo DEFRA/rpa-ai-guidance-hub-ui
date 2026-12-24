@@ -13,29 +13,26 @@ const PURPOSE_URL = '/create-guidance/upload-guide/metadata/purpose'
 const CONVERTED_URL = '/create-guidance/upload-guide/converted'
 const CONVERTING_URL = '/create-guidance/upload-guide/converting'
 const CHOICE_URL = '/create-guidance/upload-guide/new-or-update'
-const CHECK_ANSWERS_URL = '/create-guidance/upload-guide/metadata/check-answers'
-// As the page's own "Start over" link goes, to come back here if cancelled.
-const START_OVER_URL = `/create-guidance/start-over?returnUrl=${encodeURIComponent(CHECK_ANSWERS_URL)}`
 
 // Why the API would not convert the upload, as the user is told it, given the
 // title of the guide it is a new version of: named once, by the API's answer,
 // so that one test holds the words and the rest name them.
 const REFUSAL_MESSAGES = Object.freeze({
-  [GUIDE_RESULTS.UPLOAD_EXPIRED]: () => 'The uploaded document has expired. Start again and upload it again',
+  [GUIDE_RESULTS.UPLOAD_EXPIRED]: () => 'The uploaded document has expired. Upload it again',
   [GUIDE_RESULTS.PARSE_PENDING]: () => 'The uploaded document is still being processed. Wait a few seconds, then select Convert document again',
-  [GUIDE_RESULTS.PARSE_FAILED]: () => 'The uploaded document cannot be opened. Check you selected the correct file and that it has not been corrupted, then start over and upload it again. If this keeps happening, contact the support team',
+  [GUIDE_RESULTS.PARSE_FAILED]: () => 'The uploaded document cannot be opened. Check you selected the correct file and that it has not been corrupted, then upload it again. If this keeps happening, contact the support team',
   [GUIDE_RESULTS.REPLACED_FIRST]: (guideTitle) => `Someone saved a newer version of ‘${guideTitle}’ after you chose it. Check the newer version, then upload your file again`,
   [GUIDE_RESULTS.KEPT_FOR_ANOTHER]: () => 'This document is already being converted into the guide you chose first. Choose that guide again, or start again and upload the document again'
 })
 
 // Where each refusal's message links to, given the guide the upload is a new
-// version of: the place the user can do what the message says. Starting over,
+// version of: the place the user can do what the message says. The upload form,
 // the Convert document button, the newer version to check, or the question of
 // which guide it is.
 const REFUSAL_LINKS = Object.freeze({
-  [GUIDE_RESULTS.UPLOAD_EXPIRED]: () => START_OVER_URL,
+  [GUIDE_RESULTS.UPLOAD_EXPIRED]: () => UPLOAD_GUIDE_URL,
   [GUIDE_RESULTS.PARSE_PENDING]: () => '#convert-document',
-  [GUIDE_RESULTS.PARSE_FAILED]: () => START_OVER_URL,
+  [GUIDE_RESULTS.PARSE_FAILED]: () => UPLOAD_GUIDE_URL,
   [GUIDE_RESULTS.REPLACED_FIRST]: (guideId) => `/guides/${encodeURIComponent(guideId)}`,
   [GUIDE_RESULTS.KEPT_FOR_ANOTHER]: () => CHOICE_URL
 })
@@ -104,6 +101,22 @@ function _getIncompleteScreenUrl (error) {
 }
 
 /**
+ * Whether the guide the upload updates has to be chosen again: answers kept
+ * from an earlier upload do not say which version they now replace.
+ *
+ * @private
+ * @param {import('../../../session.js').GuideUpload} upload
+ * @returns {boolean}
+ */
+function _needsChoice (upload) {
+  if (!upload.updatesGuideId) {
+    return false
+  }
+
+  return !upload.replacesVersionId
+}
+
+/**
  * What the summary cards are built from: the answers, the staged
  * document's parse details, the reference options (for short labels) and
  * the title of the guide the upload is a new version of, if it is one.
@@ -122,7 +135,13 @@ async function _summaryData (upload, referenceOptions) {
     ? (await getGuideById(upload.updatesGuideId)).title
     : null
 
-  return { metadata: upload.metadata, stagedDocument, referenceOptions, newVersionOf }
+  return {
+    metadata: upload.metadata,
+    stagedDocument,
+    referenceOptions,
+    newVersionOf,
+    readOnly: upload.isSubmitted
+  }
 }
 
 async function getCheckAnswers (request, h) {
@@ -130,6 +149,10 @@ async function getCheckAnswers (request, h) {
 
   if (!upload?.hasUpload()) {
     return h.redirect(UPLOAD_GUIDE_URL)
+  }
+
+  if (_needsChoice(upload)) {
+    return h.redirect(CHOICE_URL)
   }
 
   const { error, referenceOptions } = await _validateMetadata(upload)
@@ -160,6 +183,10 @@ async function convertDocument (request, h) {
 
   if (!upload?.hasUpload()) {
     return h.redirect(UPLOAD_GUIDE_URL)
+  }
+
+  if (_needsChoice(upload)) {
+    return h.redirect(CHOICE_URL)
   }
 
   const { error, referenceOptions } = await _validateMetadata(upload)

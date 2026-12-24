@@ -114,6 +114,15 @@ class GuideUpload {
   }
 
   /**
+   * Whether the API has had a staging record of the active upload's file, so
+   * that one missing now has expired
+   * @returns {boolean}
+   */
+  get wasStaged () {
+    return Boolean(this.#activeUpload?.staged) || this.isSubmitted
+  }
+
+  /**
    * Does the session wrapper contain at least one upload
    * @returns {boolean}
    */
@@ -122,12 +131,22 @@ class GuideUpload {
   }
 
   /**
-   * Record a new upload id, making it the active upload
+   * Record a new upload id, making it the active upload. It keeps the answers
+   * given for the upload it replaces, but not the version those replace, which
+   * may no longer be the guide's latest.
    * @param {string} uploadId
    * @returns {void}
    */
   addUpload (uploadId) {
-    this.#uploads.push({ uploadId, completedStepIds: [] })
+    const replaced = this.#activeUpload
+    const upload = { uploadId, completedStepIds: [] }
+
+    if (replaced?.metadata) {
+      upload.metadata = replaced.metadata
+      upload.updatesGuideId = replaced.updatesGuideId ?? null
+    }
+
+    this.#uploads.push(upload)
   }
 
   /**
@@ -153,12 +172,23 @@ class GuideUpload {
   }
 
   /**
+   * Record that the API has a staging record of the active upload's file
+   * @returns {void}
+   */
+  setStaged () {
+    if (this.#activeUpload) {
+      this.#activeUpload.staged = true
+    }
+  }
+
+  /**
    * Make the active upload a new version of a guide, or (null) a new guide.
    * A different choice starts the details again with the answers given: the
    * guide's own for a new version, none for a new guide, and the version
    * they came from, which the new version replaces. The same choice again
    * keeps the details, with any changes made to them since, and the version
-   * they came from. Once the conversion is submitted, nothing changes.
+   * they came from, if it is known. Once the conversion is submitted, nothing
+   * changes.
    * @param {string|null} guideId
    * @param {Object} answers - What the details start with
    * @param {string|null} [replacesVersionId] - The guide's latest version
@@ -167,11 +197,18 @@ class GuideUpload {
   setUpdatesGuideId (guideId, answers, replacesVersionId = null) {
     const upload = this.#answerableUpload
 
-    if (upload && guideId !== this.updatesGuideId) {
-      upload.updatesGuideId = guideId
-      upload.replacesVersionId = replacesVersionId
-      upload.metadata = { ...answers }
+    if (!upload) {
+      return
     }
+
+    if (guideId === this.updatesGuideId) {
+      upload.replacesVersionId ??= replacesVersionId
+      return
+    }
+
+    upload.updatesGuideId = guideId
+    upload.replacesVersionId = replacesVersionId
+    upload.metadata = { ...answers }
   }
 
   /**
@@ -310,6 +347,21 @@ function setGuideUploadFileId (request, fileId) {
 }
 
 /**
+ * Record in session that the API has a staging record of the active upload's
+ * file; see `GuideUpload#wasStaged`
+ * @param {import('@hapi/hapi').Request} request
+ * @returns {void}
+ */
+function setGuideUploadStaged (request) {
+  const upload = getGuideUpload(request)
+
+  if (upload) {
+    upload.setStaged()
+    request.yar.set(SESSION_KEY, upload.toPlainObject())
+  }
+}
+
+/**
  * Make the active upload a new version of a guide, or (null) a new guide, in
  * session; see `GuideUpload#setUpdatesGuideId`
  * @param {import('@hapi/hapi').Request} request
@@ -417,6 +469,7 @@ export {
   setGuideUploadCompletedSteps,
   setGuideUploadFileId,
   setGuideUploadMetadata,
+  setGuideUploadStaged,
   setGuideUploadSubmitted,
   setGuideUploadUpdates,
   getGuideUploadMetadata,

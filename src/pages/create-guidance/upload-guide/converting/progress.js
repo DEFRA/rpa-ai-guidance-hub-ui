@@ -1,5 +1,5 @@
 import { getStagedDocumentById } from '../../../../services/staged-documents.js'
-import { fileFailureOf } from '../failure-messages.js'
+import { SOURCE_MISSING, UNFIXABLE_CODES, fileFailureOf, needsNewUpload } from '../failure-messages.js'
 import { problemCardsOf } from '../problems/problem-cards.js'
 
 const PERCENT = 100
@@ -14,9 +14,9 @@ const CONVERSION_MESSAGES = Object.freeze({
   failed: 'The document could not be converted',
   failedDetail: 'Go back to check your answers and select Convert document again. If this keeps happening, contact the support team',
   expired: 'The uploaded document has expired',
-  expiredDetail: 'Start over and upload it again',
+  expiredDetail: 'Upload it again',
   notConverted: 'The document could not be converted',
-  notConvertedDetail: 'Go back to check your answers, then start over and upload it again. If this keeps happening, contact the support team'
+  notConvertedDetail: 'Upload it again. If this keeps happening, contact the support team'
 })
 
 const FAILED = { message: CONVERSION_MESSAGES.failed, detail: CONVERSION_MESSAGES.failedDetail }
@@ -24,14 +24,6 @@ const FAILED = { message: CONVERSION_MESSAGES.failed, detail: CONVERSION_MESSAGE
 const EXPIRED = { message: CONVERSION_MESSAGES.expired, detail: CONVERSION_MESSAGES.expiredDetail }
 
 const NOT_CONVERTED = { message: CONVERSION_MESSAGES.notConverted, detail: CONVERSION_MESSAGES.notConvertedDetail }
-
-const UNFIXABLE_CODES = new Set([
-  'source_refused',
-  'misfiled_version',
-  'overtaken_version',
-  'content_missing',
-  'index_refused'
-])
 
 /**
  * How far saving the converted document has got, as the converting page
@@ -41,14 +33,15 @@ const UNFIXABLE_CODES = new Set([
  * @param {string} fileId
  * @returns {Promise<{percentage: number, label: string, isComplete: boolean,
  *   isError: boolean, message: string|null, detail: string|null,
- *   problemsUrl: string|null, guideId: string|null}>}
+ *   problemsUrl: string|null, uploadAgain: boolean, guideId: string|null}>}
+ *   `uploadAgain` is whether only a new upload can put a failure right, and
  *   `guideId` is the guide a complete save made
  */
 async function getConversionProgress (fileId) {
   const stagedDocument = await getStagedDocumentById(fileId)
 
   if (!stagedDocument) {
-    return _progress({ percentage: 0, label: 'Upload expired', isError: true, ...EXPIRED })
+    return _progress({ percentage: 0, label: 'Upload expired', isError: true, uploadAgain: true, ...EXPIRED })
   }
 
   const { savingStatus, saveStepsCompleted, saveStepsTotal } = stagedDocument
@@ -64,7 +57,13 @@ async function getConversionProgress (fileId) {
   }
 
   if (savingStatus === 'failed') {
-    return _progress({ percentage, label: 'Conversion failed', isError: true, ..._saveFailureOf(stagedDocument) })
+    return _progress({
+      percentage,
+      label: 'Conversion failed',
+      isError: true,
+      uploadAgain: needsNewUpload(stagedDocument.saveErrorCode),
+      ..._saveFailureOf(stagedDocument)
+    })
   }
 
   if (!saveStepsTotal) {
@@ -95,7 +94,7 @@ function _percentage (completed, total) {
 function _saveFailureOf (stagedDocument) {
   const code = stagedDocument.saveErrorCode
 
-  if (code === 'source_missing') {
+  if (code === SOURCE_MISSING) {
     return EXPIRED
   }
 
@@ -128,6 +127,7 @@ function _progress (options) {
     message: options.message ?? null,
     detail: options.detail ?? null,
     problemsUrl: options.problemsUrl ?? null,
+    uploadAgain: options.uploadAgain ?? false,
     guideId: options.guideId ?? null
   }
 }

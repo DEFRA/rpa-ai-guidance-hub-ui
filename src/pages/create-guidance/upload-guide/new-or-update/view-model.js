@@ -16,12 +16,14 @@ class ChoiceViewModel {
    * @param {string} data.q - The words the guides were found by
    * @param {Array<{guideId: string, title: string}>|null} data.guides - The
    *   guides titled like them; null when the search cannot answer
+   * @param {string|null} [data.notification]
    * @param {Object<string, string>} [data.errors]
    * @param {Array<{text: string, href: string}>} [data.errorList]
    */
-  constructor ({ kind, guideId, q, guides, errors = {}, errorList = [] }) {
+  constructor ({ kind, guideId, q, guides, notification = null, errors = {}, errorList = [] }) {
     this.kind = kind ?? null
     this.q = q
+    this.notification = notification
     this.searchUnavailable = guides === null
     this.guides = (guides ?? []).map(guide => ({
       value: guide.guideId,

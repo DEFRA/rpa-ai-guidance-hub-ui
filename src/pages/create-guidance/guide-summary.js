@@ -118,16 +118,20 @@ function buildOwnerPurposeCard ({
  * @param {Object} [data.metadata={}]
  * @param {Object|null} [data.stagedDocument=null]
  * @param {{schemes?: Array<Object>, systems?: Array<Object>, audience?: Array<Object>}} [data.referenceOptions={}]
+ * @param {boolean} [data.readOnly=false] - Whether to leave out the Change links
  * @returns {{guideDetailsCard: Object, ownerPurposeCard: Object}}
  */
 function buildGuideSummaryCards ({
   metadata = {},
   stagedDocument = null,
-  referenceOptions = {}
+  referenceOptions = {},
+  readOnly = false
 } = {}) {
+  const changeHref = readOnly ? null : undefined
+
   return {
-    guideDetailsCard: buildGuideDetailsCard({ metadata, stagedDocument, referenceOptions }),
-    ownerPurposeCard: buildOwnerPurposeCard({ metadata, referenceOptions })
+    guideDetailsCard: buildGuideDetailsCard({ metadata, stagedDocument, referenceOptions, changeHref }),
+    ownerPurposeCard: buildOwnerPurposeCard({ metadata, referenceOptions, changeHref })
   }
 }
 
@@ -137,11 +141,12 @@ function buildGuideSummaryCards ({
  *
  * @param {string|null} newVersionOf - The title of the guide the upload is a
  *   new version of; null for a new guide
+ * @param {boolean} [readOnly=false] - Whether to leave out the Change link
  */
-function buildNewOrUpdateCard (newVersionOf) {
+function buildNewOrUpdateCard (newVersionOf, readOnly = false) {
   return buildSummaryCard({
     title: 'New guide or new version',
-    changeHref: CHOICE_URL,
+    changeHref: readOnly ? null : CHOICE_URL,
     changeVisuallyHiddenText: 'whether this is a new guide or a new version',
     rows: [
       buildSummaryRow('This document is', newVersionOf ? `A new version of ‘${newVersionOf}’` : 'A new guide')

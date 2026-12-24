@@ -1,7 +1,7 @@
 import Joi from 'joi'
 
 import * as newOrUpdateController from './controller.js'
-import { stopFailedParse } from '../parse-guard.js'
+import { stopFailedParse, stopSubmitted } from '../parse-guard.js'
 
 const CHOICE_URL = '/create-guidance/upload-guide/new-or-update'
 const ROLE_REQUIRED_REASON = 'add a new guide or a new version of one'
@@ -28,7 +28,7 @@ const routes = [
     path: CHOICE_URL,
     options: {
       app: { roleRequiredReason: ROLE_REQUIRED_REASON },
-      pre: [{ method: stopFailedParse }]
+      pre: [{ method: stopFailedParse }, { method: stopSubmitted }]
     },
     handler: newOrUpdateController.getChoicePage
   },

@@ -3,13 +3,12 @@ import { constants as statusCodes } from 'node:http2'
 import nock from 'nock'
 
 import { initiateUploadResponse, rejectedFile, uploadStatusResponse } from '../../../../fixtures/cdp-uploader.js'
-import { stagedDocumentResponse, processingResponse } from '../../../../fixtures/guidance-api.js'
+import { guideTitlesResponse, stagedDocumentResponse, processingResponse } from '../../../../fixtures/guidance-api.js'
 import { createServer } from '../../../../../src/server/server.js'
 import { loginAsDevUser } from '../../../helpers/login.js'
 import { mergeCookies } from '../../../helpers/cookies.js'
 import { errorSummaryOf, pageOf } from '../../../helpers/page.js'
 import { config } from '../../../../../src/config/config.js'
-import * as referenceDataService from '../../../../../src/services/reference-data.js'
 import { UPLOAD_MESSAGES, UPLOAD_STEP_MESSAGES } from '../../../../fixtures/messages.js'
 
 const CDP_UPLOADER_URL = config.get('cdpUploader.baseUrl')
@@ -244,14 +243,12 @@ describe('#uploadGuideController', () => {
       nock.cleanAll()
     })
 
-    test('shows a notification on the metadata page explaining why, once only', async () => {
+    test('shows a notification on the new-or-update page, once only', async () => {
       const { uploadId, cookie } = await startMigration(server, await loginAsDevUser(server))
 
       nock(CDP_UPLOADER_URL).persist().get(`/status/${uploadId}`).reply(statusCodes.HTTP_STATUS_OK, uploadStatusResponse({ uploadStatus: 'ready' }))
       nock(GUIDANCE_API_URL).persist().get('/guides/staging/file-1').reply(statusCodes.HTTP_STATUS_OK, stagedDocumentResponse({ processing: processingResponse({ status: 'complete' }) }))
-      vi.spyOn(referenceDataService, 'getSchemes').mockResolvedValue([
-        { label: 'Sustainable Farming Incentive (SFI)', shortLabel: 'Sustainable Farming Incentive (SFI)' }
-      ])
+      nock(GUIDANCE_API_URL).persist().get('/search/titles').query(true).reply(statusCodes.HTTP_STATUS_OK, guideTitlesResponse({ items: [] }))
 
       const initial = await server.inject({
         method: 'GET',
@@ -278,7 +275,7 @@ describe('#uploadGuideController', () => {
 
       const first = await server.inject({
         method: 'GET',
-        url: '/create-guidance/upload-guide/metadata',
+        url: '/create-guidance/upload-guide/new-or-update',
         headers: { cookie: readyCookie }
       })
 
@@ -287,7 +284,7 @@ describe('#uploadGuideController', () => {
 
       const second = await server.inject({
         method: 'GET',
-        url: '/create-guidance/upload-guide/metadata',
+        url: '/create-guidance/upload-guide/new-or-update',
         headers: { cookie: mergeCookies(readyCookie, first.headers['set-cookie']) }
       })
 

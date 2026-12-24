@@ -47,8 +47,7 @@ function mockReferenceData () {
   referenceDataService.getAudiences.mockResolvedValue([{ label: 'Processor', shortLabel: 'Processor' }])
 }
 
-// Where the page's own "Start over" link goes.
-const START_OVER_URL = '/create-guidance/start-over?returnUrl=%2Fcreate-guidance%2Fupload-guide%2Fmetadata%2Fcheck-answers'
+const UPLOAD_GUIDE_URL = '/create-guidance/upload-guide'
 
 describe('upload-guide metadata check-answers controller', () => {
   let request, h, code
@@ -71,6 +70,14 @@ describe('upload-guide metadata check-answers controller', () => {
       await getCheckAnswers(request, h)
 
       expect(h.redirect).toHaveBeenCalledWith('/create-guidance/upload-guide')
+    })
+
+    test('asks for the guide again if the version replaced is not known', async () => {
+      session.getGuideUpload.mockReturnValue({ hasUpload: () => true, updatesGuideId: 'guide-1', replacesVersionId: null })
+
+      await getCheckAnswers(request, h)
+
+      expect(h.redirect).toHaveBeenCalledWith('/create-guidance/upload-guide/new-or-update')
     })
 
     test('redirects to the guide details form if its title or schemes are missing', async () => {
@@ -240,9 +247,9 @@ describe('upload-guide metadata check-answers controller', () => {
     })
 
     test.each([
-      ['its upload has expired', 'to start over', 'UPLOAD_EXPIRED', START_OVER_URL],
+      ['its upload has expired', 'to upload it again', 'UPLOAD_EXPIRED', UPLOAD_GUIDE_URL],
       ['its parse is unfinished', 'to the Convert document button', 'PARSE_PENDING', '#convert-document'],
-      ['its parse failed', 'to start over', 'PARSE_FAILED', START_OVER_URL]
+      ['its parse failed', 'to upload it again', 'PARSE_FAILED', UPLOAD_GUIDE_URL]
     ])('explains why the document cannot be converted when %s, with a link %s', async (_why, _where, result, href) => {
       const message = REFUSAL_MESSAGES[guidesService.RESULTS[result]]
       mockUpload(validMetadata())

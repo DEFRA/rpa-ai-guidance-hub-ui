@@ -3,7 +3,7 @@ import { refusalOf } from '../../../../services/source-links.js'
 import { toLabels } from './view-helpers.js'
 import * as metadataController from './controller.js'
 import { buildMetadataSchema } from './schemas/metadata-schema.js'
-import { stopFailedParse } from '../parse-guard.js'
+import { stopFailedParse, stopSubmitted } from '../parse-guard.js'
 
 const routes = [
   {
@@ -11,7 +11,7 @@ const routes = [
     path: '/create-guidance/upload-guide/metadata',
     options: {
       app: { roleRequiredReason: 'add details to a new guide' },
-      pre: [{ method: stopFailedParse }]
+      pre: [{ method: stopFailedParse }, { method: stopSubmitted }]
     },
     handler: metadataController.getMetadataForm
   },

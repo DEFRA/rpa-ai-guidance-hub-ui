@@ -21,6 +21,12 @@
 
       <h1 class="govuk-heading-l">Check the details before you convert</h1>
 
+      {% if readOnly %}
+        <p class="govuk-inset-text">
+          You cannot change these answers because you have already selected Convert document. To change them, start over.
+        </p>
+      {% endif %}
+
       {{ govukSummaryList({ card: newOrUpdateCard, rows: newOrUpdateCard.rows }) }}
 
       {% include "create-guidance/common/guide-summary-cards.njk" %}

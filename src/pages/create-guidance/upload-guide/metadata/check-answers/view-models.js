@@ -2,6 +2,7 @@ import { mapValidationError, titleFor } from '../../../form-errors.js'
 import { buildGuideSummaryCards, buildNewOrUpdateCard } from '../../../guide-summary.js'
 
 const BACK_URL = '/create-guidance/upload-guide/metadata/purpose'
+const CONVERTING_URL = '/create-guidance/upload-guide/converting'
 const HUB_URL = '/hub'
 const METADATA_URL = '/create-guidance/upload-guide/metadata'
 const PURPOSE_URL = '/create-guidance/upload-guide/metadata/purpose'
@@ -29,15 +30,18 @@ class CheckAnswersViewModel {
    *   upload is a new version of; null for a new guide
    * @param {Object} [data.guideDetailsCard]
    * @param {Object} [data.ownerPurposeCard]
+   * @param {boolean} [data.readOnly] - Whether the answers were submitted, so
+   *   can no longer change
    * @param {string} [data.backUrl]
    * @param {Array<{text: string, href: string}>} [data.errorList]
    */
   constructor (data = {}) {
     this.newVersionOf = data.newVersionOf ?? null
-    this.newOrUpdateCard = buildNewOrUpdateCard(this.newVersionOf)
+    this.readOnly = data.readOnly ?? false
+    this.newOrUpdateCard = buildNewOrUpdateCard(this.newVersionOf, this.readOnly)
     this.guideDetailsCard = data.guideDetailsCard || {}
     this.ownerPurposeCard = data.ownerPurposeCard || {}
-    this.backUrl = data.backUrl || BACK_URL
+    this.backUrl = data.backUrl || (this.readOnly ? CONVERTING_URL : BACK_URL)
     this.hubUrl = HUB_URL
     this.errorList = data.errorList || []
     this.pageTitle = titleFor(HEADING, this.errorList)
@@ -49,7 +53,8 @@ class CheckAnswersViewModel {
   static fromSession (sessionData = {}) {
     return new CheckAnswersViewModel({
       ...buildGuideSummaryCards(sessionData),
-      newVersionOf: sessionData.newVersionOf
+      newVersionOf: sessionData.newVersionOf,
+      readOnly: sessionData.readOnly
     })
   }
 

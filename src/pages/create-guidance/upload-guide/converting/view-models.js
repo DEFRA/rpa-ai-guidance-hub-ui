@@ -1,6 +1,7 @@
 const POLL_URL = '/create-guidance/upload-guide/converting/status'
 const CONVERTING_URL = '/create-guidance/upload-guide/converting'
 const CHECK_ANSWERS_URL = '/create-guidance/upload-guide/metadata/check-answers'
+const UPLOAD_GUIDE_URL = '/create-guidance/upload-guide'
 const PROBLEMS_URL = '/create-guidance/upload-guide/problems'
 
 /**
@@ -16,6 +17,8 @@ class ConvertingViewModel {
    * @param {string|null} [data.message] - User-facing explanation of an error
    * @param {string|null} [data.detail] - What to do about it
    * @param {string|null} [data.problemsUrl]
+   * @param {boolean} [data.uploadAgain] - Whether only a new upload can put
+   *   the failure right
    */
   constructor (data = {}) {
     const {
@@ -24,7 +27,8 @@ class ConvertingViewModel {
       isError = false,
       message = null,
       detail = null,
-      problemsUrl = null
+      problemsUrl = null,
+      uploadAgain = false
     } = data
 
     this.pollUrl = POLL_URL
@@ -33,6 +37,7 @@ class ConvertingViewModel {
     // happens in one place with or without JavaScript.
     this.convertingUrl = CONVERTING_URL
     this.checkAnswersUrl = CHECK_ANSWERS_URL
+    this.uploadUrl = UPLOAD_GUIDE_URL
 
     this.label = label
     this.percentage = percentage
@@ -41,6 +46,8 @@ class ConvertingViewModel {
     this.errorDetail = isError ? detail : null
     this.problemsUrl = PROBLEMS_URL
     this.showProblems = isError && Boolean(problemsUrl)
+    this.showUploadAgain = isError && !problemsUrl && uploadAgain
+    this.showRetry = isError && !problemsUrl && !uploadAgain
 
     this.pageTitle = isError ? 'Error: Converting your document' : 'Converting your document'
   }

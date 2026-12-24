@@ -1,4 +1,4 @@
-import { fileFailureOf } from '../../../../../src/pages/create-guidance/upload-guide/failure-messages.js'
+import { fileFailureOf, needsNewUpload } from '../../../../../src/pages/create-guidance/upload-guide/failure-messages.js'
 import { FAILURE_MESSAGES } from '../../../../fixtures/messages.js'
 
 describe('fileFailureOf', () => {
@@ -34,5 +34,25 @@ describe('fileFailureOf', () => {
     'toString'
   ])('has nothing for %s', (code) => {
     expect(fileFailureOf(code)).toBeNull()
+  })
+})
+
+describe('needsNewUpload', () => {
+  test.each([
+    'source_missing',
+    'overtaken_version',
+    'unsupported_content',
+    'malformed_xml'
+  ])('is true for %s', (code) => {
+    expect(needsNewUpload(code)).toBe(true)
+  })
+
+  test.each([
+    null,
+    'not_started',
+    'unexpected',
+    'something_new'
+  ])('is false for %s', (code) => {
+    expect(needsNewUpload(code)).toBe(false)
   })
 })

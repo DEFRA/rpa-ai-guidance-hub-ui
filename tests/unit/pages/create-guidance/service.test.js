@@ -10,12 +10,13 @@ vi.mock('../../../../src/services/staged-documents.js', () => ({
 vi.mock('../../../../src/pages/create-guidance/session.js', () => ({
   getGuideUpload: vi.fn(),
   setGuideUploadCompletedSteps: vi.fn(),
-  setGuideUploadFileId: vi.fn()
+  setGuideUploadFileId: vi.fn(),
+  setGuideUploadStaged: vi.fn()
 }))
 
 import { getUploadStatus, initiateUpload } from '../../../../src/services/uploader.js'
 import { getStagedDocumentById } from '../../../../src/services/staged-documents.js'
-import { getGuideUpload, setGuideUploadCompletedSteps, setGuideUploadFileId } from '../../../../src/pages/create-guidance/session.js'
+import { getGuideUpload, setGuideUploadCompletedSteps, setGuideUploadFileId, setGuideUploadStaged } from '../../../../src/pages/create-guidance/session.js'
 import {
   getUploadOutcome,
   getGuideUploadProgress,
@@ -75,8 +76,9 @@ describe('create-guidance service', () => {
     })
 
     test('returns UPLOAD_COMPLETE when the existing upload scanned clean', async () => {
-      const upload = { hasUpload: () => true, activeUploadId: 'u-1' }
+      const upload = { hasUpload: () => true, activeUploadId: 'u-1', wasStaged: false }
       getUploadStatus.mockResolvedValue(complete)
+      getStagedDocumentById.mockResolvedValue(null)
 
       const result = await startMigration(upload)
 
@@ -97,6 +99,42 @@ describe('create-guidance service', () => {
       const upload = { hasUpload: () => true, activeUploadId: 'u-1' }
       getUploadStatus.mockResolvedValue(complete)
       getStagedDocumentById.mockResolvedValue({ fileId: 'file-1', parsingStatus: 'failed', parsingError: 'boom', parsingErrorCode: null, parsingProblems: [] })
+      initiateUpload.mockResolvedValue({ uploadId: 'u-2' })
+
+      const result = await startMigration(upload)
+
+      expect(result).toEqual({ code: RESULTS.MIGRATION_STARTED, uploadId: 'u-2' })
+    })
+
+    test.each([
+      'unsupported_content',
+      'overtaken_version'
+    ])('initiates a fresh upload when the save failed with %s', async (saveErrorCode) => {
+      const upload = { hasUpload: () => true, activeUploadId: 'u-1' }
+      getUploadStatus.mockResolvedValue(complete)
+      getStagedDocumentById.mockResolvedValue({ parsingStatus: 'complete', savingStatus: 'failed', saveErrorCode })
+      initiateUpload.mockResolvedValue({ uploadId: 'u-2' })
+
+      const result = await startMigration(upload)
+
+      expect(result).toEqual({ code: RESULTS.MIGRATION_STARTED, uploadId: 'u-2' })
+    })
+
+    test('keeps the upload when its save can be tried again', async () => {
+      const upload = { hasUpload: () => true, activeUploadId: 'u-1' }
+      getUploadStatus.mockResolvedValue(complete)
+      getStagedDocumentById.mockResolvedValue({ parsingStatus: 'complete', savingStatus: 'failed', saveErrorCode: 'unexpected' })
+
+      const result = await startMigration(upload)
+
+      expect(result).toEqual({ code: RESULTS.UPLOAD_COMPLETE })
+      expect(initiateUpload).not.toHaveBeenCalled()
+    })
+
+    test('initiates a fresh upload when a staged file has expired', async () => {
+      const upload = { hasUpload: () => true, activeUploadId: 'u-1', wasStaged: true }
+      getUploadStatus.mockResolvedValue(complete)
+      getStagedDocumentById.mockResolvedValue(null)
       initiateUpload.mockResolvedValue({ uploadId: 'u-2' })
 
       const result = await startMigration(upload)
@@ -342,6 +380,25 @@ describe('create-guidance service', () => {
 
         expect(progress.isComplete).toBe(false)
         expect(progress.isError).toBe(false)
+        expect(setGuideUploadStaged).not.toHaveBeenCalled()
+      })
+
+      test.each(['in_progress', 'failed', 'complete'])('records a file whose parse is %s as staged', async (parsingStatus) => {
+        getStagedDocumentById.mockResolvedValue({ fileId: 'file-1', parsingStatus, parsingErrorCode: null, parsingProblems: [] })
+
+        await getGuideUploadProgress(request)
+
+        expect(setGuideUploadStaged).toHaveBeenCalledWith(request)
+      })
+
+      test('reports a staged file that has expired', async () => {
+        getGuideUpload.mockReturnValue({ activeUploadId: 'u-1', fileId: 'file-1', hasUpload: () => true, completedStepIds: ['scanning'], wasStaged: true })
+        getStagedDocumentById.mockResolvedValue(null)
+
+        const progress = await getGuideUploadProgress(request)
+
+        expect(progress.isError).toBe(true)
+        expect(progress.message).toBe(UPLOAD_STEP_MESSAGES.notFound)
       })
     })
 

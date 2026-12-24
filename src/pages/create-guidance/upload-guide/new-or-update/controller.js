@@ -26,10 +26,13 @@ async function getChoicePage (request, h) {
   }
 
   const q = request.query.q ?? (await getStagedDocumentById(upload.fileId))?.title ?? ''
+  const [notification] = request.yar.flash('uploadNotification')
+
   const viewModel = new ChoiceViewModel({
     kind: request.query.kind,
     q,
-    guides: await guidesTitledLike(q)
+    guides: await guidesTitledLike(q),
+    notification
   })
 
   return h.view(CHOICE_VIEW, viewModel).code(statusCodes.HTTP_STATUS_OK)

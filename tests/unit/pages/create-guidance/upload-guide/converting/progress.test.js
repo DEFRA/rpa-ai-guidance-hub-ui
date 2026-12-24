@@ -91,7 +91,7 @@ describe('conversion progress', () => {
     }))
   })
 
-  test('tells the user to start again when the upload has expired', async () => {
+  test('asks for the document again when the upload has expired', async () => {
     vi.spyOn(stagedDocumentsService, 'getStagedDocumentById').mockResolvedValue(null)
 
     const progress = await getConversionProgress('file-1')

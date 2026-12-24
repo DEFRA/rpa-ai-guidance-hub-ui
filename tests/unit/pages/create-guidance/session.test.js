@@ -8,6 +8,7 @@ import {
   addGuideUpload,
   setGuideUploadCompletedSteps,
   setGuideUploadMetadata,
+  setGuideUploadStaged,
   getGuideUploadMetadata,
   flashConvertedGuide,
   takeConvertedGuide
@@ -99,6 +100,69 @@ describe('GuideUpload session helpers', () => {
         { uploadId: 'u-2', completedStepIds: [] }
       ]
     })
+  })
+
+  test('addGuideUpload keeps the answers, but not the version they replace', () => {
+    yar.get.mockReturnValue({
+      uploads: [{
+        uploadId: 'u-1',
+        fileId: 'file-1',
+        completedStepIds: ['scanning', 'parse'],
+        metadata: { guideTitle: 'Kept' },
+        updatesGuideId: 'guide-1',
+        replacesVersionId: 'version-1',
+        staged: true,
+        submitted: true
+      }]
+    })
+
+    addGuideUpload(request, 'u-2')
+
+    expect(yar.set.mock.calls[0][1].uploads.at(-1)).toEqual({
+      uploadId: 'u-2',
+      completedStepIds: [],
+      metadata: { guideTitle: 'Kept' },
+      updatesGuideId: 'guide-1'
+    })
+  })
+
+  test('setGuideUploadStaged persists against the active upload', () => {
+    yar.get.mockReturnValue({ uploads: [{ uploadId: 'u-1' }] })
+
+    setGuideUploadStaged(request)
+
+    expect(yar.set).toHaveBeenCalledWith('guide-upload', {
+      uploads: [{ uploadId: 'u-1', staged: true }]
+    })
+  })
+
+  test('setGuideUploadStaged does nothing without an upload', () => {
+    yar.get.mockReturnValue(null)
+
+    setGuideUploadStaged(request)
+
+    expect(yar.set).not.toHaveBeenCalled()
+  })
+
+  test.each([
+    ['staged', { staged: true }, true],
+    ['submitted', { submitted: true }, true],
+    ['neither', {}, false]
+  ])('wasStaged when %s', (_state, fields, expected) => {
+    const upload = new GuideUpload({ uploads: [{ uploadId: 'u-1', ...fields }] })
+
+    expect(upload.wasStaged).toBe(expected)
+  })
+
+  test('choosing the same guide again fills in the version replaced', () => {
+    const upload = new GuideUpload({
+      uploads: [{ uploadId: 'u-2', metadata: { guideTitle: 'Kept' }, updatesGuideId: 'guide-1' }]
+    })
+
+    upload.setUpdatesGuideId('guide-1', { guideTitle: 'From the guide' }, 'version-2')
+
+    expect(upload.replacesVersionId).toBe('version-2')
+    expect(upload.metadata).toEqual({ guideTitle: 'Kept' })
   })
 
   test('addGuideUpload creates a new wrapper and persists when no existing session data is present', () => {

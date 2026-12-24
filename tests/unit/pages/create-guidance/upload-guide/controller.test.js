@@ -106,6 +106,16 @@ describe('uploadGuideController', () => {
       })
     })
 
+    test('goes to the converting page once submitted', async () => {
+      getGuideUpload.mockReturnValue({ activeUploadId: 'u-1', isSubmitted: true })
+      startMigration.mockResolvedValue({ code: RESULTS.UPLOAD_COMPLETE })
+
+      await getUploadForm(request, h)
+
+      expect(h.redirect).toHaveBeenCalledWith('/create-guidance/upload-guide/converting')
+      expect(request.yar.flash).not.toHaveBeenCalled()
+    })
+
     describe('when the upload has scanned clean but parsing is still in progress', () => {
       beforeEach(() => {
         getGuideUpload.mockReturnValue({ activeUploadId: 'u-1' })

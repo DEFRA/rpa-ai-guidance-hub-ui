@@ -64,8 +64,7 @@ describe('upload-guide metadata controller', () => {
         schemeOptions: [
           { value: 'sustainable-farming-incentive', text: 'Sustainable Farming Incentive' },
           { value: 'not-scheme-specific', text: 'Not scheme-specific', divider: 'or' }
-        ],
-        notification: null
+        ]
       }))
       expect(code).toHaveBeenCalledWith(statusCodes.HTTP_STATUS_OK)
     })
@@ -196,31 +195,6 @@ describe('upload-guide metadata controller', () => {
       expect(h.view).toHaveBeenCalledWith(METADATA_VIEW, expect.objectContaining({
         values: expect.objectContaining({ guideTitle: '' }),
         lastModifiedDate: 'Not available'
-      }))
-    })
-
-    test('renders a flashed upload notification when one is pending', async () => {
-      const uploadMock = {
-        hasUpload: vi.fn(() => true),
-        activeUploadId: 'test-upload-id',
-        fileId: null,
-        metadata: {}
-      }
-      session.getGuideUpload.mockReturnValue(uploadMock)
-      referenceDataService.getSchemes.mockResolvedValue([])
-
-      request = {
-        yar: {
-          get: vi.fn(),
-          flash: vi.fn(() => ['You have already uploaded a document for this guide'])
-        }
-      }
-
-      await getMetadataForm(request, h)
-
-      expect(request.yar.flash).toHaveBeenCalledWith('uploadNotification')
-      expect(h.view).toHaveBeenCalledWith(METADATA_VIEW, expect.objectContaining({
-        notification: 'You have already uploaded a document for this guide'
       }))
     })
   })

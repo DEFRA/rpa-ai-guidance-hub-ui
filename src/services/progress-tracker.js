@@ -16,7 +16,7 @@ class ProgressTracker {
    * @param {Function} steps[].check - Async status-check function:
    *   (context) => Promise<{complete: boolean, error?: boolean, failure?: Object, data?: Object}>.
    *   `failure` is opaque to the tracker and handed back untouched on error.
-   *   `data` from a step that completes is accumulated into the final
+   *   `data`, whether or not the step completes, is accumulated into the
    *   returned status so a caller can persist it (e.g. into session) and
    *   supply it back via `context` on a later call.
    */
@@ -52,6 +52,8 @@ class ProgressTracker {
 
       const result = await step.check(context)
 
+      Object.assign(data, result.data)
+
       if (result.error) {
         return {
           stepId: step.id,
@@ -76,10 +78,6 @@ class ProgressTracker {
       }
 
       completed.push(step.id)
-
-      if (result.data) {
-        Object.assign(data, result.data)
-      }
 
       const nextStep = this.#steps[index + 1]
 

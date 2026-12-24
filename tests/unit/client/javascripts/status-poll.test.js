@@ -105,7 +105,7 @@ describe('initPolling', () => {
       const assign = vi.fn()
       vi.stubGlobal('location', { assign })
       document.querySelector('[data-poll-url]').insertAdjacentHTML('beforeend', `
-        <span data-progress-problems hidden><a href="/problems">See what stopped the conversion</a></span>`)
+        <span data-progress-problems hidden><a href="/problems">See what needs fixing</a></span>`)
       answerStatus({ percentage: 75, label: 'Document could not be converted', isComplete: false, isError: true, problemsUrl: '/problems' })
 
       initPolling()
@@ -113,13 +113,36 @@ describe('initPolling', () => {
       await vi.advanceTimersByTimeAsync(60000)
 
       expect(document.querySelector('[data-progress-problems]')).toBeVisible()
+      expect(document.querySelector('[data-progress-retry]')).not.toBeVisible()
       expect(assign).not.toHaveBeenCalled()
       expect(window.fetch).toHaveBeenCalledTimes(1)
     })
 
+    test('offers only a new upload when the file cannot be used', async () => {
+      document.querySelector('[data-poll-url]').insertAdjacentHTML('beforeend', `
+        <div data-progress-upload-again hidden><a href="/upload">Upload your document again</a></div>`)
+      answerStatus({ percentage: 50, label: 'Conversion failed', isComplete: false, isError: true, uploadAgain: true })
+
+      initPolling()
+      await vi.advanceTimersByTimeAsync(1000)
+
+      expect(document.querySelector('[data-progress-upload-again]')).toBeVisible()
+      expect(document.querySelector('[data-progress-retry]')).not.toBeVisible()
+    })
+
+    test('adds "Error: " to the page title', async () => {
+      document.title = 'Document upload'
+      answerStatus({ percentage: 50, label: 'File rejected', isComplete: false, isError: true })
+
+      initPolling()
+      await vi.advanceTimersByTimeAsync(1000)
+
+      expect(document.title).toBe('Error: Document upload')
+    })
+
     test('does not link to a problems page for an error without one', async () => {
       document.querySelector('[data-poll-url]').insertAdjacentHTML('beforeend', `
-        <span data-progress-problems hidden><a href="/problems">See what stopped the conversion</a></span>`)
+        <span data-progress-problems hidden><a href="/problems">See what needs fixing</a></span>`)
       answerStatus({ percentage: 50, label: 'Conversion failed', isComplete: false, isError: true })
 
       initPolling()
