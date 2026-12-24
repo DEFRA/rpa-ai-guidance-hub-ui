@@ -14,9 +14,9 @@ const CONVERSION_MESSAGES = Object.freeze({
   failed: 'The document could not be converted',
   failedDetail: 'Go back to check your answers and select Convert document again. If this keeps happening, contact the support team',
   expired: 'The uploaded document has expired',
-  expiredDetail: 'Start over and upload it again',
+  expiredDetail: 'Upload it again',
   notConverted: 'The document could not be converted',
-  notConvertedDetail: 'Go back to check your answers, then start over and upload it again. If this keeps happening, contact the support team'
+  notConvertedDetail: 'Upload it again. If this keeps happening, contact the support team'
 })
 
 const FAILED = { message: CONVERSION_MESSAGES.failed, detail: CONVERSION_MESSAGES.failedDetail }

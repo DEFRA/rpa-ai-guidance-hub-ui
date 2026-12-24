@@ -10,14 +10,16 @@ import {
   completeAllMetadata,
   completeDetails,
   completeParse,
+  completeScan,
   expectFreshUploadForm,
   mockReferenceData,
   mockStagedFileRead,
+  mockUploadScanned,
   uploadReadyToConvert
 } from '../../../../../helpers/upload-journey.js'
 import { config } from '../../../../../../../src/config/config.js'
 import { guidanceApiClient } from '../../../../../../../src/infra/guidance-api/client.js'
-import { initiateUploadResponse, uploadStatusResponse } from '../../../../../../fixtures/cdp-uploader.js'
+import { initiateUploadResponse } from '../../../../../../fixtures/cdp-uploader.js'
 import {
   audiencesResponse,
   createdGuideResponse,
@@ -714,8 +716,11 @@ describe('#checkAnswersController Integration', () => {
 
       async function submit () {
         const devCookie = await loginAsDevUser(server)
-        const cookie = await completeAllMetadata(server, devCookie)
 
+        return convert(await completeAllMetadata(server, devCookie))
+      }
+
+      async function convert (cookie) {
         mockReferenceData()
         nock(GUIDANCE_API_BASE_URL)
           .post('/guides')
@@ -845,12 +850,6 @@ describe('#checkAnswersController Integration', () => {
         expect(response.headers.location).toBe(CHECK_ANSWERS_URL)
       })
 
-      function mockUploadScanned () {
-        nock(config.get('cdpUploader.baseUrl'))
-          .get('/status/u-check')
-          .reply(statusCodes.HTTP_STATUS_OK, uploadStatusResponse({ uploadStatus: 'ready' }))
-      }
-
       test('the upload page goes back to a save that can be tried again', async () => {
         const { cookie } = await submit()
         mockUploadScanned()
@@ -879,6 +878,22 @@ describe('#checkAnswersController Integration', () => {
         expect(shown.getByLabelText('Upload a file').form).toHaveAttribute('action', '/upload-and-scan/u-next')
         expect(shown.getByText(/^We have kept the details you entered for ‘Complete Guide Title’/)).toBeInTheDocument()
         expect(shown.getByRole('link', { name: 'Start over' })).toHaveAttribute('href', '/create-guidance/start-over?returnUrl=%2Fcreate-guidance%2Fupload-guide')
+      })
+
+      test('an expired upload submitted before it was seen parsed is replaced', async () => {
+        const scanned = await completeScan(server, await loginAsDevUser(server))
+        // Both details forms and the check page look up the parse.
+        mockStagedFileRead()
+        mockStagedFileRead()
+        mockStagedFileRead()
+        const { cookie } = await convert(await completeDetails(server, scanned))
+
+        mockUploadScanned()
+        nock(GUIDANCE_API_BASE_URL)
+          .get('/guides/staging/file-1')
+          .reply(statusCodes.HTTP_STATUS_NOT_FOUND)
+
+        await expectFreshUploadForm(server, cookie)
       })
 
       test('when the save cannot work again, the page offers only a new upload', async () => {

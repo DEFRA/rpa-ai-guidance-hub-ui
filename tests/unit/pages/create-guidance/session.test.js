@@ -8,6 +8,7 @@ import {
   addGuideUpload,
   setGuideUploadCompletedSteps,
   setGuideUploadMetadata,
+  setGuideUploadStaged,
   getGuideUploadMetadata,
   flashConvertedGuide,
   takeConvertedGuide
@@ -110,6 +111,7 @@ describe('GuideUpload session helpers', () => {
         metadata: { guideTitle: 'Kept' },
         updatesGuideId: 'guide-1',
         replacesVersionId: 'version-1',
+        staged: true,
         submitted: true
       }]
     })
@@ -122,6 +124,34 @@ describe('GuideUpload session helpers', () => {
       metadata: { guideTitle: 'Kept' },
       updatesGuideId: 'guide-1'
     })
+  })
+
+  test('setGuideUploadStaged persists against the active upload', () => {
+    yar.get.mockReturnValue({ uploads: [{ uploadId: 'u-1' }] })
+
+    setGuideUploadStaged(request)
+
+    expect(yar.set).toHaveBeenCalledWith('guide-upload', {
+      uploads: [{ uploadId: 'u-1', staged: true }]
+    })
+  })
+
+  test('setGuideUploadStaged does nothing without an upload', () => {
+    yar.get.mockReturnValue(null)
+
+    setGuideUploadStaged(request)
+
+    expect(yar.set).not.toHaveBeenCalled()
+  })
+
+  test.each([
+    ['staged', { staged: true }, true],
+    ['submitted', { submitted: true }, true],
+    ['neither', {}, false]
+  ])('wasStaged when %s', (_state, fields, expected) => {
+    const upload = new GuideUpload({ uploads: [{ uploadId: 'u-1', ...fields }] })
+
+    expect(upload.wasStaged).toBe(expected)
   })
 
   test('choosing the same guide again fills in the version replaced', () => {

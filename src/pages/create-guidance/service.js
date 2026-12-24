@@ -137,7 +137,7 @@ async function _isFileSpent (upload, fileId) {
 
   if (!stagedDocument) {
     // Expired if it was there before; else the API has yet to be told of it.
-    return upload.completedStepIds.includes(steps.STEP_IDS.PARSE)
+    return upload.wasStaged
   }
 
   if (stagedDocument.parsingStatus === 'failed') {
@@ -190,7 +190,8 @@ async function getGuideUploadProgress (request, options = {}) {
   const context = {
     uploadId: upload?.activeUploadId ?? null,
     status: options.status,
-    fileId: upload?.fileId ?? null
+    fileId: upload?.fileId ?? null,
+    wasStaged: upload?.wasStaged ?? false
   }
 
   const trackerStatus = await tracker.getStatus(context, completedStepIds)
@@ -201,6 +202,10 @@ async function getGuideUploadProgress (request, options = {}) {
 
   if (trackerStatus.data.fileId) {
     session.setGuideUploadFileId(request, trackerStatus.data.fileId)
+  }
+
+  if (trackerStatus.data.isStaged && !context.wasStaged) {
+    session.setGuideUploadStaged(request)
   }
 
   const statusId = _resolveStatusId(trackerStatus)
@@ -344,28 +349,37 @@ async function _checkScanningStatus ({ uploadId, status: knownStatus }) {
  * Check parse status via the guidance API.
  *
  * @private
- * @param {{fileId: string|null}} context - fileId captured from the
- *   scanning step, either just now (same poll) or from session (an earlier
- *   poll, since a completed step's check never runs again)
- * @returns {Promise<{complete: boolean, error?: boolean, failure?: {statusId: string, message?: string, detail?: string}}>}
+ * @param {{fileId: string|null, wasStaged: boolean}} context - fileId
+ *   captured from the scanning step, either just now (same poll) or from
+ *   session (an earlier poll, since a completed step's check never runs again)
+ * @returns {Promise<{complete: boolean, error?: boolean, failure?: {statusId: string, message?: string, detail?: string}, data?: {isStaged: boolean}}>}
  */
-async function _checkParseStatus ({ fileId }) {
+async function _checkParseStatus (context) {
   try {
-    const stagedDocument = await getStagedDocumentById(fileId)
+    const stagedDocument = await getStagedDocumentById(context.fileId)
 
-    if (
-      !stagedDocument ||
-      stagedDocument.parsingStatus === 'pending' ||
-      stagedDocument.parsingStatus === 'in_progress'
-    ) {
+    if (!stagedDocument && context.wasStaged) {
+      return { complete: false, error: true, failure: { statusId: steps.STATUS_IDS.UPLOADER_MISSING } }
+    }
+
+    if (!stagedDocument) {
       return { complete: false }
     }
 
-    if (stagedDocument.parsingStatus === 'complete') {
-      return { complete: true }
+    const data = { isStaged: true }
+
+    if (
+      stagedDocument.parsingStatus === 'pending' ||
+      stagedDocument.parsingStatus === 'in_progress'
+    ) {
+      return { complete: false, data }
     }
 
-    return { complete: false, error: true, failure: _parseFailureOf(stagedDocument) }
+    if (stagedDocument.parsingStatus === 'complete') {
+      return { complete: true, data }
+    }
+
+    return { complete: false, error: true, failure: _parseFailureOf(stagedDocument), data }
   } catch {
     return { complete: false, error: true }
   }

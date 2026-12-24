@@ -61,16 +61,22 @@ async function startMigration (server, cookie, uploadId = 'u-check') {
   return mergeCookies(cookie, get.headers['set-cookie'])
 }
 
-async function completeParse (server, cookie, uploadId = 'u-check') {
-  let sessionCookie = await startMigration(server, cookie, uploadId)
-
+function mockUploadScanned (uploadId = 'u-check') {
   nock(CDP_UPLOADER_URL)
     .get(`/status/${uploadId}`)
-    .times(2)
     .reply(
       statusCodes.HTTP_STATUS_OK,
       uploadStatusResponse({ uploadStatus: 'ready' })
     )
+}
+
+/**
+ * Upload a file and see it scanned, before the session sees it parsed.
+ */
+async function completeScan (server, cookie, uploadId = 'u-check') {
+  const sessionCookie = await startMigration(server, cookie, uploadId)
+
+  mockUploadScanned(uploadId)
 
   const first = await server.inject({
     method: 'GET',
@@ -79,8 +85,14 @@ async function completeParse (server, cookie, uploadId = 'u-check') {
   })
 
   expect(first.statusCode).toBe(statusCodes.HTTP_STATUS_OK)
-  sessionCookie = mergeCookies(sessionCookie, first.headers['set-cookie'])
 
+  return mergeCookies(sessionCookie, first.headers['set-cookie'])
+}
+
+async function completeParse (server, cookie, uploadId = 'u-check') {
+  const sessionCookie = await completeScan(server, cookie, uploadId)
+
+  mockUploadScanned(uploadId)
   nock(GUIDANCE_API_BASE_URL)
     .get('/guides/staging/file-1')
     .once()
@@ -255,8 +267,10 @@ export {
   completeAllMetadata,
   completeDetails,
   completeParse,
+  completeScan,
   expectFreshUploadForm,
   mockReferenceData,
+  mockUploadScanned,
   startMigration,
   uploadReadyToConvert
 }

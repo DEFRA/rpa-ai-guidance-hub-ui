@@ -14,6 +14,7 @@ import { loginAsDevUser } from '../../../../helpers/login.js'
 import { mergeCookies } from '../../../../helpers/cookies.js'
 import { errorSummaryOf, pageOf } from '../../../../helpers/page.js'
 import { config } from '../../../../../../src/config/config.js'
+import { completeScan, expectFreshUploadForm, mockUploadScanned } from '../../../../helpers/upload-journey.js'
 import { UPLOAD_STEP_MESSAGES } from '../../../../../fixtures/messages.js'
 
 const CDP_UPLOADER_URL = config.get('cdpUploader.baseUrl')
@@ -232,6 +233,33 @@ describe('upload guide processing page', () => {
       expect(fresh.getByLabelText('Upload a file').form).toHaveAttribute('action', '/upload-and-scan/u-fresh')
       expect(fresh.document.body).not.toHaveTextContent(UPLOAD_STEP_MESSAGES.cannotOpen)
       expect(nock.pendingMocks()).toEqual([])
+    })
+
+    test('offers a new upload when a file that failed parsing has expired', async () => {
+      const scanned = await completeScan(server, await loginAsDevUser(server))
+
+      mockUploadScanned()
+      nock(GUIDANCE_API_URL)
+        .get('/guides/staging/file-1')
+        .reply(statusCodes.HTTP_STATUS_OK, stagedDocumentResponse({ processing: processingResponse({ status: 'failed' }) }))
+
+      const failed = await server.inject({ method: 'GET', url: PROCESSING_URL, headers: { cookie: scanned } })
+      const cookie = mergeCookies(scanned, failed.headers['set-cookie'])
+
+      mockUploadScanned()
+      nock(GUIDANCE_API_URL)
+        .get('/guides/staging/file-1')
+        .times(2)
+        .reply(statusCodes.HTTP_STATUS_NOT_FOUND)
+
+      const expired = await server.inject({ method: 'GET', url: PROCESSING_URL, headers: { cookie } })
+
+      const page = pageOf(expired.payload)
+      expect(page.getByRole('alert')).toHaveTextContent(UPLOAD_STEP_MESSAGES.notFound)
+      expect(page.getByRole('button', { name: 'Upload your document again' })).toHaveAttribute('href', '/create-guidance/upload-guide')
+
+      mockUploadScanned()
+      await expectFreshUploadForm(server, cookie)
     })
 
     test('sends a submission with no file back to the upload form, not on to the guide\'s details', async () => {

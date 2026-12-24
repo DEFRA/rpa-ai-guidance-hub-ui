@@ -18,9 +18,9 @@ const CHOICE_URL = '/create-guidance/upload-guide/new-or-update'
 // title of the guide it is a new version of: named once, by the API's answer,
 // so that one test holds the words and the rest name them.
 const REFUSAL_MESSAGES = Object.freeze({
-  [GUIDE_RESULTS.UPLOAD_EXPIRED]: () => 'The uploaded document has expired. Start again and upload it again',
+  [GUIDE_RESULTS.UPLOAD_EXPIRED]: () => 'The uploaded document has expired. Upload it again',
   [GUIDE_RESULTS.PARSE_PENDING]: () => 'The uploaded document is still being processed. Wait a few seconds, then select Convert document again',
-  [GUIDE_RESULTS.PARSE_FAILED]: () => 'The uploaded document cannot be opened. Check you selected the correct file and that it has not been corrupted, then start over and upload it again. If this keeps happening, contact the support team',
+  [GUIDE_RESULTS.PARSE_FAILED]: () => 'The uploaded document cannot be opened. Check you selected the correct file and that it has not been corrupted, then upload it again. If this keeps happening, contact the support team',
   [GUIDE_RESULTS.REPLACED_FIRST]: (guideTitle) => `Someone saved a newer version of ‘${guideTitle}’ after you chose it. Check the newer version, then upload your file again`,
   [GUIDE_RESULTS.KEPT_FOR_ANOTHER]: () => 'This document is already being converted into the guide you chose first. Choose that guide again, or start again and upload the document again'
 })

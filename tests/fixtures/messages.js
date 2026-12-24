@@ -78,9 +78,9 @@ const PURPOSE_MESSAGES = Object.freeze({
 
 /** Keyed by the guides service's result codes, as the source's object is. */
 const REFUSAL_MESSAGES = Object.freeze({
-  uploadExpired: 'The uploaded document has expired. Start again and upload it again',
+  uploadExpired: 'The uploaded document has expired. Upload it again',
   parsePending: 'The uploaded document is still being processed. Wait a few seconds, then select Convert document again',
-  parseFailed: 'The uploaded document cannot be opened. Check you selected the correct file and that it has not been corrupted, then start over and upload it again. If this keeps happening, contact the support team',
+  parseFailed: 'The uploaded document cannot be opened. Check you selected the correct file and that it has not been corrupted, then upload it again. If this keeps happening, contact the support team',
   replacedFirst: (guideTitle) => `Someone saved a newer version of ‘${guideTitle}’ after you chose it. Check the newer version, then upload your file again`,
   keptForAnother: 'This document is already being converted into the guide you chose first. Choose that guide again, or start again and upload the document again'
 })
@@ -89,9 +89,9 @@ const CONVERSION_MESSAGES = Object.freeze({
   failed: 'The document could not be converted',
   failedDetail: 'Go back to check your answers and select Convert document again. If this keeps happening, contact the support team',
   expired: 'The uploaded document has expired',
-  expiredDetail: 'Start over and upload it again',
+  expiredDetail: 'Upload it again',
   notConverted: 'The document could not be converted',
-  notConvertedDetail: 'Go back to check your answers, then start over and upload it again. If this keeps happening, contact the support team'
+  notConvertedDetail: 'Upload it again. If this keeps happening, contact the support team'
 })
 
 const FAILURE_MESSAGES = Object.freeze({

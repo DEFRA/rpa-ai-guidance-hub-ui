@@ -114,6 +114,15 @@ class GuideUpload {
   }
 
   /**
+   * Whether the API has had a staging record of the active upload's file, so
+   * that one missing now has expired
+   * @returns {boolean}
+   */
+  get wasStaged () {
+    return Boolean(this.#activeUpload?.staged) || this.isSubmitted
+  }
+
+  /**
    * Does the session wrapper contain at least one upload
    * @returns {boolean}
    */
@@ -159,6 +168,16 @@ class GuideUpload {
   setFileId (fileId) {
     if (this.#activeUpload) {
       this.#activeUpload.fileId = fileId
+    }
+  }
+
+  /**
+   * Record that the API has a staging record of the active upload's file
+   * @returns {void}
+   */
+  setStaged () {
+    if (this.#activeUpload) {
+      this.#activeUpload.staged = true
     }
   }
 
@@ -328,6 +347,21 @@ function setGuideUploadFileId (request, fileId) {
 }
 
 /**
+ * Record in session that the API has a staging record of the active upload's
+ * file; see `GuideUpload#wasStaged`
+ * @param {import('@hapi/hapi').Request} request
+ * @returns {void}
+ */
+function setGuideUploadStaged (request) {
+  const upload = getGuideUpload(request)
+
+  if (upload) {
+    upload.setStaged()
+    request.yar.set(SESSION_KEY, upload.toPlainObject())
+  }
+}
+
+/**
  * Make the active upload a new version of a guide, or (null) a new guide, in
  * session; see `GuideUpload#setUpdatesGuideId`
  * @param {import('@hapi/hapi').Request} request
@@ -435,6 +469,7 @@ export {
   setGuideUploadCompletedSteps,
   setGuideUploadFileId,
   setGuideUploadMetadata,
+  setGuideUploadStaged,
   setGuideUploadSubmitted,
   setGuideUploadUpdates,
   getGuideUploadMetadata,

@@ -267,6 +267,22 @@ describe('ProgressTracker', () => {
   })
 })
 
+describe('ProgressTracker data', () => {
+  test.each([
+    ['pending', { complete: false }],
+    ['failed', { complete: false, error: true }],
+    ['complete', { complete: true }]
+  ])('hands back data from a %s check', async (_state, result) => {
+    const tracker = new ProgressTracker([
+      { id: 'step-1', check: async () => ({ ...result, data: { fileId: 'file-1' } }) }
+    ])
+
+    const status = await tracker.getStatus('context')
+
+    expect(status.data).toEqual({ fileId: 'file-1' })
+  })
+})
+
 describe('ProgressTracker failure details', () => {
   test('hands back the failure a check reports on error', async () => {
     const failure = { statusId: 'uploader:rejected', message: 'The selected file contains a virus' }
