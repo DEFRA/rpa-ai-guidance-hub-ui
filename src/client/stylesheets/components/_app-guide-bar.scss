@@ -1,0 +1,178 @@
+@use 'govuk-frontend' as *;
+@use '../variables/colours' as *;
+
+// Not the prototype's. The bar that repeats a guide's title at the top of the
+// window as the reader scrolls back up (guide-bar.js), over the contents pane
+// and the guide, beside the side navigation.
+
+// At least: with larger text its tags wrap, and it grows to hold them. In rem,
+// so it grows with the reader's text size, as its text does.
+$app-guide-bar-height: 4rem;
+
+// Narrower - a phone, or a window at 400% zoom - the bar would take too much
+// of the screen, so there is none. A 1280px window at 200% zoom is 640px.
+$app-guide-bar-from: 500px;
+
+// Where the bar itself is narrower than this, its tags would leave the title
+// too little room to tell one guide from another. 900px, in rem as larger text
+// runs out of room sooner.
+$app-guide-bar-one-line: 56.25rem;
+
+$app-guide-bar-duration: 0.2s;
+
+// What the browser scrolls to in the guide, for a link or for keyboard focus,
+// stops below the bar (WCAG 2.4.11), by the space _app-guide.scss leaves above
+// a heading. On the guide's content rather than as the window's scroll padding,
+// which would also scroll the page for what has focus at the top of the side
+// navigation or the contents pane. Those stick, so the page would move and they
+// would not. The bar's script gives its height; without it there is no bar.
+.app-guide-reading .app-guide-page * {
+  scroll-margin-top: calc(var(--app-guide-bar-height, 0px) + #{govuk-spacing(4)});
+}
+
+// Takes no space, so the page does not move when the bar shows. Above all in
+// the page's column, and below the navigation's drawer.
+.app-guide-bar {
+  position: sticky;
+  z-index: 40;
+  top: 0;
+  display: none;
+  height: 0;
+  container-type: inline-size;
+
+  @media (min-width: $app-guide-bar-from) {
+    display: block;
+  }
+}
+
+.app-guide-bar__panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  gap: govuk-spacing(4);
+  min-height: $app-guide-bar-height;
+  padding: govuk-spacing(1) govuk-spacing(5);
+  border-top: 4px solid $defra-green;
+  border-bottom: 1px solid $govuk-mid-grey;
+  background-color: $govuk-white;
+  box-shadow: 0 2px 4px rgba($govuk-black, 0.15);
+  transform: translateY(-100%);
+  visibility: hidden;
+  transition:
+    transform $app-guide-bar-duration ease,
+    visibility 0s linear $app-guide-bar-duration;
+}
+
+.app-guide-bar--shown .app-guide-bar__panel {
+  transform: none;
+  visibility: visible;
+  transition: transform $app-guide-bar-duration ease;
+}
+
+// Fades in and out where it is, rather than sliding.
+@media (prefers-reduced-motion: reduce) {
+  .app-guide-bar__panel {
+    opacity: 0;
+    transform: none;
+    transition:
+      opacity $app-guide-bar-duration ease,
+      visibility 0s linear $app-guide-bar-duration;
+  }
+
+  .app-guide-bar--shown .app-guide-bar__panel {
+    opacity: 1;
+    transition: opacity $app-guide-bar-duration ease;
+  }
+}
+
+.app-guide-bar__name {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.app-guide-bar__label {
+  display: block;
+  font-family: $govuk-font-family;
+  font-size: 0.875rem;
+  line-height: 1.25;
+  color: $govuk-secondary-text-colour;
+}
+
+.app-guide-bar__title {
+  @include govuk-font($size: 19, $weight: bold);
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// Never narrower than its tags, so it is the title that is cut short.
+.app-guide-bar__tags {
+  display: flex;
+  flex: none;
+  gap: govuk-spacing(2);
+
+  .govuk-tag {
+    max-width: none;
+    white-space: nowrap;
+  }
+}
+
+// Outlined, with the bookmark's icon, so it is not taken for another of the
+// guide's own tags.
+.app-guide-bar__case {
+  display: inline-flex;
+  align-items: center;
+  gap: govuk-spacing(1);
+  background-color: $govuk-white;
+  box-shadow: inset 0 0 0 1px $govuk-blue;
+  color: $govuk-black;
+
+  .app-side-nav-icon {
+    width: 16px;
+    height: 16px;
+    color: $govuk-blue;
+  }
+}
+
+// The tags go up beside the label, in the same height, and the title has the
+// whole of the line below. With larger text the tags go under the label where
+// they do not fit beside it, and wrap among themselves (WCAG 1.4.4).
+@container (max-width: #{$app-guide-bar-one-line}) {
+  .app-guide-bar__panel {
+    flex-wrap: wrap;
+    align-content: center;
+    gap: 0 govuk-spacing(4);
+  }
+
+  .app-guide-bar__name {
+    display: contents;
+  }
+
+  .app-guide-bar__label {
+    flex: 1 0 auto;
+  }
+
+  .app-guide-bar__title {
+    flex: 0 0 100%;
+    order: 1;
+  }
+
+  .app-guide-bar__tags {
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    gap: govuk-spacing(1) govuk-spacing(2);
+
+    .govuk-tag {
+      margin: 0;
+      padding-top: 1px;
+      padding-bottom: 1px;
+      font-size: 0.875rem;
+      line-height: 1.25;
+    }
+  }
+}

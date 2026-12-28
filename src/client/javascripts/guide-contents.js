@@ -15,7 +15,7 @@
  * the address stay as the browser has them.
  */
 
-import { readerPlace, readingLine } from './guide-place.js'
+import { barSpace, readerPlace, readingLine } from './guide-place.js'
 
 // The attribute that marks an entry as where the reader is, as LOCATION, or
 // as the stepper's own page.
@@ -192,7 +192,7 @@ function initGuideContents () {
     }
 
     const box = contents.getBoundingClientRect()
-    const inSight = { top: Math.max(box.top, 0), bottom: Math.min(box.bottom, window.innerHeight) }
+    const inSight = { top: Math.max(box.top, barSpace()), bottom: Math.min(box.bottom, window.innerHeight) }
 
     contents.scrollBy(0, scrollShowing(link.getBoundingClientRect(), inSight))
   }

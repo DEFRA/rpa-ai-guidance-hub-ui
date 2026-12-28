@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { fireEvent, screen } from '@testing-library/dom'
 
-import { initGuidePlace, placeHref, readerPlace } from '../../../../src/client/javascripts/guide-place.js'
+import { barSpace, initGuidePlace, placeHref, readerPlace, readingLine } from '../../../../src/client/javascripts/guide-place.js'
 
 const GUIDE_URL = '/guides/guide-1'
 
@@ -25,6 +25,48 @@ describe('readerPlace', () => {
 
   test('is nowhere in a page without any', () => {
     expect(readerPlace([], 120)).toBeNull()
+  })
+})
+
+describe('readingLine', () => {
+  // The window's height, and the page's, which is long enough not to be at
+  // its end.
+  function windowOf ({ height, barHeight }) {
+    vi.stubGlobal('innerHeight', height)
+    vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(5000)
+
+    if (barHeight) {
+      document.body.innerHTML = '<div data-guide-bar-panel></div>'
+      Object.defineProperty(document.body.firstElementChild, 'offsetHeight', { value: barHeight })
+    }
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+    document.body.innerHTML = ''
+  })
+
+  test('is 120 pixels down the window, or a fifth of a short one, where there is no title bar', () => {
+    windowOf({ height: 900 })
+    expect(readingLine()).toBe(120)
+
+    windowOf({ height: 300 })
+    expect(readingLine()).toBe(60)
+    expect(barSpace()).toBe(0)
+  })
+
+  test('is far enough below the title bar, in a short window, for a heading a link goes to to have reached it', () => {
+    windowOf({ height: 300, barHeight: 64 })
+
+    expect(barSpace()).toBe(64)
+    expect(readingLine()).toBe(88)
+  })
+
+  test('is 120 pixels down a tall window with the title bar too', () => {
+    windowOf({ height: 900, barHeight: 64 })
+
+    expect(readingLine()).toBe(120)
   })
 })
 

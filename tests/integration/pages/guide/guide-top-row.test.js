@@ -57,12 +57,12 @@ describe('A guide\'s top row', () => {
 
   test('has the tags, the updated date, Pin guide and the page width together, in that order, above the title', async () => {
     const page = await guidePage()
-    const live = page.getByText('Live')
     const updated = page.getByText(/^Updated /)
     const pin = page.getByRole('button', { name: 'Pin guide' })
     const widths = page.getByRole('group', { name: 'Page width' })
     const title = page.getByRole('heading', { level: 1 })
     const row = pin.form.parentElement
+    const live = within(row).getByText('Live')
 
     for (const part of [live, updated, widths]) {
       expect(row).toContainElement(part)

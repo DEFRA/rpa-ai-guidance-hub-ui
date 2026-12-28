@@ -2,6 +2,7 @@ import {
   buildInfoRows,
   GuideViewModel
 } from '../../../../src/pages/guide/view-model.js'
+import { caseResponse } from '../../../fixtures/guidance-api.js'
 
 const sections = [
   { id: 'section-1', title: 'Introduction', slug: 'introduction', sectionAnchor: 'introduction', markdown: 'One.', headingIds: [], headingSectionAnchors: [], subheadings: [] },
@@ -52,6 +53,30 @@ function build (overrides = {}) {
 }
 
 describe('GuideViewModel', () => {
+  test.each([
+    ['CS MA Claim – Existing 2026', 'Existing 2026 – CS MA Claim'],
+    ['CS MA Claim - Existing 2026', 'Existing 2026 – CS MA Claim'],
+    ['CS MA Claim – Existing – part 2', 'Existing – part 2 – CS MA Claim'],
+    ['Mid-Tier options', 'Mid-Tier options']
+  ])('has %s in the browser\'s tab as %s', (title, tabTitle) => {
+    expect(build({ guide: guide({ title }) }).tabTitle).toBe(tabTitle)
+  })
+
+  describe('the case the guide is bookmarked to', () => {
+    const here = { guides: [{ id: 'guide-1', title: null, bookmarks: [] }] }
+    const elsewhere = { guides: [{ id: 'guide-2', title: null, bookmarks: [] }] }
+
+    test.each([
+      ['a case ID', [caseResponse(here), caseResponse({ ref: 'Q7654321', ...elsewhere })], 'Case W1234567'],
+      ['an SBI application number', [caseResponse({ type: 'sbi', ref: '123456789', ...here })], 'SBI 123456789'],
+      ['more than one', [caseResponse(here), caseResponse({ ref: 'Q7654321', ...here })], '2 cases'],
+      ['none', [caseResponse(elsewhere)], null],
+      ['none known', null, null]
+    ])('is named for the title bar: %s', (_, cases, caseTag) => {
+      expect(build({ cases }).caseTag).toBe(caseTag)
+    })
+  })
+
   test('shows the current section out of all of them', () => {
     const viewModel = build()
 

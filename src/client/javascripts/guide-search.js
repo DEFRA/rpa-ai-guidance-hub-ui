@@ -21,13 +21,15 @@
 
 import { isBlock, isSkipped, SectionReader } from '../../constants/search-places.js'
 import { TOP_OF_GUIDE } from '../../constants/top-of-guide.js'
+import { barSpace } from './guide-place.js'
 import { isShortcut, showShortcut } from './search-shortcuts.js'
 
 const MATCHES = 'guide-keyword-match'
 const CURRENT = 'guide-keyword-current'
 const HEADINGS = new Set(['H1', 'H2', 'H3', 'H4', 'H5', 'H6'])
 
-// Room between a match brought into view and the window's edges.
+// Room between a match brought into view and the window's edges, or the bar
+// that repeats the guide's title at its top (guide-bar.js).
 const MARGIN = 16
 
 // A page of the guide: in the stepper, all but one are hidden.
@@ -336,7 +338,7 @@ class GuideSearch {
     const range = this.matches[this.current - 1]
     const box = range?.getBoundingClientRect()
 
-    if (!box || (box.top >= MARGIN && box.bottom <= window.innerHeight - MARGIN)) {
+    if (!box || (box.top >= barSpace() + MARGIN && box.bottom <= window.innerHeight - MARGIN)) {
       return
     }
     window.scrollBy(0, (box.top + box.bottom) / 2 - window.innerHeight / 2)

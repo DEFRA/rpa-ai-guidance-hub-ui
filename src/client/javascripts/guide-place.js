@@ -16,6 +16,10 @@
 const READING_LINE = 120
 const READING_LINE_SHARE = 0.2
 
+// How far below the bar's space the line is at least, so that a heading a link
+// goes to, which stops 20 pixels below it (_app-guide-bar.scss), has reached it.
+const BELOW_BAR = 24
+
 /**
  * Where the reader is: the last of the marks that has scrolled up to the
  * reading line, or the first of them if none has. The guide's contents follow
@@ -62,6 +66,25 @@ function _placeMarks () {
 }
 
 /**
+ * @returns {number} How much of the top of the window the bar that repeats the
+ *   guide's title covers when it shows (guide-bar.js); 0 where there is no bar,
+ *   as in a narrow window
+ */
+function barSpace () {
+  return document.querySelector('[data-guide-bar-panel]')?.offsetHeight ?? 0
+}
+
+/**
+ * @private
+ * @returns {number} The highest the reading line can be
+ */
+function _highestLine () {
+  const space = barSpace()
+
+  return space > 0 ? space + BELOW_BAR : 0
+}
+
+/**
  * @returns {number} The reading line; at the very end of the guide the last
  *   headings can never scroll that high, so there it is the window's foot
  */
@@ -69,7 +92,11 @@ function readingLine () {
   const scroller = document.scrollingElement ?? document.documentElement
   const atEnd = window.innerHeight + window.scrollY >= scroller.scrollHeight - 2
 
-  return atEnd ? window.innerHeight : Math.min(READING_LINE, window.innerHeight * READING_LINE_SHARE)
+  if (atEnd) {
+    return window.innerHeight
+  }
+
+  return Math.max(_highestLine(), Math.min(READING_LINE, window.innerHeight * READING_LINE_SHARE))
 }
 
 /**
@@ -90,4 +117,4 @@ function initGuidePlace () {
   })
 }
 
-export { initGuidePlace, placeHref, readerPlace, readingLine }
+export { barSpace, initGuidePlace, placeHref, readerPlace, readingLine }

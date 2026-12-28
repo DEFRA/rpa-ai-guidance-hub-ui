@@ -102,6 +102,7 @@ describe('a guide\'s contents following the reader', () => {
    */
   function render (tops) {
     document.body.innerHTML = `
+      <div data-guide-bar-panel></div>
       <div class="app-guide-contents" id="guide:contents" data-guide-format="traditional">
         <nav aria-label="Contents">
           <p data-guide-contents-page="1"><a href="#introduction" data-guide-contents-target="introduction">Introduction</a></p>
@@ -135,6 +136,7 @@ describe('a guide\'s contents following the reader', () => {
 
   afterEach(() => {
     document.body.innerHTML = ''
+    vi.restoreAllMocks()
   })
 
   test('marks the entry for the heading being read as where the reader is', () => {
@@ -142,6 +144,15 @@ describe('a guide\'s contents following the reader', () => {
 
     expect(contents().getByRole('link', { name: '2.1 Check' })).toHaveAttribute('aria-current', 'location')
     expect(contents().getByRole('link', { name: 'Assign case' })).not.toHaveAttribute('aria-current')
+  })
+
+  test('scrolls the contents to keep that entry below the space the title bar can cover', () => {
+    vi.spyOn(window.HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(64)
+
+    render({ introduction: -900, 'assign-case': -200, '21-check': 60 })
+
+    // The contents, and every entry in them, are at the top of the window.
+    expect(document.getElementById('guide:contents').scrollBy).toHaveBeenCalledWith(0, -64)
   })
 
   test('leaves the address as the link named it until the reader moves, then names the heading being read, once', async () => {

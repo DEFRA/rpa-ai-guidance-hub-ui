@@ -1,6 +1,7 @@
 import * as govukFrontend from 'govuk-frontend'
 
 import { initGuideImages, initRailTooltips } from './guide.js'
+import { initGuideBar } from './guide-bar.js'
 import { initGuideContents } from './guide-contents.js'
 import { initGuideInfo } from './guide-info.js'
 import { initGuidePages } from './guide-pages.js'
@@ -25,6 +26,7 @@ initGuideImages()
 initGuidePages()
 initGuidePlace()
 initGuideContents()
+initGuideBar()
 initGuideInfo()
 initGuideSearch()
 initSearchAllGuides()
