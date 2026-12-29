@@ -1,49 +1,55 @@
 // @vitest-environment jsdom
-import { addressedElement, sectionTarget } from '../../../../src/client/javascripts/guide-section-target.js'
+import { addressedElement, namesHeading } from '../../../../src/client/javascripts/guide-section-target.js'
 
-const GUIDE = '/guides/guide-1'
+/** The guide as the server draws it, saying which heading `section` names. */
+function drawGuide ({ format = 'stepper', addressed } = {}) {
+  document.body.innerHTML = `
+    <div data-guide-format="${format}"${addressed ? ` data-guide-addressed="${addressed}"` : ''}></div>
+    <div data-guide-page="1" data-guide-page-section="assign-case">
+      <h2 id="assign-case">Assign case</h2>
+      <h3 id="help-1">Help</h3>
+      <h4 id="late-payment">Late payment</h4>
+    </div>`
+}
 
 describe('where an address goes', () => {
-  beforeEach(() => {
-    document.body.innerHTML = `
-      <nav data-guide-format="stepper">
-        <p><a class="app-guide-contents__section-link" data-guide-contents-target="assign-case" data-guide-contents-section="assign-case" href="${GUIDE}?section=assign-case">Assign case</a></p>
-        <ol>
-          <li><a class="app-guide-contents__link" data-guide-contents-target="help-1" data-guide-contents-section="help" href="#help-1">Help</a></li>
-          <li><a class="app-guide-contents__link" data-guide-contents-target="21-check" data-guide-contents-section="21-check" href="#21-check">2.1 Check</a></li>
-        </ol>
-      </nav>
-      <h2 id="assign-case">Assign case</h2><h3 id="help-1">Help</h3><h3 id="21-check">2.1 Check</h3>`
-  })
-
   afterEach(() => {
     document.body.innerHTML = ''
   })
 
-  test('is the heading a copied address names, found by the anchor the stepper names it by', () => {
-    expect(sectionTarget({ search: '?section=21-check', hash: '' }, document)).toBe(document.getElementById('21-check'))
-  })
+  test.each(['stepper', 'traditional'])('is the heading its section names, in the %s format', (format) => {
+    drawGuide({ format, addressed: 'late-payment' })
 
-  test('is the heading on the page where that anchor differs from the hub\'s', () => {
-    expect(sectionTarget({ search: '?section=help', hash: '' }, document)).toBe(document.getElementById('help-1'))
+    expect(addressedElement({ hash: '' }, document)).toBe(document.getElementById('late-payment'))
   })
 
   test.each([
     ['the fragment\'s element', '#help-1', 'help-1'],
-    ['the section\'s heading, for a fragment not on the page', '#gone', '21-check'],
-    ['the section\'s heading, for a malformed fragment', '#%', '21-check']
+    ['the section\'s heading, for a fragment not on the page', '#gone', 'late-payment'],
+    ['the section\'s heading, for a malformed fragment', '#%', 'late-payment']
   ])('goes to %s', (_, hash, id) => {
-    expect(addressedElement({ search: '?section=21-check', hash }, document)).toBe(document.getElementById(id))
+    drawGuide({ addressed: 'late-payment' })
+
+    expect(addressedElement({ hash }, document)).toBe(document.getElementById(id))
   })
 
-  test('is a section\'s own heading in the traditional view', () => {
-    document.querySelector('nav').dataset.guideFormat = 'traditional'
+  test('is a page\'s own heading in the traditional view', () => {
+    drawGuide({ format: 'traditional', addressed: 'assign-case' })
 
-    expect(sectionTarget({ search: '?section=assign-case', hash: '' }, document)).toBe(document.getElementById('assign-case'))
+    expect(addressedElement({ hash: '' }, document)).toBe(document.getElementById('assign-case'))
   })
 
-  test('is none in the stepper for a section\'s own heading, which is the start of its page, or for no section', () => {
-    expect(sectionTarget({ search: '?section=assign-case', hash: '' }, document)).toBeNull()
-    expect(sectionTarget({ search: '', hash: '' }, document)).toBeNull()
+  test('is none for a page\'s own heading in the stepper', () => {
+    drawGuide({ addressed: 'assign-case' })
+
+    expect(addressedElement({ hash: '' }, document)).toBeNull()
+    expect(namesHeading(document)).toBe(true)
+  })
+
+  test('is none when no heading is named', () => {
+    drawGuide()
+
+    expect(addressedElement({ hash: '' }, document)).toBeNull()
+    expect(namesHeading(document)).toBe(false)
   })
 })

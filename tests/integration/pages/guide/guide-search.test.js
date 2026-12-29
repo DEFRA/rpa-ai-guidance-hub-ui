@@ -190,6 +190,18 @@ describe('Search in a guide', () => {
     expect(contentsOf(page).getByRole('link', { name: 'Close case' })).toHaveAttribute('href', `${GUIDE_URL}?section=close-case&q=pay&from=guide-page`)
   })
 
+  test.each([
+    ['a deep heading', 'late-payment', MARKDOWN, 'late-payment'],
+    ['a repeated heading, by its anchor on the page', 'claims', '# Claims\n\n## Claims\n\nPay.', 'claims-1'],
+    ['a heading in a quote', 'note', '## Claims\n\n> ### Note', 'note'],
+    ['none, for an empty section', '', MARKDOWN, undefined],
+    ['none, for an unknown section', 'gone', MARKDOWN, undefined]
+  ])('says which heading the address names: %s', async (_, section, markdown, expected) => {
+    const page = await guidePage({ query: `?section=${section}`, markdown })
+
+    expect(page.document.getElementById('guide:contents').dataset.guideAddressed).toBe(expected)
+  })
+
   describe('for the page\'s script, which marks the matches and steps between them', () => {
     // "## Claims" is "claims" to the hub, but "claims-1" on the page, which
     // numbers the title's heading too. The heading in the quote starts no

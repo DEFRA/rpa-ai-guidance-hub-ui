@@ -205,8 +205,10 @@ describe('stepping between the matches', () => {
   ]
   const LAST_PAGE_MATCH = { anchor: 'annex', start: 6, end: 11, text: 'Forms' }
   // The search form and contents as the server draws them, with the page above.
-  const searched = (matches = MATCHES) => `
-    <div id="guide:contents">
+  // `format` and `addressed` are the contents' data attributes: the heading on
+  // the page the server found for the address's `section`, if any.
+  const searched = (matches = MATCHES, { format = 'stepper', addressed } = {}) => `
+    <div id="guide:contents" data-guide-format="${format}"${addressed ? ` data-guide-addressed="${addressed}"` : ''}>
       <form data-guide-search data-guide-search-q="pay"
         data-guide-search-matches='${JSON.stringify(matches)}' data-guide-search-sections='["claims-1","checks","annex"]'>
         <input name="q" value="pay">
@@ -237,8 +239,8 @@ describe('stepping between the matches', () => {
   const positionText = () => document.querySelector('[data-guide-search-position]').textContent
   const currentText = () => painted.get('guide-keyword-current').ranges.map(range => range.toString())
 
-  function searchAt (body, matches) {
-    document.body.innerHTML = `<main id="main-content">${searched(matches)}${body}</main>`
+  function searchAt (body, matches, contents) {
+    document.body.innerHTML = `<main id="main-content">${searched(matches, contents)}${body}</main>`
     initGuideSearch()
   }
 
@@ -265,12 +267,11 @@ describe('stepping between the matches', () => {
     })
 
     test.each([
-      ['before every match', 1, MATCHES.slice(1), 'Match 1 of 3', 'Match 3 of 3'],
-      ['between matches', 2, [MATCHES[0], LAST_PAGE_MATCH], 'Match 2 of 2', 'Match 1 of 2'],
-      ['after every match', 3, MATCHES, 'Match 1 of 4', 'Match 4 of 4']
-    ])('stays on a page with no match, %s', (_, page, matches, next, previous) => {
-      window.history.replaceState(null, '', '?section=named')
-      searchAt(steppedTo(page), matches)
+      ['before every match', 1, 'start', [LAST_PAGE_MATCH], 'Match 1 of 1', 'Match 1 of 1'],
+      ['between matches', 2, 'claims-1', [MATCHES[0], LAST_PAGE_MATCH], 'Match 2 of 2', 'Match 1 of 2'],
+      ['after every match', 3, 'annex', MATCHES, 'Match 1 of 4', 'Match 4 of 4']
+    ])('stays on a page with no match, %s', (_, page, addressed, matches, next, previous) => {
+      searchAt(steppedTo(page), matches, { addressed })
 
       expect(shown).not.toHaveBeenCalled()
       expect(painted.get('guide-keyword-match').ranges).toHaveLength(matches.length)
@@ -280,27 +281,30 @@ describe('stepping between the matches', () => {
       step('next')
       expect(positionText()).toBe(next)
 
-      searchAt(steppedTo(page), matches)
+      searchAt(steppedTo(page), matches, { addressed })
       step('previous')
       expect(positionText()).toBe(previous)
     })
 
     test('starts at the page\'s first match', () => {
-      searchAt(steppedTo(2))
+      searchAt(steppedTo(2), MATCHES, { addressed: 'claims-1' })
 
       expect(positionText()).toBe('Match 2 of 4')
       expect(shown).not.toHaveBeenCalled()
     })
 
-    test('starts at the subheading a copied address names', () => {
-      window.history.replaceState(null, '', '?section=checks')
-
-      searchAt(`<a class="app-guide-contents__link" data-guide-contents-target="checks" data-guide-contents-section="checks">Checks</a>${steppedTo(2)}`)
+    test('starts at the heading inside it that the address names', () => {
+      searchAt(steppedTo(2), MATCHES, { addressed: 'checks' })
 
       expect(positionText()).toBe('Match 4 of 4')
     })
 
-    test('goes to the first match\'s page for an address naming no place', () => {
+    test.each([
+      ['no section', ''],
+      ['an empty section', '?section='],
+      ['an unknown section', '?section=gone']
+    ])('goes to the first match\'s page for an address with %s', (_, address) => {
+      window.history.replaceState(null, '', address || window.location.pathname)
       searchAt(steppedTo(1), MATCHES.slice(1))
 
       expect(positionText()).toBe('Match 1 of 3')
@@ -308,8 +312,7 @@ describe('stepping between the matches', () => {
     })
 
     test('goes to a contents count\'s match from a page with none', () => {
-      window.history.replaceState(null, '', '?section=annex')
-      searchAt(steppedTo(3))
+      searchAt(steppedTo(3), MATCHES, { addressed: 'annex' })
 
       document.querySelector('.app-guide-contents__count').click()
 
@@ -319,37 +322,31 @@ describe('stepping between the matches', () => {
   })
 
   describe('in the traditional view', () => {
-    const contents = `
-      <div data-guide-format="traditional">
-        <a data-guide-contents-target="claims-1" data-guide-contents-section="claims">Claims</a>
-        <a data-guide-contents-target="checks" data-guide-contents-section="checks">Checks</a>
-      </div>`
-    const wholeGuide = () => `${contents}${steppedTo(1).replaceAll(' hidden="until-found"', '')}`
-    const openedAt = (address) => window.history.replaceState(null, '', address)
+    const wholeGuide = () => steppedTo(1).replaceAll(' hidden="until-found"', '')
+    const openedAt = (hash) => window.history.replaceState(null, '', hash || window.location.pathname)
+    const contents = (addressed) => ({ format: 'traditional', addressed })
 
     test.each([
-      ['a section', '?section=claims', 'Match 2 of 4'],
-      ['a subheading', '?section=checks', 'Match 4 of 4'],
-      ['a section, by a fragment not on the page', '?section=claims#claims', 'Match 2 of 4'],
-      ['a heading in a quote', '#note', 'Match 2 of 4'],
-      ['no heading', '', 'Match 1 of 4']
-    ])('starts at the first match for an address naming %s', (_, address, position) => {
-      if (address) {
-        openedAt(address)
-      }
+      ['a section', 'claims-1', '', 'Match 2 of 4'],
+      ['a heading inside a section', 'checks', '', 'Match 4 of 4'],
+      ['a section, by a fragment not on the page', 'claims-1', '#claims', 'Match 2 of 4'],
+      ['a heading in a quote', undefined, '#note', 'Match 2 of 4'],
+      ['no heading', undefined, '', 'Match 1 of 4']
+    ])('starts at the first match for an address naming %s', (_, addressed, hash, position) => {
+      openedAt(hash)
 
-      searchAt(wholeGuide())
+      searchAt(wholeGuide(), MATCHES, contents(addressed))
 
       expect(positionText()).toBe(position)
     })
 
     test.each([
-      ['a section', '?section=claims'],
-      ['a heading in a quote', '#note']
-    ])('stays at %s with no match', (_, address) => {
-      openedAt(address)
+      ['a section', 'claims-1', ''],
+      ['a heading in a quote', undefined, '#note']
+    ])('stays at %s with no match', (_, addressed, hash) => {
+      openedAt(hash)
 
-      searchAt(wholeGuide(), [MATCHES[0], MATCHES[3]])
+      searchAt(wholeGuide(), [MATCHES[0], MATCHES[3]], contents(addressed))
 
       expect(currentText()).toEqual([])
       step('next')
@@ -359,7 +356,7 @@ describe('stepping between the matches', () => {
     test('stays at a heading the search has no section for', () => {
       openedAt('#appendix')
 
-      searchAt(wholeGuide().replace('id="annex"', 'id="appendix"'))
+      searchAt(wholeGuide().replace('id="annex"', 'id="appendix"'), MATCHES, contents())
 
       expect(currentText()).toEqual([])
       step('previous')

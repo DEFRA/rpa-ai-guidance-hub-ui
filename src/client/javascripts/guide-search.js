@@ -22,7 +22,7 @@
 
 import { isBlock, isSkipped, SectionReader } from '../../constants/search-places.js'
 import { TOP_OF_GUIDE } from '../../constants/top-of-guide.js'
-import { addressedElement } from './guide-section-target.js'
+import { addressedElement, namesHeading } from './guide-section-target.js'
 import { isShortcut, showShortcut } from './search-shortcuts.js'
 
 const MATCHES = 'guide-keyword-match'
@@ -344,7 +344,7 @@ class GuideSearch {
 
   /**
    * The first match on the page shown; when it holds none, between matches if
-   * the address names the page, else the first in the guide.
+   * the address names a heading on it, else the first in the guide.
    */
   _firstShown () {
     const shown = this.matches.findIndex(range => range && !range.startContainer.parentElement.closest(`${PAGE}[hidden]`))
@@ -353,10 +353,9 @@ class GuideSearch {
       return shown + 1
     }
 
-    const isNamed = new URLSearchParams(window.location.search).has('section')
     const isStepper = document.querySelector(`${PAGE}[hidden]`) !== null
 
-    if (!isNamed || !isStepper) {
+    if (!namesHeading(document) || !isStepper) {
       return FIRST_MATCH
     }
 

@@ -157,7 +157,7 @@
              back there; guide-place.js moves it to where they have scrolled.
              With JavaScript, the contents mark where the reader is, and the
              address follows them (guide-contents.js). #}
-          <div class="app-guide-contents" id="guide:contents" data-guide-format="{{ format }}">
+          <div class="app-guide-contents" id="guide:contents" data-guide-format="{{ format }}"{% if addressed %} data-guide-addressed="{{ addressed }}"{% endif %}>
             <form class="app-guide-format" method="post" action="/guides/format">
               {% include "common/csrf-field.njk" %}
               <input type="hidden" name="returnTo" value="{{ place }}" data-guide-place>

@@ -265,6 +265,8 @@ class GuideViewModel {
    * @param {import('../../services/guides.js').Guide} data.guide
    * @param {import('../../services/guide-sections.js').GuideSection[]} data.sections
    * @param {number} data.pageNumber - Already within 1..sections.length
+   * @param {string|null} [data.addressed] - The anchor on the page of the
+   *   heading the address names by `section`; null when it names none
    * @param {string} data.readingWidth
    * @param {number} [data.contentsWidth] - The contents pane's, in pixels
    * @param {string} data.returnTo - Where the width form sends the user back to
@@ -291,7 +293,7 @@ class GuideViewModel {
    * @param {{guideId: string, text: string}|null} [data.linkChosen] - Where a
    *   link goes now, just after a maintainer chose a guide for it
    */
-  constructor ({ guide, sections, pageNumber, readingWidth, contentsWidth = CONTENTS_WIDTH.default, returnTo, pin = null, pinnedSections = null, cases = null, bookmarked, format, infoRows = [], informationShown = false, search = null, linkPages = [], linkChosen = null }) {
+  constructor ({ guide, sections, pageNumber, addressed = null, readingWidth, contentsWidth = CONTENTS_WIDTH.default, returnTo, pin = null, pinnedSections = null, cases = null, bookmarked, format, infoRows = [], informationShown = false, search = null, linkPages = [], linkChosen = null }) {
     const href = page => GuideViewModel.pageHref(guide.id, sections[page - 1], search?.q, search?.inGuide)
     const isTraditional = format === TRADITIONAL
     // A search stays on a page its link names. An Introduction has no section
@@ -310,6 +312,7 @@ class GuideViewModel {
     this.sections = sections
     this.section = sections[pageNumber - 1] ?? null
     this.pageNumber = pageNumber
+    this.addressed = addressed
     this.totalPages = sections.length
     // How far through the guide the reader is, by page count.
     this.progressPercentage = sections.length === 0 ? 0 : Math.round(pageNumber / sections.length * 100)
