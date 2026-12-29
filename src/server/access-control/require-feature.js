@@ -11,7 +11,7 @@ import { config } from '../../config/config.js'
  */
 function requireFeature (name) {
   return {
-    method: (_request, h) => {
+    method (_request, h) {
       if (!config.get(`featureFlags.${name}`)) {
         throw Boom.notFound()
       }
