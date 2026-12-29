@@ -169,6 +169,25 @@ describe('GuideViewModel', () => {
   })
 })
 
+describe('GuideViewModel\'s links to an Introduction', () => {
+  const introduction = { ...sections[0], slug: null, sectionAnchor: null }
+  const guideSections = [introduction, ...sections.slice(1)]
+
+  test('name the top of the guide in a search', () => {
+    const viewModel = build({ sections: guideSections, search: { q: 'pay', found: null } })
+
+    expect(viewModel.previous.href).toBe('/guides/guide-1?q=pay#main-content')
+    expect(viewModel.contents[0].href).toBe('/guides/guide-1?q=pay#main-content')
+  })
+
+  test('are the guide\'s own address without a search', () => {
+    const viewModel = build({ sections: guideSections })
+
+    expect(viewModel.previous.href).toBe('/guides/guide-1')
+    expect(viewModel.contents[0].href).toBe('/guides/guide-1')
+  })
+})
+
 describe('GuideViewModel in the traditional view', () => {
   const traditional = (overrides = {}) => build({ format: 'traditional', ...overrides })
 

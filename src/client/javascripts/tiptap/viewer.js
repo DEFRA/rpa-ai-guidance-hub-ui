@@ -5,7 +5,7 @@
 import { Editor } from '@tiptap/core'
 
 import { hasFailed, showImagePlaceholder } from '../guide-image-placeholder.js'
-import { sectionTarget } from '../guide-section-target.js'
+import { addressedElement } from '../guide-section-target.js'
 import { extensionsWithBookmarks } from './bookmarked-heading.js'
 import { EXTENSIONS } from './extensions.js'
 import { linkPagesExtension } from './link-pages.js'
@@ -87,7 +87,7 @@ function keepLoadedImages (root) {
 
 /**
  * Gives the editor's headings the ids the guide's links name them by, and
- * goes to the one the address names, by its fragment or, where it has none,
+ * goes to the one the address names, by its fragment or, where the page has none,
  * by its `section` - the page was already at it, but before there was
  * anything there to go to.
  *
@@ -103,11 +103,7 @@ function anchorHeadings (root, headingIds) {
     }
   })
 
-  const target = window.location.hash.length > 1
-    ? document.getElementById(decodeURIComponent(window.location.hash.slice(1)))
-    : sectionTarget(window.location, document)
-
-  target?.scrollIntoView()
+  addressedElement(window.location, document)?.scrollIntoView()
 }
 
 document.querySelectorAll('[data-tiptap-markdown]').forEach(mount)

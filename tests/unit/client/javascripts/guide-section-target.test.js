@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
-import { sectionTarget } from '../../../../src/client/javascripts/guide-section-target.js'
+import { addressedElement, sectionTarget } from '../../../../src/client/javascripts/guide-section-target.js'
 
 const GUIDE = '/guides/guide-1'
 
-describe('sectionTarget', () => {
+describe('where an address goes', () => {
   beforeEach(() => {
     document.body.innerHTML = `
-      <nav>
+      <nav data-guide-format="stepper">
         <p><a class="app-guide-contents__section-link" data-guide-contents-target="assign-case" data-guide-contents-section="assign-case" href="${GUIDE}?section=assign-case">Assign case</a></p>
         <ol>
           <li><a class="app-guide-contents__link" data-guide-contents-target="help-1" data-guide-contents-section="help" href="#help-1">Help</a></li>
@@ -28,11 +28,21 @@ describe('sectionTarget', () => {
     expect(sectionTarget({ search: '?section=help', hash: '' }, document)).toBe(document.getElementById('help-1'))
   })
 
-  test('is none where the address has a fragment, which says where to go', () => {
-    expect(sectionTarget({ search: '?section=21-check', hash: '#help-1' }, document)).toBeNull()
+  test.each([
+    ['the fragment\'s element', '#help-1', 'help-1'],
+    ['the section\'s heading, for a fragment not on the page', '#gone', '21-check'],
+    ['the section\'s heading, for a malformed fragment', '#%', '21-check']
+  ])('goes to %s', (_, hash, id) => {
+    expect(addressedElement({ search: '?section=21-check', hash }, document)).toBe(document.getElementById(id))
   })
 
-  test('is none for a section\'s own heading, which is the start of its page, or for no section', () => {
+  test('is a section\'s own heading in the traditional view', () => {
+    document.querySelector('nav').dataset.guideFormat = 'traditional'
+
+    expect(sectionTarget({ search: '?section=assign-case', hash: '' }, document)).toBe(document.getElementById('assign-case'))
+  })
+
+  test('is none in the stepper for a section\'s own heading, which is the start of its page, or for no section', () => {
     expect(sectionTarget({ search: '?section=assign-case', hash: '' }, document)).toBeNull()
     expect(sectionTarget({ search: '', hash: '' }, document)).toBeNull()
   })

@@ -203,11 +203,12 @@ describe('stepping between the matches', () => {
     { anchor: 'claims-1', start: 27, end: 30, text: 'Pay' },
     { anchor: 'checks', start: 7, end: 10, text: 'Pay' }
   ]
+  const LAST_PAGE_MATCH = { anchor: 'annex', start: 6, end: 11, text: 'Forms' }
   // The search form and contents as the server draws them, with the page above.
   const searched = (matches = MATCHES) => `
     <div id="guide:contents">
       <form data-guide-search data-guide-search-q="pay"
-        data-guide-search-matches='${JSON.stringify(matches)}' data-guide-search-sections='["claims-1","checks"]'>
+        data-guide-search-matches='${JSON.stringify(matches)}' data-guide-search-sections='["claims-1","checks","annex"]'>
         <input name="q" value="pay">
         <div data-guide-search-controls hidden>
           <button type="button" data-guide-search-step="previous">Previous</button>
@@ -237,9 +238,11 @@ describe('stepping between the matches', () => {
   const currentText = () => painted.get('guide-keyword-current').ranges.map(range => range.toString())
 
   function searchAt (body, matches) {
-    document.body.innerHTML = `${searched(matches)}${body}`
+    document.body.innerHTML = `<main id="main-content">${searched(matches)}${body}</main>`
     initGuideSearch()
   }
+
+  const step = (name) => document.querySelector(`[data-guide-search-step="${name}"]`).click()
 
   test('paints every match, and starts at the first on a page that is shown, saying where the reader is', () => {
     searchAt(placedPage())
@@ -249,15 +252,119 @@ describe('stepping between the matches', () => {
     expect(document.querySelector('[data-guide-search-controls]')).not.toHaveAttribute('hidden')
   })
 
-  test('shows the page that holds the first match, when the page shown holds none', () => {
-    const shown = vi.fn()
-    document.addEventListener('guide-pages:show', shown, { capture: true })
+  describe('in the stepper, at a page', () => {
+    let shown
 
-    searchAt(placedPage(), MATCHES.slice(1))
-    document.removeEventListener('guide-pages:show', shown, { capture: true })
+    beforeEach(() => {
+      shown = vi.fn()
+      document.addEventListener('guide-pages:show', shown, { capture: true })
+    })
 
-    expect(positionText()).toBe('Match 1 of 3')
-    expect(shown.mock.calls.map(([event]) => event.target.dataset.guidePage)).toEqual(['2'])
+    afterEach(() => {
+      document.removeEventListener('guide-pages:show', shown, { capture: true })
+    })
+
+    test.each([
+      ['before every match', 1, MATCHES.slice(1), 'Match 1 of 3', 'Match 3 of 3'],
+      ['between matches', 2, [MATCHES[0], LAST_PAGE_MATCH], 'Match 2 of 2', 'Match 1 of 2'],
+      ['after every match', 3, MATCHES, 'Match 1 of 4', 'Match 4 of 4']
+    ])('stays on a page with no match, %s', (_, page, matches, next, previous) => {
+      window.history.replaceState(null, '', '?section=named')
+      searchAt(steppedTo(page), matches)
+
+      expect(shown).not.toHaveBeenCalled()
+      expect(painted.get('guide-keyword-match').ranges).toHaveLength(matches.length)
+      expect(currentText()).toEqual([])
+      expect(positionText()).toBe('')
+
+      step('next')
+      expect(positionText()).toBe(next)
+
+      searchAt(steppedTo(page), matches)
+      step('previous')
+      expect(positionText()).toBe(previous)
+    })
+
+    test('starts at the page\'s first match', () => {
+      searchAt(steppedTo(2))
+
+      expect(positionText()).toBe('Match 2 of 4')
+      expect(shown).not.toHaveBeenCalled()
+    })
+
+    test('starts at the subheading a copied address names', () => {
+      window.history.replaceState(null, '', '?section=checks')
+
+      searchAt(`<a class="app-guide-contents__link" data-guide-contents-target="checks" data-guide-contents-section="checks">Checks</a>${steppedTo(2)}`)
+
+      expect(positionText()).toBe('Match 4 of 4')
+    })
+
+    test('goes to the first match\'s page for an address naming no place', () => {
+      searchAt(steppedTo(1), MATCHES.slice(1))
+
+      expect(positionText()).toBe('Match 1 of 3')
+      expect(shown.mock.calls.map(([event]) => event.target.dataset.guidePage)).toEqual(['2'])
+    })
+
+    test('goes to a contents count\'s match from a page with none', () => {
+      window.history.replaceState(null, '', '?section=annex')
+      searchAt(steppedTo(3))
+
+      document.querySelector('.app-guide-contents__count').click()
+
+      expect(positionText()).toBe('Match 2 of 4')
+      expect(shown.mock.calls.map(([event]) => event.target.dataset.guidePage)).toEqual(['2'])
+    })
+  })
+
+  describe('in the traditional view', () => {
+    const contents = `
+      <div data-guide-format="traditional">
+        <a data-guide-contents-target="claims-1" data-guide-contents-section="claims">Claims</a>
+        <a data-guide-contents-target="checks" data-guide-contents-section="checks">Checks</a>
+      </div>`
+    const wholeGuide = () => `${contents}${steppedTo(1).replaceAll(' hidden="until-found"', '')}`
+    const openedAt = (address) => window.history.replaceState(null, '', address)
+
+    test.each([
+      ['a section', '?section=claims', 'Match 2 of 4'],
+      ['a subheading', '?section=checks', 'Match 4 of 4'],
+      ['a section, by a fragment not on the page', '?section=claims#claims', 'Match 2 of 4'],
+      ['a heading in a quote', '#note', 'Match 2 of 4'],
+      ['no heading', '', 'Match 1 of 4']
+    ])('starts at the first match for an address naming %s', (_, address, position) => {
+      if (address) {
+        openedAt(address)
+      }
+
+      searchAt(wholeGuide())
+
+      expect(positionText()).toBe(position)
+    })
+
+    test.each([
+      ['a section', '?section=claims'],
+      ['a heading in a quote', '#note']
+    ])('stays at %s with no match', (_, address) => {
+      openedAt(address)
+
+      searchAt(wholeGuide(), [MATCHES[0], MATCHES[3]])
+
+      expect(currentText()).toEqual([])
+      step('next')
+      expect(positionText()).toBe('Match 2 of 2')
+    })
+
+    test('stays at a heading the search has no section for', () => {
+      openedAt('#appendix')
+
+      searchAt(wholeGuide().replace('id="annex"', 'id="appendix"'))
+
+      expect(currentText()).toEqual([])
+      step('previous')
+      expect(positionText()).toBe('Match 4 of 4')
+    })
   })
 
   describe('on a page opened at a section\'s heading, as a result in the hub links to one', () => {
@@ -336,14 +443,6 @@ describe('stepping between the matches', () => {
       expect(positionText()).toBe('')
       document.querySelector('[data-guide-search-step="next"]').click()
       expect(positionText()).toBe('Match 1 of 3')
-    })
-
-    test('starts at the first match on a page that is shown, when no section starts at that heading', () => {
-      openedAt('note')
-
-      searchAt(placedPage())
-
-      expect(positionText()).toBe('Match 1 of 4')
     })
   })
 
@@ -487,4 +586,28 @@ function placedPage () {
         <p>Pay twice.</p>
       </div>
     </div>`
+}
+
+/**
+ * The stepper at one of the guide's pages, with a third after `placedPage`'s.
+ *
+ * @param {number} number - The page shown
+ */
+function steppedTo (number) {
+  const guide = document.createElement('div')
+
+  guide.innerHTML = `${placedPage()}
+    <div data-guide-page="3" data-guide-page-section="annex">
+      <h2 class="app-guide-heading-1" id="annex">Annex</h2>
+      <div class="app-guide-markdown"><p>Forms to use.</p></div>
+    </div>`
+  guide.querySelectorAll('[data-guide-page]').forEach((page) => {
+    page.removeAttribute('hidden')
+
+    if (page.dataset.guidePage !== String(number)) {
+      page.setAttribute('hidden', 'until-found')
+    }
+  })
+
+  return guide.innerHTML
 }

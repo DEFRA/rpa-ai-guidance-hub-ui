@@ -1,8 +1,9 @@
 /**
  * @module Search in a guide, in the browser: the matches the API found are
  * painted in the guide's text, one of them current; a page opened at a
- * section's heading, as a result in the hub links to one, starts at the first
- * match in that section, or between matches when it holds none; a page that
+ * heading starts at the first match in its section, and a page of the stepper
+ * at the first on it, or between matches when there is none; an address that
+ * names no place starts at the first match in the guide; a page that
  * comes back with a notice above it starts before the first match, and leaves
  * the notice the focus and in view; Previous and Next, and Enter and
  * Shift+Enter in the search box (with the same words),
@@ -21,6 +22,7 @@
 
 import { isBlock, isSkipped, SectionReader } from '../../constants/search-places.js'
 import { TOP_OF_GUIDE } from '../../constants/top-of-guide.js'
+import { addressedElement } from './guide-section-target.js'
 import { isShortcut, showShortcut } from './search-shortcuts.js'
 
 const MATCHES = 'guide-keyword-match'
@@ -69,21 +71,15 @@ function steppedMatch (current, total, back) {
  * @param {Array<{anchor: string}>} found - Every match, in order
  * @param {Array<string>} starts - The ids of the headings that start a
  *   section, in order
- * @param {string} id - Where the page's address goes: a heading, or the top
- *   of the guide for its Introduction
- * @returns {number|null} The number of the first match in the section that
- *   starts there; half way between the matches either side of it when it
- *   holds none; null when no section starts there
+ * @param {string} id - The heading that starts the section, or the top of
+ *   the guide for its Introduction
+ * @returns {number} The number of the first match in the section; half way
+ *   between the matches either side of it when it holds none
  */
 function _openedAt (found, starts, id) {
   const order = [TOP_OF_GUIDE, ...starts]
   const sectionOf = match => match.anchor || TOP_OF_GUIDE
   const at = order.indexOf(id)
-
-  if (at === -1) {
-    return null
-  }
-
   const first = found.findIndex(match => sectionOf(match) === id)
 
   if (first !== -1) {
@@ -97,15 +93,32 @@ function _openedAt (found, starts, id) {
 
 /**
  * @private
- * @returns {string} The id the page's address goes to; empty for none, or
- *   for one that is not a well-formed address
+ * @param {Element} element - What the page's address goes to
+ * @param {Array<string>} starts - The ids of the headings that start a
+ *   section, in order
+ * @returns {string|null} The id of the section it is in, as `_openedAt` takes
+ *   it; null when it is in none on its page
  */
-function _addressedId () {
-  try {
-    return decodeURIComponent(window.location.hash.slice(1))
-  } catch {
-    return ''
+function _sectionAt (element, starts) {
+  if (element.id === TOP_OF_GUIDE || starts.includes(element.id)) {
+    return element.id
   }
+
+  const page = element.closest(PAGE)
+
+  if (!page) {
+    return null
+  }
+
+  const headings = Array.from(page.querySelectorAll('[id]'))
+  const before = headings.slice(0, headings.indexOf(element))
+  const start = before.findLast(heading => starts.includes(heading.id))
+
+  if (start) {
+    return start.id
+  }
+
+  return page.dataset.guidePageSection === '' ? TOP_OF_GUIDE : null
 }
 
 /**
@@ -281,9 +294,8 @@ class GuideSearch {
   start () {
     this.form.querySelector('[data-guide-search-controls]')?.removeAttribute('hidden')
     this.matches = placeMatches(this.found, this.starts)
-    const opened = _hasNotice() ? BEFORE_FIRST : _openedAt(this.found, [...this.starts], _addressedId())
 
-    this._open(opened ?? this._firstShown())
+    this._open(this._openingMatch())
     this._listen()
     this._watch()
   }
@@ -303,11 +315,59 @@ class GuideSearch {
     }
   }
 
-  /** The first match on a page that is shown, else the first. */
+  /**
+   * @returns {number} The match the page opens at, or half way between two:
+   *   the first where its address goes, else the first on the page shown
+   */
+  _openingMatch () {
+    if (_hasNotice()) {
+      return BEFORE_FIRST
+    }
+
+    const starts = [...this.starts]
+    const addressed = addressedElement(window.location, document)
+    const section = addressed && _sectionAt(addressed, starts)
+
+    if (section) {
+      return _openedAt(this.found, starts, section)
+    }
+
+    if (addressed?.closest(PAGE)) {
+      return this._between(addressed)
+    }
+
+    return this._firstShown()
+  }
+
+  /**
+   * The first match on the page shown; when it holds none, between matches if
+   * the address names the page, else the first in the guide.
+   */
   _firstShown () {
     const shown = this.matches.findIndex(range => range && !range.startContainer.parentElement.closest(`${PAGE}[hidden]`))
 
-    return shown === -1 ? 1 : shown + 1
+    if (shown !== -1) {
+      return shown + 1
+    }
+
+    const isNamed = new URLSearchParams(window.location.search).has('section')
+    const isStepper = document.querySelector(`${PAGE}[hidden]`) !== null
+
+    if (!isNamed || !isStepper) {
+      return 1
+    }
+
+    return this._between(document.querySelector(`${PAGE}:not([hidden])`))
+  }
+
+  /**
+   * @param {Element} element
+   * @returns {number} Half way between the matches either side of its start
+   */
+  _between (element) {
+    const before = this.matches.findLastIndex(range => range?.comparePoint(element, 0) > 0)
+
+    return before + 1 + BEFORE_FIRST
   }
 
   /** Place the matches again, once the page's text has changed under them. */
