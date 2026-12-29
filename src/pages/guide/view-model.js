@@ -95,7 +95,10 @@ function _ownerRow (owner) {
  * @param {import('../../services/guide-sections.js').GuideSection[]} sections
  * @param {number} pageNumber
  * @param {boolean} isTraditional
- * @param {(page: number) => string} href - The address of a page
+ * @param {Object} addresses
+ * @param {(page: number) => string} addresses.href - The address of a page
+ * @param {(page: number) => string} addresses.linkTo - The same, for a link
+ *   that goes to the page itself
  * @returns {Array<{title: string, href: string, anchor: string, section: string, isCurrent: boolean, subheadings: Array<{title: string, href: string, anchor: string, section: string}>}>}
  *   Each entry with the anchor of the heading it goes to on the page, and the
  *   anchor the stepper's `section` names it by, for the scripts that follow
@@ -103,14 +106,16 @@ function _ownerRow (owner) {
  *   can differ, as the hub numbers repeated headings differently from the
  *   page. None for a section without a heading
  */
-function _contents (sections, pageNumber, isTraditional, href) {
+function _contents (sections, pageNumber, isTraditional, addresses) {
+  const { href, linkTo } = addresses
+
   return sections.map((section, index) => {
     const isCurrent = !isTraditional && index + 1 === pageNumber
     const isOnThePage = isTraditional || isCurrent
 
     return {
       title: section.title,
-      href: isTraditional ? _headingHref(section.slug) : href(index + 1),
+      href: isTraditional ? _headingHref(section.slug) : linkTo(index + 1),
       anchor: section.slug ?? '',
       section: section.sectionAnchor ?? section.slug ?? '',
       isCurrent,
@@ -260,6 +265,8 @@ class GuideViewModel {
    * @param {import('../../services/guides.js').Guide} data.guide
    * @param {import('../../services/guide-sections.js').GuideSection[]} data.sections
    * @param {number} data.pageNumber - Already within 1..sections.length
+   * @param {string|null} [data.addressed] - The anchor on the page of the
+   *   heading the address names by `section`; null when it names none
    * @param {string} data.readingWidth
    * @param {number} [data.contentsWidth] - The contents pane's, in pixels
    * @param {string} data.returnTo - Where the width form sends the user back to
@@ -286,13 +293,16 @@ class GuideViewModel {
    * @param {{guideId: string, text: string}|null} [data.linkChosen] - Where a
    *   link goes now, just after a maintainer chose a guide for it
    */
-  constructor ({ guide, sections, pageNumber, readingWidth, contentsWidth = CONTENTS_WIDTH.default, returnTo, pin = null, pinnedSections = null, cases = null, bookmarked, format, infoRows = [], informationShown = false, search = null, linkPages = [], linkChosen = null }) {
+  constructor ({ guide, sections, pageNumber, addressed = null, readingWidth, contentsWidth = CONTENTS_WIDTH.default, returnTo, pin = null, pinnedSections = null, cases = null, bookmarked, format, infoRows = [], informationShown = false, search = null, linkPages = [], linkChosen = null }) {
     const href = page => GuideViewModel.pageHref(guide.id, sections[page - 1], search?.q, search?.inGuide)
     const isTraditional = format === TRADITIONAL
+    // A search stays on a page its link names. An Introduction has no section
+    // to name, so its links name the top of the guide.
+    const linkTo = page => search && !sections[page - 1].slug ? `${href(page)}#${TOP_OF_GUIDE}` : href(page)
     const adjacent = (page) => {
       const section = sections[page - 1]
 
-      return section ? { href: href(page), labelText: section.title } : null
+      return section ? { href: linkTo(page), labelText: section.title } : null
     }
 
     this.guideId = guide.id
@@ -302,10 +312,11 @@ class GuideViewModel {
     this.sections = sections
     this.section = sections[pageNumber - 1] ?? null
     this.pageNumber = pageNumber
+    this.addressed = addressed
     this.totalPages = sections.length
     // How far through the guide the reader is, by page count.
     this.progressPercentage = sections.length === 0 ? 0 : Math.round(pageNumber / sections.length * 100)
-    const contents = _contents(sections, pageNumber, isTraditional, href)
+    const contents = _contents(sections, pageNumber, isTraditional, { href, linkTo })
     Object.assign(this, _searching({ guideId: guide.id, sections, contents, search, current: isTraditional ? null : this.section }))
     const bookmarkedTo = bookmarkedSections(cases ?? [], guide.id)
     // By the anchor the hub knows the section by, which is not always the

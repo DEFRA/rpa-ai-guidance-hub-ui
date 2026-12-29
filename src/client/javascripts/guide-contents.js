@@ -16,6 +16,7 @@
  */
 
 import { readerPlace, readingLine } from './guide-place.js'
+import { fragmentId } from './guide-section-target.js'
 
 // The attribute that marks an entry as where the reader is, as LOCATION, or
 // as the stepper's own page.
@@ -72,7 +73,7 @@ function followedAddress (location, place, isStepper) {
  */
 function namesTwoPlaces ({ search, hash }) {
   const section = new URLSearchParams(search).get('section')
-  const fragment = decodeURIComponent(hash.slice(1))
+  const fragment = fragmentId(hash)
 
   return section !== null && fragment !== '' && section !== fragment
 }

@@ -37,23 +37,24 @@ const ALLOWED_ASSET_CONTENT_TYPES = new Set(SERVED_IMAGE_TYPES.values())
  * @param {unknown} anchor - The `section` query parameter: a heading's anchor
  *   as the hub knows it, as links from elsewhere name it; or, for a heading the
  *   hub gives none, its anchor on the page
- * @returns {number} The number of the page that has the heading; the first
- *   when the guide has none by that anchor
+ * @returns {{slug: string, page: number}|null} The heading's anchor on the
+ *   page, and the number of the page that has it; null when the guide has none
+ *   by that anchor
  */
-function _pageNamed (sections, anchor) {
+function _headingNamed (sections, anchor) {
   if (typeof anchor !== 'string') {
-    return 1
+    return null
   }
 
   const heading = findHeading(sections, anchor)
 
   if (heading) {
-    return heading.page
+    return heading
   }
 
   const index = sections.findIndex(section => section.slug === anchor || section.headingIds.includes(anchor))
 
-  return index === -1 ? 1 : index + 1
+  return index === -1 ? null : { slug: anchor, page: index + 1 }
 }
 
 /**
@@ -257,10 +258,13 @@ async function getGuidePage (request, h) {
     : split
   const sections = resolveImages(linked, href => guideAssetHref(href, guideId))
 
+  const addressed = _headingNamed(sections, request.query.section)
+
   const viewModel = new GuideViewModel({
     guide,
     sections,
-    pageNumber: _pageNamed(sections, request.query.section),
+    pageNumber: addressed?.page ?? 1,
+    addressed: addressed?.slug,
     readingWidth,
     contentsWidth,
     returnTo: _currentUrl(request),
