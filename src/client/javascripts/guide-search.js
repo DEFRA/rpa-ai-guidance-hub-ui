@@ -49,6 +49,9 @@ const READ = '[data-guide-page] .app-guide-heading-1, [data-guide-page] .app-gui
 // pin that was not saved.
 const NOTICE = '.app-layout__notice'
 
+// Matches are numbered from 1.
+const FIRST_MATCH = 1
+
 // Half way to the first match: every match marked, none current, and Next
 // goes to the first.
 const BEFORE_FIRST = 0.5
@@ -285,7 +288,7 @@ class GuideSearch {
     this.found = JSON.parse(form.dataset.guideSearchMatches)
     this.starts = new Set(JSON.parse(form.dataset.guideSearchSections))
     // A match's number; half way between two before the reader goes to one.
-    this.current = 1
+    this.current = FIRST_MATCH
     this.matches = []
     this.moved = false
     this.movedOn = () => { this.moved = true }
@@ -354,7 +357,7 @@ class GuideSearch {
     const isStepper = document.querySelector(`${PAGE}[hidden]`) !== null
 
     if (!isNamed || !isStepper) {
-      return 1
+      return FIRST_MATCH
     }
 
     return this._between(document.querySelector(`${PAGE}:not([hidden])`))
