@@ -118,8 +118,10 @@ describe('Admin area (Hub.Admin)', () => {
   })
 
   describe('side navigation', () => {
+    const originalFlag = config.get('featureFlags.guideManagement')
+
     afterEach(() => {
-      config.set('featureFlags.guideManagement', false)
+      config.set('featureFlags.guideManagement', originalFlag)
     })
 
     test('has no admin section for a maintainer', async () => {
