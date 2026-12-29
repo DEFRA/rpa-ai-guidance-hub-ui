@@ -66,6 +66,10 @@ describe('namesTwoPlaces', () => {
     expect(namesTwoPlaces({ search: '?section=3-transitions', hash: '' })).toBe(false)
     expect(namesTwoPlaces({ search: '', hash: '#1-introduction' })).toBe(false)
   })
+
+  test('is false for a malformed fragment', () => {
+    expect(namesTwoPlaces({ search: '?section=3-transitions', hash: '#%' })).toBe(false)
+  })
 })
 
 describe('anchorRead', () => {
@@ -142,6 +146,14 @@ describe('a guide\'s contents following the reader', () => {
 
     expect(contents().getByRole('link', { name: '2.1 Check' })).toHaveAttribute('aria-current', 'location')
     expect(contents().getByRole('link', { name: 'Assign case' })).not.toHaveAttribute('aria-current')
+  })
+
+  test('starts at an address with a malformed fragment', () => {
+    window.history.replaceState(null, '', `${GUIDE}?section=assign-case&q=pay#%`)
+
+    render({ introduction: -900, 'assign-case': -200, '21-check': 60 })
+
+    expect(contents().getByRole('link', { name: '2.1 Check' })).toHaveAttribute('aria-current', 'location')
   })
 
   test('leaves the address as the link named it until the reader moves, then names the heading being read, once', async () => {

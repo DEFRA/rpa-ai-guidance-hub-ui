@@ -10,11 +10,10 @@ const ADDRESSED = '[data-guide-addressed]'
 const STEPPER = '[data-guide-format="stepper"]'
 
 /**
- * @private
- * @param {string} hash
+ * @param {string} hash - The address's
  * @returns {string} The id it names; empty for none, or a malformed one
  */
-function _fragmentId (hash) {
+function fragmentId (hash) {
   try {
     return decodeURIComponent(hash.slice(1))
   } catch {
@@ -61,7 +60,7 @@ function _sectionTarget (doc) {
  *   element, or, when the page has none, its `section`'s heading
  */
 function addressedElement (location, doc) {
-  return doc.getElementById(_fragmentId(location.hash)) ?? _sectionTarget(doc)
+  return doc.getElementById(fragmentId(location.hash)) ?? _sectionTarget(doc)
 }
 
-export { addressedElement, namesHeading }
+export { addressedElement, fragmentId, namesHeading }

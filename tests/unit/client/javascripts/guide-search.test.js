@@ -264,6 +264,7 @@ describe('stepping between the matches', () => {
 
     afterEach(() => {
       document.removeEventListener('guide-pages:show', shown, { capture: true })
+      vi.restoreAllMocks()
     })
 
     test.each([
@@ -284,6 +285,16 @@ describe('stepping between the matches', () => {
       searchAt(steppedTo(page), matches, { addressed })
       step('previous')
       expect(positionText()).toBe(previous)
+    })
+
+    test('counts an unpainted match before a page with none', () => {
+      vi.spyOn(window.console, 'warn').mockReturnValue()
+      const unpainted = { ...MATCHES[0], text: 'Gone' }
+
+      searchAt(steppedTo(2), [MATCHES[0], unpainted, LAST_PAGE_MATCH], { addressed: 'claims-1' })
+      step('next')
+
+      expect(positionText()).toBe('Match 3 of 3')
     })
 
     test('starts at the page\'s first match', () => {

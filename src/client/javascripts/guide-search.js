@@ -125,6 +125,18 @@ function _sectionAt (element, starts) {
 }
 
 /**
+ * @private
+ * @param {{anchor: string}} match
+ * @returns {Element|null} Where the match's section starts: its heading, or
+ *   the Introduction's page
+ */
+function _sectionStart (match) {
+  return match.anchor
+    ? document.getElementById(match.anchor)
+    : document.querySelector(`${PAGE}[data-guide-page-section=""]`)
+}
+
+/**
  * @param {string} typed - In the search box
  * @param {string} searched - The words the page was searched for
  * @returns {boolean} Whether they are the same words, whatever their case
@@ -363,11 +375,17 @@ class GuideSearch {
   }
 
   /**
-   * @param {Element} element
+   * By where the matches' sections start, as a match may not be painted.
+   *
+   * @param {Element} element - In no section, or a page
    * @returns {number} Half way between the matches either side of its start
    */
   _between (element) {
-    const before = this.matches.findLastIndex(range => range?.comparePoint(element, 0) > 0)
+    const before = this.found.findLastIndex((match) => {
+      const position = _sectionStart(match)?.compareDocumentPosition(element)
+
+      return (position & window.Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+    })
 
     return before + 1 + BEFORE_FIRST
   }
