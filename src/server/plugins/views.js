@@ -182,7 +182,8 @@ const viewPlugin = {
         cookieAction: request?.query?.cookieAction || null,
         // Read on each render, not once, so a test can switch one on.
         featureFlags: {
-          guidePurpose: config.get('featureFlags.guidePurpose')
+          guidePurpose: config.get('featureFlags.guidePurpose'),
+          guideManagement: config.get('featureFlags.guideManagement')
         }
       }
     }

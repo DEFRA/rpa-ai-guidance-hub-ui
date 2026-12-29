@@ -373,6 +373,12 @@ const config = convict({
       format: Boolean,
       default: false,
       env: 'FEATURE_GUIDE_PURPOSE'
+    },
+    guideManagement: {
+      doc: 'Whether administrators get the guide management pages. When false (the default), the pages are not found and the side navigation does not link to them.',
+      format: Boolean,
+      default: false,
+      env: 'FEATURE_GUIDE_MANAGEMENT'
     }
   },
   googleTagManager: {

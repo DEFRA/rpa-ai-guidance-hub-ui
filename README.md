@@ -186,6 +186,7 @@ When using local authentication:
 | `DEV_USER_ROLES` | No | `null` | Comma-separated roles assigned to the local mock user when `AUTH_PROVIDER=local` (defaults to no roles if unset) |
 | `PERF_TEST_SIGN_IN_SECRET` | No | `null` | Lets the perf test suite sign in on perf-test - see [Perf test sign-in](#perf-test-sign-in). At least 32 characters. The app refuses to start if it is set outside perf-test |
 | `FEATURE_SBI_BOOKMARKS` | No | `false` | Whether a guide can be bookmarked to an SBI as well as to a case ID. When false, the SBI choices are shown, disabled. Turn it on in the guidance API too, which otherwise refuses SBIs |
+| `FEATURE_GUIDE_MANAGEMENT` | No | `false` | Whether administrators get the guide management pages (`/admin/guides`) |
 
 **\* Required when `AUTH_PROVIDER=entra` and `NODE_ENV=production`. Optional for development/test environments.**
 

@@ -14,6 +14,7 @@ import {
 } from '../../../fixtures/guidance-api.js'
 
 const ADMIN_ROUTES = [
+  ['GET', '/admin/guides'],
   ['GET', '/admin/search-index'],
   ['GET', '/admin/search-index/rebuild'],
   ['POST', '/admin/search-index/rebuild'],
@@ -117,7 +118,12 @@ describe('Admin area (Hub.Admin)', () => {
   })
 
   describe('side navigation', () => {
+    afterEach(() => {
+      config.set('featureFlags.guideManagement', false)
+    })
+
     test('has no admin section for a maintainer', async () => {
+      config.set('featureFlags.guideManagement', true)
       mockTheHub()
 
       const { payload } = await inject('Hub.Viewer,Hub.Editor', 'GET', '/hub')
@@ -126,6 +132,7 @@ describe('Admin area (Hub.Admin)', () => {
       expect(nav.queryByRole('heading', { name: 'Administration' }))
         .not.toBeInTheDocument()
       expect(nav.queryByRole('link', { name: 'Index management' })).not.toBeInTheDocument()
+      expect(nav.queryByRole('link', { name: 'Guide management' })).not.toBeInTheDocument()
     })
 
     test('links an administrator to index management', async () => {
