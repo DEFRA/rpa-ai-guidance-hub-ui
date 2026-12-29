@@ -57,7 +57,7 @@ describe('views plugin', () => {
     test('hides the guide purpose by default', async () => {
       const { viewPlugin } = await import('../../../../src/server/plugins/views.js')
 
-      expect(viewPlugin.options.context().featureFlags).toEqual({ guidePurpose: false })
+      expect(viewPlugin.options.context().featureFlags).toEqual({ guidePurpose: false, guideManagement: false })
     })
 
     test('shows the guide purpose when switched on', async () => {
@@ -66,7 +66,7 @@ describe('views plugin', () => {
 
       config.set('featureFlags.guidePurpose', true)
 
-      expect(viewPlugin.options.context().featureFlags).toEqual({ guidePurpose: true })
+      expect(viewPlugin.options.context().featureFlags).toEqual({ guidePurpose: true, guideManagement: false })
     })
 
     test('Should provide correct assetPath in context', async () => {

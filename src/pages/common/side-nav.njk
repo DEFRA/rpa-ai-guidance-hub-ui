@@ -24,10 +24,16 @@
   { text: "Upload guidance", href: "/create-guidance/upload-guide", icon: "upload", current: onUpload }
 ] %}
 
-{% set onAdmin = currentPath and currentPath.indexOf('/admin/search-index') == 0 %}
-{% set adminItems = [
-  { text: "Index management", href: "/admin/search-index", icon: "admin", current: onAdmin }
-] %}
+{% set onGuideManagement = currentPath and currentPath.indexOf('/admin/guides') == 0 %}
+{% set onIndexManagement = currentPath and currentPath.indexOf('/admin/search-index') == 0 %}
+{% set indexManagementItem = { text: "Index management", href: "/admin/search-index", icon: "admin", current: onIndexManagement } %}
+{% set adminItems = [indexManagementItem] %}
+{% if featureFlags.guideManagement %}
+  {% set adminItems = [
+    { text: "Guide management", href: "/admin/guides", icon: "document", current: onGuideManagement },
+    indexManagementItem
+  ] %}
+{% endif %}
 
 {# On a case's own list, "Bookmarked" is the list it belongs to
    (aria-current="true") and the case's link is the page (ariaCurrent

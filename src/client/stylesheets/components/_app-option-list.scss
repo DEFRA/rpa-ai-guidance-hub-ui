@@ -1,0 +1,22 @@
+@use 'govuk-frontend' as *;
+
+// A page's options, each a linked heading over a line about it, ruled apart.
+.app-option-list {
+  margin: 0;
+  padding: 0;
+  border-bottom: 1px solid $govuk-border-colour;
+  list-style: none;
+}
+
+.app-option-list__item {
+  padding: govuk-spacing(4) 0;
+  border-top: 1px solid $govuk-border-colour;
+}
+
+.app-option-list__heading {
+  margin-bottom: govuk-spacing(1);
+}
+
+.app-option-list__description {
+  margin-bottom: 0;
+}
