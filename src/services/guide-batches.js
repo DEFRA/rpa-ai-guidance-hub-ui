@@ -1,0 +1,188 @@
+import { statusCodes } from '../constants/status-codes.js'
+import * as guideBatchesApi from '../infra/guidance-api/guide-batches.js'
+import { toStatuses } from './staged-documents.js'
+
+/**
+ * A guide in a batch, with the parse and save statuses of a
+ * `StagedDocumentStatusModel`. The statuses are null until its document is
+ * staged, and once that has expired.
+ *
+ * @typedef {Object} BatchGuide
+ * @property {string} fileId - Names the guide in its batch
+ * @property {string} file - Its path in the zip file
+ * @property {string|null} title
+ * @property {string} versionNumber
+ * @property {string} sourceLink
+ * @property {Object} metadata
+ * @property {string} action - 'new' | 'update' | 'already_held'
+ * @property {{guideId: string, versionId: string, title: string|null, versionNumber: string|null}|null} replaces
+ *   - The guide it is a new version of
+ * @property {string|null} guideId - The guide it was saved as, once it is live
+ */
+
+/**
+ * Guides uploaded as one zip file.
+ *
+ * @typedef {Object} GuideBatch
+ * @property {string} fileId - The zip file's
+ * @property {string} status - 'processing' | 'ready' | 'failed'
+ * @property {string} createdAt
+ * @property {string} expiresAt
+ * @property {BatchGuide[]} guides
+ * @property {Array<{code: string, message: string, file: string|null, field: string|null}>} problems
+ */
+
+const RESULTS = Object.freeze({
+  CONVERSION_STARTED: 'conversionStarted',
+  BATCH_NOT_FOUND: 'batchNotFound', // expired, or never uploaded
+  BATCH_NOT_READY: 'batchNotReady'
+})
+
+const NO_STATUSES = Object.freeze({
+  parsingStatus: null,
+  parsingError: null,
+  parsingErrorCode: null,
+  parsingProblems: [],
+  savingStatus: null,
+  saveStepsCompleted: null,
+  saveStepsTotal: null,
+  saveError: null,
+  saveErrorCode: null,
+  saveProblems: []
+})
+
+const CHECKED_STATUSES = new Set(['complete', 'failed'])
+
+/**
+ * The batches that have not expired, newest first, without their guides.
+ *
+ * @returns {Promise<Array<{fileId: string, status: string, createdAt: string, expiresAt: string, guideCount: number, problemCount: number}>>}
+ * @throws {GuidanceApiError}
+ */
+async function listBatches () {
+  const res = await guideBatchesApi.listGuideBatches()
+
+  return res.data.batches
+}
+
+/**
+ * @param {string} fileId - The zip file's, from cdp-uploader
+ * @returns {Promise<GuideBatch|null>} Null when the API has yet to be told of
+ *   the zip file, or the batch has expired: it does not say which
+ * @throws {GuidanceApiError}
+ */
+async function getBatch (fileId) {
+  const res = await guideBatchesApi.getGuideBatch(fileId)
+
+  if (res.status === statusCodes.HTTP_STATUS_NOT_FOUND) {
+    return null
+  }
+
+  return _toBatch(res.data)
+}
+
+/**
+ * Start converting guides chosen from a batch. Each goes live once its own
+ * conversion finishes.
+ *
+ * @param {string} fileId - The zip file's
+ * @param {Object} options
+ * @param {string[]} options.fileIds - The chosen guides'
+ * @param {{id: string, displayName: string}} options.user - The signed-in
+ *   user's profile
+ * @returns {Promise<{code: string, batch?: GuideBatch, refused?: Array<{fileId: string, reason: string, message: string}>}>}
+ *   One of `RESULTS`. The API does not keep the reasons in `refused`
+ * @throws {GuidanceApiError}
+ */
+async function convertGuides (fileId, options) {
+  const { fileIds, user } = options
+
+  const res = await guideBatchesApi.convertGuideBatch(fileId, {
+    fileIds,
+    convertedBy: { id: user.id, displayName: user.displayName }
+  })
+
+  if (res.status === statusCodes.HTTP_STATUS_NOT_FOUND) {
+    return { code: RESULTS.BATCH_NOT_FOUND }
+  }
+
+  if (res.status === statusCodes.HTTP_STATUS_CONFLICT) {
+    return { code: RESULTS.BATCH_NOT_READY }
+  }
+
+  return {
+    code: RESULTS.CONVERSION_STARTED,
+    batch: _toBatch(res.data.batch),
+    refused: res.data.refused
+  }
+}
+
+/**
+ * How many of a batch's documents have been checked.
+ *
+ * @param {GuideBatch} batch
+ * @returns {{done: number, total: number}}
+ */
+function checkingCountsOf (batch) {
+  const checked = batch.guides.filter((guide) => CHECKED_STATUSES.has(guide.parsingStatus))
+
+  return { done: checked.length, total: batch.guides.length }
+}
+
+/**
+ * How many of the guides being converted have finished, live or failed.
+ *
+ * @param {GuideBatch} batch
+ * @param {string[]} fileIds - The chosen guides', without those refused: a
+ *   refused guide may never finish
+ * @returns {{done: number, total: number}}
+ */
+function conversionCountsOf (batch, fileIds) {
+  const chosen = batch.guides.filter((guide) => fileIds.includes(guide.fileId))
+
+  return { done: chosen.filter(_isConverted).length, total: chosen.length }
+}
+
+/**
+ * @private
+ */
+function _isConverted (guide) {
+  if (guide.guideId) {
+    return true
+  }
+
+  return guide.savingStatus === 'failed'
+}
+
+/**
+ * @private
+ */
+function _toBatch (data) {
+  return {
+    fileId: data.fileId,
+    status: data.status,
+    createdAt: data.createdAt,
+    expiresAt: data.expiresAt,
+    guides: data.guides.map(_toGuide),
+    problems: data.problems
+  }
+}
+
+/**
+ * @private
+ */
+function _toGuide (guide) {
+  const { processing, ...details } = guide
+  const statuses = processing ? toStatuses(processing) : NO_STATUSES
+
+  return { ...details, ...statuses }
+}
+
+export {
+  RESULTS,
+  checkingCountsOf,
+  conversionCountsOf,
+  convertGuides,
+  getBatch,
+  listBatches
+}

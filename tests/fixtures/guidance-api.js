@@ -577,7 +577,124 @@ function searchIndexDeletedResponse (overrides = {}) {
   return { deletedObjects: 12, deletedStateRecords: 12, ...overrides }
 }
 
+/**
+ * One entry in a guide batch's `guides`.
+ *
+ * Verified against `BatchGuideResponse` in the API's `docs/openapi.json`
+ * on 2026-12-30 (hub-api #120, not yet merged).
+ *
+ * @param {Object} [overrides]
+ * @returns {Object}
+ */
+function batchGuideResponse (overrides = {}) {
+  return {
+    fileId: 'file-1',
+    file: 'Late claims.docx',
+    title: 'Assess a late claim',
+    versionNumber: '2.0',
+    sourceLink: 'https://example.sharepoint.com/Late%20claims.docx',
+    metadata: {
+      schemes: ['Countryside Stewardship'],
+      owner: 'owner@example.com',
+      goal: 'Decide whether a late claim can be accepted',
+      requirements: 'Claim processing training',
+      systems: ['CRM'],
+      audience: ['Processor']
+    },
+    action: 'new',
+    replaces: null,
+    processing: processingResponse({ status: 'complete' }),
+    guideId: null,
+    ...overrides
+  }
+}
+
+/**
+ * One entry in a guide batch's `problems`.
+ *
+ * Verified against the guide batches' `ProblemResponse` in the API's
+ * `docs/openapi.json` on 2026-12-30 (hub-api #120, not yet merged).
+ *
+ * @param {Object} [overrides]
+ * @returns {{code: string, message: string, file: string|null, field: string|null}}
+ */
+function batchProblemResponse (overrides = {}) {
+  return {
+    code: 'invalid_details',
+    message: 'Guide 1: Must be an email address',
+    file: 'Late claims.docx',
+    field: 'owner',
+    ...overrides
+  }
+}
+
+/**
+ * Body of `GET /guides/staging/batches/{fileId}` on 200.
+ *
+ * Verified against `BatchResponse` in the API's `docs/openapi.json` on
+ * 2026-12-30 (hub-api #120, not yet merged).
+ *
+ * @param {Object} [overrides]
+ * @returns {Object}
+ */
+function guideBatchResponse (overrides = {}) {
+  return {
+    fileId: 'zip-1',
+    status: 'ready',
+    createdAt: '2026-12-30T09:00:00Z',
+    expiresAt: '2026-12-31T09:00:00Z',
+    guides: [batchGuideResponse()],
+    problems: [],
+    ...overrides
+  }
+}
+
+/**
+ * Body of `GET /guides/staging/batches` on 200.
+ *
+ * Verified against `BatchesResponse` in the API's `docs/openapi.json` on
+ * 2026-12-30 (hub-api #120, not yet merged).
+ *
+ * @param {Object} [overrides]
+ * @returns {{batches: Object[]}}
+ */
+function guideBatchesResponse (overrides = {}) {
+  return {
+    batches: [{
+      fileId: 'zip-1',
+      status: 'ready',
+      createdAt: '2026-12-30T09:00:00Z',
+      expiresAt: '2026-12-31T09:00:00Z',
+      guideCount: 8,
+      problemCount: 0
+    }],
+    ...overrides
+  }
+}
+
+/**
+ * Body of `POST /guides/staging/batches/{fileId}/conversions` on 202.
+ *
+ * Verified against `ConvertResponse` in the API's `docs/openapi.json` on
+ * 2026-12-30 (hub-api #120, not yet merged).
+ *
+ * @param {Object} [overrides]
+ * @returns {{batch: Object, refused: Array<{fileId: string, reason: string, message: string}>}}
+ */
+function batchConversionResponse (overrides = {}) {
+  return {
+    batch: guideBatchResponse(),
+    refused: [],
+    ...overrides
+  }
+}
+
 export {
+  batchConversionResponse,
+  batchGuideResponse,
+  batchProblemResponse,
+  guideBatchResponse,
+  guideBatchesResponse,
   guideLinksResponse,
   linkNowResponse,
   linkedGuideResponse,

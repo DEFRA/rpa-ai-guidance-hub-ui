@@ -77,7 +77,7 @@ async function getStagedDocumentById (fileId) {
   return {
     fileId: res.data.fileId,
     ...Object.fromEntries(OPTIONAL_FIELDS.map((field) => [field, res.data[field] ?? null])),
-    ..._toStatuses(res.data.processing)
+    ...toStatuses(res.data.processing)
   }
 }
 
@@ -101,11 +101,10 @@ function _toFailure (error) {
 /**
  * Split the API's `processing` object into parse and save statuses.
  *
- * @private
  * @param {Object} processing
  * @returns {Object}
  */
-function _toStatuses (processing) {
+function toStatuses (processing) {
   const saving = processing.stage === SAVE_STAGE
   const parseFailure = _toFailure(saving ? null : processing.error)
   const saveFailure = _toFailure(saving ? processing.error : null)
@@ -125,5 +124,6 @@ function _toStatuses (processing) {
 }
 
 export {
-  getStagedDocumentById
+  getStagedDocumentById,
+  toStatuses
 }
