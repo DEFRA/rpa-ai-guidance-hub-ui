@@ -17,6 +17,14 @@ const IMPORT_OUTCOMES = Object.freeze({
   FAILED: 'failed'
 })
 
+/**
+ * @typedef {Object} ImportProgress
+ * @property {string} code - One of `IMPORT_OUTCOMES`
+ * @property {import('./guide-batches.js').GuideBatch} [batch]
+ * @property {import('./guide-batches.js').ProgressCounts} [counts] - Documents
+ *   checked. The total is 0 until the manifest has been read
+ */
+
 const OUTCOME_BY_STATUS = Object.freeze({
   processing: IMPORT_OUTCOMES.CHECKING,
   ready: IMPORT_OUTCOMES.READY,
@@ -53,8 +61,8 @@ async function startBulkUpload (redirect) {
  * How far the virus scan of a zip file has got.
  *
  * @param {string} uploadId
- * @returns {Promise<{code: string, fileId?: string, message?: string}>} One of
- *   `SCAN_OUTCOMES`. A clean file's `fileId` is what its batch is known by
+ * @returns {Promise<import('./upload-scan.js').ScanOutcome>} A clean file's
+ *   `fileId` is what its batch is known by
  * @throws {CdpUploaderError}
  */
 async function getScanProgress (uploadId) {
@@ -65,9 +73,7 @@ async function getScanProgress (uploadId) {
  * How far the API has got with importing a scanned zip file.
  *
  * @param {string} fileId - The zip file's, from `getScanProgress`
- * @returns {Promise<{code: string, batch?: import('./guide-batches.js').GuideBatch, counts?: {done: number, total: number}}>}
- *   One of `IMPORT_OUTCOMES`, with how many documents have been checked. The
- *   total is 0 until the manifest has been read
+ * @returns {Promise<ImportProgress>}
  * @throws {GuidanceApiError}
  */
 async function getImportProgress (fileId) {
