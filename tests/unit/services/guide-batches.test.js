@@ -1,25 +1,8 @@
 import { statusCodes } from '../../../src/constants/status-codes.js'
 
-import * as guideBatchesApi
-  from '../../../src/infra/guidance-api/guide-batches.js'
-import {
-  RESULTS,
-  checkingCountsOf,
-  conversionCountsOf,
-  convertGuides,
-  getBatch,
-  listBatches
-} from '../../../src/services/guide-batches.js'
-import {
-  batchConversionResponse,
-  batchGuideResponse,
-  batchProblemResponse,
-  guideBatchResponse,
-  guideBatchesResponse,
-  problemResponse,
-  processingErrorResponse,
-  processingResponse
-} from '../../fixtures/guidance-api.js'
+import * as batchApi from '../../../src/infra/guidance-api/guide-batches.js'
+import * as guideBatchesService from '../../../src/services/guide-batches.js'
+import * as guidanceApiFixtures from '../../fixtures/guidance-api.js'
 
 vi.mock('../../../src/infra/guidance-api/guide-batches.js')
 
@@ -43,20 +26,20 @@ function accepted (data) {
 }
 
 async function batchWith (guides) {
-  guideBatchesApi.getGuideBatch.mockResolvedValue(
-    ok(guideBatchResponse({ guides }))
+  batchApi.getGuideBatch.mockResolvedValue(
+    ok(guidanceApiFixtures.guideBatchResponse({ guides }))
   )
 
-  return getBatch('zip-1')
+  return guideBatchesService.getBatch('zip-1')
 }
 
 describe('guide-batches service', () => {
   test('lists the batches', async () => {
-    guideBatchesApi.listGuideBatches.mockResolvedValue(
-      ok(guideBatchesResponse())
+    batchApi.listGuideBatches.mockResolvedValue(
+      ok(guidanceApiFixtures.guideBatchesResponse())
     )
 
-    const batches = await listBatches()
+    const batches = await guideBatchesService.listBatches()
 
     expect(batches).toEqual([
       expect.objectContaining({
@@ -69,21 +52,27 @@ describe('guide-batches service', () => {
 
   describe('getBatch', () => {
     test('returns null for an unknown batch', async () => {
-      guideBatchesApi.getGuideBatch.mockResolvedValue(NOT_FOUND)
+      batchApi.getGuideBatch.mockResolvedValue(NOT_FOUND)
 
-      expect(await getBatch('zip-1')).toBeNull()
+      expect(await guideBatchesService.getBatch('zip-1')).toBeNull()
     })
 
     test('returns what stopped a batch', async () => {
       const problems = [
-        batchProblemResponse(),
-        batchProblemResponse({ code: 'invalid_zip', file: null, field: null })
+        guidanceApiFixtures.batchProblemResponse(),
+        guidanceApiFixtures.batchProblemResponse({
+          code: 'invalid_zip',
+          file: null,
+          field: null
+        })
       ]
-      guideBatchesApi.getGuideBatch.mockResolvedValue(
-        ok(guideBatchResponse({ status: 'failed', problems }))
+      batchApi.getGuideBatch.mockResolvedValue(
+        ok(
+          guidanceApiFixtures.guideBatchResponse({ status: 'failed', problems })
+        )
       )
 
-      const batch = await getBatch('zip-1')
+      const batch = await guideBatchesService.getBatch('zip-1')
 
       expect(batch).toMatchObject({
         fileId: 'zip-1',
@@ -102,7 +91,7 @@ describe('guide-batches service', () => {
       }
 
       const batch = await batchWith([
-        batchGuideResponse({ action: 'update', replaces })
+        guidanceApiFixtures.batchGuideResponse({ action: 'update', replaces })
       ])
 
       expect(batch.guides[0]).toMatchObject({
@@ -113,15 +102,17 @@ describe('guide-batches service', () => {
     })
 
     test('says where a document has pictures to replace', async () => {
-      const processing = processingResponse({
+      const processing = guidanceApiFixtures.processingResponse({
         status: 'failed',
-        error: processingErrorResponse({
+        error: guidanceApiFixtures.processingErrorResponse({
           code: 'unsupported_content',
-          problems: [problemResponse()]
+          problems: [guidanceApiFixtures.problemResponse()]
         })
       })
 
-      const batch = await batchWith([batchGuideResponse({ processing })])
+      const batch = await batchWith([
+        guidanceApiFixtures.batchGuideResponse({ processing })
+      ])
 
       expect(batch.guides[0]).toMatchObject({
         parsingStatus: 'failed',
@@ -143,7 +134,9 @@ describe('guide-batches service', () => {
     })
 
     test('gives a guide that is not staged no statuses', async () => {
-      const batch = await batchWith([batchGuideResponse({ processing: null })])
+      const batch = await batchWith([
+        guidanceApiFixtures.batchGuideResponse({ processing: null })
+      ])
 
       expect(batch.guides[0]).toMatchObject({
         parsingStatus: null,
@@ -161,13 +154,16 @@ describe('guide-batches service', () => {
     }
 
     test('sends only the user id and name', async () => {
-      guideBatchesApi.convertGuideBatch.mockResolvedValue(
-        accepted(batchConversionResponse())
+      batchApi.convertGuideBatch.mockResolvedValue(
+        accepted(guidanceApiFixtures.batchConversionResponse())
       )
 
-      await convertGuides('zip-1', { fileIds: ['file-1'], user })
+      await guideBatchesService.convertGuides('zip-1', {
+        fileIds: ['file-1'],
+        user
+      })
 
-      expect(guideBatchesApi.convertGuideBatch).toHaveBeenCalledWith('zip-1', {
+      expect(batchApi.convertGuideBatch).toHaveBeenCalledWith('zip-1', {
         fileIds: ['file-1'],
         convertedBy: { id: 'user-1', displayName: 'Ada Admin' }
       })
@@ -181,23 +177,25 @@ describe('guide-batches service', () => {
           message: 'Not the latest version'
         }
       ]
-      const processing = processingResponse({
+      const processing = guidanceApiFixtures.processingResponse({
         stage: 'save',
         status: 'pending'
       })
-      const batch = guideBatchResponse({
-        guides: [batchGuideResponse({ processing })]
+      const batch = guidanceApiFixtures.guideBatchResponse({
+        guides: [guidanceApiFixtures.batchGuideResponse({ processing })]
       })
-      guideBatchesApi.convertGuideBatch.mockResolvedValue(
-        accepted(batchConversionResponse({ batch, refused }))
+      batchApi.convertGuideBatch.mockResolvedValue(
+        accepted(
+          guidanceApiFixtures.batchConversionResponse({ batch, refused })
+        )
       )
 
-      const result = await convertGuides('zip-1', {
+      const result = await guideBatchesService.convertGuides('zip-1', {
         fileIds: ['file-1', 'file-2'],
         user
       })
 
-      expect(result.code).toBe(RESULTS.CONVERSION_STARTED)
+      expect(result.code).toBe(guideBatchesService.RESULTS.CONVERSION_STARTED)
       expect(result.refused).toEqual(refused)
       expect(result.batch.guides[0]).toMatchObject({
         parsingStatus: 'complete',
@@ -206,58 +204,96 @@ describe('guide-batches service', () => {
     })
 
     test.each([
-      ['an unknown batch', NOT_FOUND, RESULTS.BATCH_NOT_FOUND],
-      ['a batch that is not ready', CONFLICT, RESULTS.BATCH_NOT_READY]
+      [
+        'an unknown batch',
+        NOT_FOUND,
+        guideBatchesService.RESULTS.BATCH_NOT_FOUND
+      ],
+      [
+        'a batch that is not ready',
+        CONFLICT,
+        guideBatchesService.RESULTS.BATCH_NOT_READY
+      ]
     ])('reports %s', async (_case, response, code) => {
-      guideBatchesApi.convertGuideBatch.mockResolvedValue(response)
+      batchApi.convertGuideBatch.mockResolvedValue(response)
 
       expect(
-        await convertGuides('zip-1', { fileIds: ['file-1'], user })
+        await guideBatchesService.convertGuides('zip-1', {
+          fileIds: ['file-1'],
+          user
+        })
       ).toEqual({ code })
     })
   })
 
   test('counts the documents checked', async () => {
     const batch = await batchWith([
-      batchGuideResponse({
-        processing: processingResponse({ status: 'complete' })
+      guidanceApiFixtures.batchGuideResponse({
+        processing: guidanceApiFixtures.processingResponse({
+          status: 'complete'
+        })
       }),
-      batchGuideResponse({
-        processing: processingResponse({ status: 'failed' })
+      guidanceApiFixtures.batchGuideResponse({
+        processing: guidanceApiFixtures.processingResponse({ status: 'failed' })
       }),
-      batchGuideResponse({
-        processing: processingResponse({ status: 'in_progress' })
+      guidanceApiFixtures.batchGuideResponse({
+        processing: guidanceApiFixtures.processingResponse({
+          status: 'in_progress'
+        })
       }),
-      batchGuideResponse({ processing: null })
+      guidanceApiFixtures.batchGuideResponse({ processing: null })
     ])
 
-    expect(checkingCountsOf(batch)).toEqual({ done: 2, total: 4 })
+    expect(guideBatchesService.checkingCountsOf(batch)).toEqual({
+      done: 2,
+      total: 4
+    })
   })
 
   test('counts the chosen guides converted', async () => {
     const batch = await batchWith([
-      batchGuideResponse({ fileId: 'live', guideId: 'guide-1' }),
-      batchGuideResponse({
+      guidanceApiFixtures.batchGuideResponse({
+        fileId: 'live',
+        guideId: 'guide-1'
+      }),
+      guidanceApiFixtures.batchGuideResponse({
         fileId: 'failed',
-        processing: processingResponse({ stage: 'save', status: 'failed' })
+        processing: guidanceApiFixtures.processingResponse({
+          stage: 'save',
+          status: 'failed'
+        })
       }),
-      batchGuideResponse({
+      guidanceApiFixtures.batchGuideResponse({
         fileId: 'saving',
-        processing: processingResponse({ stage: 'save', status: 'in_progress' })
+        processing: guidanceApiFixtures.processingResponse({
+          stage: 'save',
+          status: 'in_progress'
+        })
       }),
-      batchGuideResponse({ fileId: 'not-chosen', guideId: 'guide-2' })
+      guidanceApiFixtures.batchGuideResponse({
+        fileId: 'not-chosen',
+        guideId: 'guide-2'
+      })
     ])
 
-    expect(conversionCountsOf(batch, ['live', 'failed', 'saving'])).toEqual({
+    expect(
+      guideBatchesService.conversionCountsOf(batch, [
+        'live',
+        'failed',
+        'saving'
+      ])
+    ).toEqual({
       done: 2,
       total: 3
     })
   })
 
   test('does not count a refused guide as converted', async () => {
-    const batch = await batchWith([batchGuideResponse({ fileId: 'refused' })])
+    const batch = await batchWith([
+      guidanceApiFixtures.batchGuideResponse({ fileId: 'refused' })
+    ])
 
-    expect(conversionCountsOf(batch, ['refused'])).toEqual({
+    expect(guideBatchesService.conversionCountsOf(batch, ['refused'])).toEqual({
       done: 0,
       total: 1
     })

@@ -1,11 +1,7 @@
 import { statusCodes } from '../../../../src/constants/status-codes.js'
 
 import { guidanceApiClient } from '../../../../src/infra/guidance-api/client.js'
-import {
-  convertGuideBatch,
-  getGuideBatch,
-  listGuideBatches
-} from '../../../../src/infra/guidance-api/guide-batches.js'
+import * as batchApi from '../../../../src/infra/guidance-api/guide-batches.js'
 
 vi.mock('../../../../src/infra/guidance-api/client.js', () => ({
   guidanceApiClient: { request: vi.fn() }
@@ -13,7 +9,7 @@ vi.mock('../../../../src/infra/guidance-api/client.js', () => ({
 
 describe('guide-batches infra', () => {
   test('lists the batches', async () => {
-    await listGuideBatches()
+    await batchApi.listGuideBatches()
 
     expect(guidanceApiClient.request).toHaveBeenCalledWith(
       '/guides/staging/batches'
@@ -21,7 +17,7 @@ describe('guide-batches infra', () => {
   })
 
   test('fetches a batch, expecting a 404', async () => {
-    await getGuideBatch('zip-1')
+    await batchApi.getGuideBatch('zip-1')
 
     expect(guidanceApiClient.request).toHaveBeenCalledWith(
       '/guides/staging/batches/zip-1',
@@ -37,7 +33,7 @@ describe('guide-batches infra', () => {
       convertedBy: { id: 'user-1', displayName: 'Ada Admin' }
     }
 
-    await convertGuideBatch('zip-1', conversion)
+    await batchApi.convertGuideBatch('zip-1', conversion)
 
     expect(guidanceApiClient.request).toHaveBeenCalledWith(
       '/guides/staging/batches/zip-1/conversions',
@@ -54,7 +50,7 @@ describe('guide-batches infra', () => {
   })
 
   test('encodes the file id', async () => {
-    await getGuideBatch('zip/1 a')
+    await batchApi.getGuideBatch('zip/1 a')
 
     expect(guidanceApiClient.request).toHaveBeenCalledWith(
       '/guides/staging/batches/zip%2F1%20a',
