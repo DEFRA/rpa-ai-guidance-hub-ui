@@ -26,6 +26,13 @@ const RESULTS = {
   UPLOAD_FAILED: 'uploadFailed' // rejected, empty, or unknown to cdp-uploader
 }
 
+/**
+ * @typedef {Object} UploadOutcome
+ * @property {string} code - One of `RESULTS`
+ * @property {string} [fileId] - Set once the file has scanned clean
+ * @property {{statusId: string, message?: string}} [failure] - Why it failed
+ */
+
 const FAILED_STATUS_BY_SCAN = Object.freeze({
   [SCAN_OUTCOMES.MISSING]: steps.STATUS_IDS.UPLOADER_MISSING,
   [SCAN_OUTCOMES.NO_FILE]: steps.STATUS_IDS.UPLOADER_NO_FILE,
@@ -162,7 +169,7 @@ async function _isFileSpent (upload, fileId) {
  * Report where the session's active upload has got to with cdp-uploader.
  *
  * @param {import('@hapi/hapi').Request} request
- * @returns {Promise<{code: string, failure?: {statusId: string, message?: string}, status?: import('../../services/uploader.js').UploadStatusModel|null}>}
+ * @returns {Promise<UploadOutcome & {status?: import('../../services/uploader.js').UploadStatusModel|null}>}
  *   `status` is the cdp-uploader status just fetched, so callers can hand it
  *   to `getGuideUploadProgress` rather than fetching it twice.
  */
@@ -294,7 +301,7 @@ async function _initiateGuideUpload () {
  * an empty form is a failure.
  *
  * @param {import('../../services/uploader.js').UploadStatusModel|null} status
- * @returns {{code: string, fileId?: string, failure?: {statusId: string, message?: string}}}
+ * @returns {UploadOutcome}
  */
 function _evaluateUploadStatus (status) {
   const outcome = scanOutcomeOf(status)

@@ -14,12 +14,17 @@ const SCAN_OUTCOMES = Object.freeze({
 })
 
 /**
+ * @typedef {Object} ScanOutcome
+ * @property {string} code - One of `SCAN_OUTCOMES`
+ * @property {string} [fileId] - Set for a clean file
+ * @property {string} [message] - cdp-uploader's reason for rejecting a file
+ */
+
+/**
  * Classify the cdp-uploader status of an upload that takes exactly one file.
  *
  * @param {import('./uploader.js').UploadStatusModel|null} status
- * @returns {{code: string, fileId?: string, message?: string}} One of
- *   `SCAN_OUTCOMES`, with the `fileId` of a clean file, or cdp-uploader's
- *   `message` for a rejected one
+ * @returns {ScanOutcome}
  */
 function scanOutcomeOf (status) {
   if (!status) {
