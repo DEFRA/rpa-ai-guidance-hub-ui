@@ -24,7 +24,8 @@ const IMPORT_OUTCOMES = Object.freeze({
  * @typedef {Object} ImportProgress
  * @property {string} code - One of `IMPORT_OUTCOMES`
  * @property {GuideBatch} [batch]
- * @property {ProgressCounts} [counts] - Documents checked. The total is 0 until the manifest has been read
+ * @property {ProgressCounts} [counts] - Documents checked. The total
+ *   is 0 until the manifest has been read
  */
 
 const OUTCOME_BY_STATUS = Object.freeze({
@@ -48,10 +49,12 @@ const ZIP_MIME_TYPES = [
  * @throws {CdpUploaderError}
  */
 async function startBulkUpload (redirect) {
+  const apiUrl = config.get('guidanceApi.baseUrl')
+
   const { uploadId } = await initiateUpload({
     redirect,
     s3Bucket: config.get('cdpUploader.sourceDocsBucket'),
-    callback: `${config.get('guidanceApi.baseUrl')}/guides/staging/batches/callback`,
+    callback: `${apiUrl}/guides/staging/batches/callback`,
     mimeTypes: ZIP_MIME_TYPES,
     maxFileSize: config.get('cdpUploader.bulkMaxFileSize')
   })

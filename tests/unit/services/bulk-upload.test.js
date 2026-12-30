@@ -2,7 +2,8 @@ import { config } from '../../../src/config/config.js'
 import { statusCodes } from '../../../src/constants/status-codes.js'
 
 import * as uploadsApi from '../../../src/infra/cdp-uploader/uploads.js'
-import * as guideBatchesApi from '../../../src/infra/guidance-api/guide-batches.js'
+import * as guideBatchesApi
+  from '../../../src/infra/guidance-api/guide-batches.js'
 import {
   IMPORT_OUTCOMES,
   getImportProgress,
@@ -10,13 +11,26 @@ import {
   startBulkUpload
 } from '../../../src/services/bulk-upload.js'
 import { SCAN_OUTCOMES } from '../../../src/services/upload-scan.js'
-import { completeFile, initiateUploadResponse, rejectedFile, uploadStatusResponse } from '../../fixtures/cdp-uploader.js'
-import { batchGuideResponse, guideBatchResponse, processingResponse } from '../../fixtures/guidance-api.js'
+import {
+  completeFile,
+  initiateUploadResponse,
+  rejectedFile,
+  uploadStatusResponse
+} from '../../fixtures/cdp-uploader.js'
+import {
+  batchGuideResponse,
+  guideBatchResponse,
+  processingResponse
+} from '../../fixtures/guidance-api.js'
 
 vi.mock('../../../src/infra/cdp-uploader/uploads.js')
 vi.mock('../../../src/infra/guidance-api/guide-batches.js')
 
-const NOT_FOUND = { ok: false, status: statusCodes.HTTP_STATUS_NOT_FOUND, data: null }
+const NOT_FOUND = {
+  ok: false,
+  status: statusCodes.HTTP_STATUS_NOT_FOUND,
+  data: null
+}
 
 function ok (data) {
   return { ok: true, status: statusCodes.HTTP_STATUS_OK, data }
@@ -27,7 +41,9 @@ describe('bulk-upload service', () => {
     const originalMaxFileSize = config.get('cdpUploader.bulkMaxFileSize')
 
     beforeEach(() => {
-      uploadsApi.initiateUpload.mockResolvedValue(ok(initiateUploadResponse({ uploadId: 'up-zip' })))
+      uploadsApi.initiateUpload.mockResolvedValue(
+        ok(initiateUploadResponse({ uploadId: 'up-zip' }))
+      )
     })
 
     afterEach(() => {
@@ -52,21 +68,34 @@ describe('bulk-upload service', () => {
 
       await startBulkUpload('/admin/guides/upload/checking')
 
-      expect(uploadsApi.initiateUpload).toHaveBeenCalledWith(expect.objectContaining({ maxFileSize: 1000 }))
+      expect(uploadsApi.initiateUpload).toHaveBeenCalledWith(
+        expect.objectContaining({ maxFileSize: 1000 })
+      )
     })
   })
 
   describe('getScanProgress', () => {
     test('gives the id of a clean zip file', async () => {
-      const form = { file: completeFile({ fileId: 'zip-1', filename: 'guides.zip' }) }
-      uploadsApi.getUploadStatus.mockResolvedValue(ok(uploadStatusResponse({ form })))
+      const form = {
+        file: completeFile({ fileId: 'zip-1', filename: 'guides.zip' })
+      }
+      uploadsApi.getUploadStatus.mockResolvedValue(
+        ok(uploadStatusResponse({ form }))
+      )
 
-      expect(await getScanProgress('up-zip')).toEqual({ code: SCAN_OUTCOMES.CLEAN, fileId: 'zip-1' })
+      expect(await getScanProgress('up-zip')).toEqual({
+        code: SCAN_OUTCOMES.CLEAN,
+        fileId: 'zip-1'
+      })
     })
 
     test('gives the reason a zip file was rejected', async () => {
-      const form = { file: rejectedFile({ errorMessage: 'The selected file must be a ZIP' }) }
-      uploadsApi.getUploadStatus.mockResolvedValue(ok(uploadStatusResponse({ form, numberOfRejectedFiles: 1 })))
+      const form = {
+        file: rejectedFile({ errorMessage: 'The selected file must be a ZIP' })
+      }
+      uploadsApi.getUploadStatus.mockResolvedValue(
+        ok(uploadStatusResponse({ form, numberOfRejectedFiles: 1 }))
+      )
 
       expect(await getScanProgress('up-zip')).toEqual({
         code: SCAN_OUTCOMES.REJECTED,
@@ -77,7 +106,9 @@ describe('bulk-upload service', () => {
     test('reports an unknown upload', async () => {
       uploadsApi.getUploadStatus.mockResolvedValue(NOT_FOUND)
 
-      expect(await getScanProgress('up-zip')).toEqual({ code: SCAN_OUTCOMES.MISSING })
+      expect(await getScanProgress('up-zip')).toEqual({
+        code: SCAN_OUTCOMES.MISSING
+      })
     })
   })
 
@@ -85,12 +116,19 @@ describe('bulk-upload service', () => {
     test('reports a batch the API does not have', async () => {
       guideBatchesApi.getGuideBatch.mockResolvedValue(NOT_FOUND)
 
-      expect(await getImportProgress('zip-1')).toEqual({ code: IMPORT_OUTCOMES.NOT_FOUND })
+      expect(await getImportProgress('zip-1')).toEqual({
+        code: IMPORT_OUTCOMES.NOT_FOUND
+      })
     })
 
     test('counts the documents checked so far', async () => {
-      const guides = [batchGuideResponse(), batchGuideResponse({ processing: processingResponse() })]
-      guideBatchesApi.getGuideBatch.mockResolvedValue(ok(guideBatchResponse({ status: 'processing', guides })))
+      const guides = [
+        batchGuideResponse(),
+        batchGuideResponse({ processing: processingResponse() })
+      ]
+      guideBatchesApi.getGuideBatch.mockResolvedValue(
+        ok(guideBatchResponse({ status: 'processing', guides }))
+      )
 
       expect(await getImportProgress('zip-1')).toMatchObject({
         code: IMPORT_OUTCOMES.CHECKING,
@@ -102,9 +140,14 @@ describe('bulk-upload service', () => {
       ['ready', IMPORT_OUTCOMES.READY],
       ['failed', IMPORT_OUTCOMES.FAILED]
     ])('returns a %s batch', async (status, code) => {
-      guideBatchesApi.getGuideBatch.mockResolvedValue(ok(guideBatchResponse({ status })))
+      guideBatchesApi.getGuideBatch.mockResolvedValue(
+        ok(guideBatchResponse({ status }))
+      )
 
-      expect(await getImportProgress('zip-1')).toMatchObject({ code, batch: { fileId: 'zip-1', status } })
+      expect(await getImportProgress('zip-1')).toMatchObject({
+        code,
+        batch: { fileId: 'zip-1', status }
+      })
     })
   })
 })
