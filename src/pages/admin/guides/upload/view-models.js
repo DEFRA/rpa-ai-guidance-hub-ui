@@ -36,7 +36,6 @@ class BulkUploadViewModel {
     this.formUrl = `${CDP_UPLOADER_BROWSER_URL}/${uploadId}`
     this.maxMegabytes = Math.floor(maxBytes / BYTES_IN_A_MEGABYTE)
     this.errorMessage = errorMessage
-    this.errorList = []
 
     if (errorMessage) {
       this.errorList = [{ text: errorMessage, href: `#${FILE_FIELD_ID}` }]
@@ -48,6 +47,7 @@ class BulkUploadViewModel {
   page = 'upload guides in bulk'
   fileFieldId = FILE_FIELD_ID
   exampleManifest = EXAMPLE_MANIFEST
+  errorList = []
 }
 
 export {

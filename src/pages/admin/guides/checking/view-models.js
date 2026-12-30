@@ -4,8 +4,8 @@ import { UPLOAD_URL } from '../urls.js'
 
 const CHECKING_VIEW = 'admin/guides/checking/page.njk'
 
-// A batch can have 100 documents, checked one at a time.
-const POLL_LIMIT_MS = 30 * 60 * 1000
+// 30 minutes: a batch can have 100 documents, checked one at a time.
+const POLL_LIMIT_MS = 1800000
 
 /**
  * View model for the "Checking your upload" page.
