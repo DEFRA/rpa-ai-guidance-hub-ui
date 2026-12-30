@@ -154,8 +154,8 @@ async function convertGuides (fileId, options) {
   }
 
   const { batch, refused } = res.data
-  const refusedIds = refused.map((guide) => guide.fileId)
-  const isAnyStarted = fileIds.some((id) => !refusedIds.includes(id))
+  const refusedIds = new Set(refused.map((guide) => guide.fileId))
+  const isAnyStarted = fileIds.some((id) => !refusedIds.has(id))
 
   return {
     code: isAnyStarted ? RESULTS.CONVERSION_STARTED : RESULTS.NOTHING_STARTED,
