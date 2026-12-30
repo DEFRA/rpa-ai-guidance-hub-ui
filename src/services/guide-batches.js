@@ -3,6 +3,16 @@ import * as guideBatchesApi from '../infra/guidance-api/guide-batches.js'
 import { toStatuses } from './staged-documents.js'
 
 /**
+ * The guide a batch's guide is a new version of.
+ *
+ * @typedef {Object} ReplacedGuide
+ * @property {string} guideId
+ * @property {string} versionId
+ * @property {string|null} title
+ * @property {string|null} versionNumber
+ */
+
+/**
  * A guide in a batch, with the parse and save statuses of a
  * `StagedDocumentStatusModel`. The statuses are null until its document is
  * staged, and once that has expired.
@@ -15,9 +25,18 @@ import { toStatuses } from './staged-documents.js'
  * @property {string} sourceLink
  * @property {Object} metadata
  * @property {string} action - 'new' | 'update' | 'already_held'
- * @property {{guideId: string, versionId: string, title: string|null, versionNumber: string|null}|null} replaces
- *   - The guide it is a new version of
+ * @property {ReplacedGuide|null} replaces - Null for a new guide
  * @property {string|null} guideId - The guide it was saved as, once it is live
+ */
+
+/**
+ * Something wrong with a zip file or its manifest.
+ *
+ * @typedef {Object} BatchProblem
+ * @property {string} code
+ * @property {string} message
+ * @property {string|null} file
+ * @property {string|null} field
  */
 
 /**
@@ -29,7 +48,7 @@ import { toStatuses } from './staged-documents.js'
  * @property {string} createdAt
  * @property {string} expiresAt
  * @property {BatchGuide[]} guides
- * @property {Array<{code: string, message: string, file: string|null, field: string|null}>} problems
+ * @property {BatchProblem[]} problems
  */
 
 /**
@@ -45,11 +64,29 @@ import { toStatuses } from './staged-documents.js'
  */
 
 /**
+ * @typedef {Object} RefusedGuide
+ * @property {string} fileId
+ * @property {string} reason
+ * @property {string} message
+ */
+
+/**
+ * @typedef {Object} ConversionOptions
+ * @property {string[]} fileIds - The chosen guides'
+ * @property {Person} user - The signed-in user's profile
+ */
+
+/**
+ * @typedef {Object} Person
+ * @property {string} id
+ * @property {string} displayName
+ */
+
+/**
  * @typedef {Object} ConversionResult
  * @property {string} code - One of `RESULTS`
  * @property {GuideBatch} [batch] - Set once the conversion has started
- * @property {Array<{fileId: string, reason: string, message: string}>} [refused]
- *   - The guides not converted. The API does not keep the reasons
+ * @property {RefusedGuide[]} [refused] - The API does not keep the reasons
  */
 
 /**
@@ -112,10 +149,7 @@ async function getBatch (fileId) {
  * conversion finishes.
  *
  * @param {string} fileId - The zip file's
- * @param {Object} options
- * @param {string[]} options.fileIds - The chosen guides'
- * @param {{id: string, displayName: string}} options.user - The signed-in
- *   user's profile
+ * @param {ConversionOptions} options
  * @returns {Promise<ConversionResult>}
  * @throws {GuidanceApiError}
  */
