@@ -359,6 +359,12 @@ const config = convict({
       format: Number,
       default: 5000,
       env: 'CDP_UPLOADER_REQUEST_TIMEOUT'
+    },
+    bulkMaxFileSize: {
+      doc: 'Largest zip file of guides, in bytes, that can be uploaded in bulk',
+      format: 'nat',
+      default: 500 * 1000 * 1000,
+      env: 'CDP_UPLOADER_BULK_MAX_FILE_SIZE'
     }
   },
   featureFlags: {

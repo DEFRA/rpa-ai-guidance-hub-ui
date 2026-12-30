@@ -260,6 +260,28 @@ describe('#config', () => {
     })
   })
 
+  describe('#cdpUploader.bulkMaxFileSize', () => {
+    afterEach(() => {
+      vi.unstubAllEnvs()
+      vi.resetModules()
+    })
+
+    test('defaults to 500MB', async () => {
+      const { config } = await import('../../../src/config/config.js')
+
+      expect(config.get('cdpUploader.bulkMaxFileSize')).toBe(500000000)
+    })
+
+    test('is set by CDP_UPLOADER_BULK_MAX_FILE_SIZE', async () => {
+      vi.stubEnv('CDP_UPLOADER_BULK_MAX_FILE_SIZE', '250000000')
+      vi.resetModules()
+
+      const { config } = await import('../../../src/config/config.js')
+
+      expect(config.get('cdpUploader.bulkMaxFileSize')).toBe(250000000)
+    })
+  })
+
   describe('#googleTagManager.containerId', () => {
     afterEach(() => {
       vi.unstubAllEnvs()
