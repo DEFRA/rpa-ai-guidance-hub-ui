@@ -3,8 +3,9 @@
  *
  * Periodically fetches the panel's `data-poll-url` and updates the progress
  * bar, label and messages until the server reports completion or an error,
- * or the poll has run for longer than MAX_POLL_DURATION_MS. Uses chained
- * `setTimeout` calls so requests never overlap.
+ * or the poll has run for longer than the panel's `data-poll-limit-ms`, or
+ * DEFAULT_POLL_LIMIT_MS without one. Uses chained `setTimeout` calls so
+ * requests never overlap.
  *
  * The page never moves on by itself: once the server reports completion it
  * shows the panel's link, for the user to follow in their own time.
@@ -14,7 +15,7 @@ import { MIME_TYPES } from '../../constants/mime-types.js'
 
 const START_DELAY_MS = 1000
 const POLL_INTERVAL_MS = 5000
-const MAX_POLL_DURATION_MS = 2 * 60 * 1000
+const DEFAULT_POLL_LIMIT_MS = 2 * 60 * 1000
 // The polling limit is only checked between requests, so a request that hangs
 // is given up after this, and polled again.
 const REQUEST_TIMEOUT_MS = 3000
@@ -68,7 +69,8 @@ function _setupPolling (panel) {
     return
   }
 
-  const deadline = Date.now() + MAX_POLL_DURATION_MS
+  const limit = Number(panel.dataset.pollLimitMs) || DEFAULT_POLL_LIMIT_MS
+  const deadline = Date.now() + limit
 
   setTimeout(() => _poll(panel, deadline), START_DELAY_MS)
 }

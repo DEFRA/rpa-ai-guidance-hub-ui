@@ -1,0 +1,14 @@
+{% extends "common/layout.njk" %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds app-content">
+      <h1 class="govuk-heading-l">We cannot find this upload</h1>
+
+      <p class="govuk-body">It may have expired. We keep an upload for 24 hours, then you need to upload the zip file again.</p>
+
+      {{ govukButton({ text: "Upload the zip file again", href: uploadUrl }) }}
+    </div>
+  </div>
+{% endblock %}

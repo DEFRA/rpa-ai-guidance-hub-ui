@@ -1,0 +1,69 @@
+{% extends "common/layout.njk" %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
+
+{% block head %}
+  {{ super() }}
+  <style nonce="{{ cspNonce.style }}" data-progress-style>
+    #checking-progress-bar {
+      --progress-width: {{ percentage }}%;
+    }
+  </style>
+{% endblock %}
+
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds app-content">
+      <div data-module="app-progress" data-poll-url="{{ pollUrl }}" data-poll-limit-ms="{{ pollLimitMs }}">
+
+        <div data-progress-error{% if not isError %} hidden{% endif %}>
+          {% set errorSummaryHtml %}
+            <span data-progress-error-message>{{ errorMessage }}</span><br>
+            <span data-progress-error-detail hidden></span>
+          {% endset %}
+
+          {{ govukErrorSummary({
+            titleText: "There is a problem",
+            descriptionHtml: errorSummaryHtml
+          }) }}
+        </div>
+
+        <h1 class="govuk-heading-l">Checking your upload</h1>
+
+        <p class="govuk-body" data-progress-intro{% if isError %} hidden{% endif %}>We scan the zip file for viruses, then check the manifest and each document. A large upload can take several minutes.</p>
+
+        <div class="app-progress{{ ' app-progress--error' if isError }}">
+          <p class="app-progress__status" id="checking-status-label" data-progress-label role="status">{{ label }}</p>
+          <div class="app-progress__track" role="progressbar" aria-labelledby="checking-status-label" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ percentage }}">
+            <div id="checking-progress-bar" class="app-progress__bar{{ ' app-progress__bar--error' if isError }}" data-progress-bar></div>
+          </div>
+        </div>
+
+        {# The link is for when the page cannot update itself, as without JavaScript. #}
+        <p class="govuk-body" data-progress-waiting{% if isComplete or isError %} hidden{% endif %}>
+          You can leave this page and come back to it at the same address. If nothing happens, <a class="govuk-link" href="{{ checkUrl }}">check progress</a>.
+        </p>
+
+        {# Disabled until the problems pages are built. #}
+        <div data-progress-problems{% if not isError %} hidden{% endif %}>
+          <p class="govuk-body">Nothing in this upload can be published until they are fixed.</p>
+          {{ govukButton({ text: "See what needs fixing", disabled: true }) }}
+          <p class="govuk-body"><a class="govuk-link" href="{{ uploadUrl }}">Upload a new zip file</a></p>
+        </div>
+
+        <div data-progress-upload-again hidden>
+          {{ govukButton({ text: "Upload a new zip file", href: uploadUrl }) }}
+        </div>
+
+        {# Disabled until the review page is built. #}
+        <div data-progress-complete{% if not isComplete %} hidden{% endif %}>
+          {{ govukButton({ text: "Review guides", disabled: true }) }}
+        </div>
+
+        <p class="govuk-body" data-progress-timeout hidden>
+          This is taking longer than expected. <a class="govuk-link" href="{{ checkUrl }}">Refresh the page</a> to check again.
+        </p>
+      </div>
+    </div>
+  </div>
+{% endblock %}

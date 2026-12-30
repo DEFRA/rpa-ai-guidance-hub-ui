@@ -37,12 +37,12 @@ describe('bulk-upload service', () => {
 
     test('asks for one zip file, delivered to the batch callback', async () => {
       const uploadId = await bulkUploadService.startBulkUpload(
-        '/admin/guides/upload/checking'
+        '/admin/guides/upload/processing'
       )
 
       expect(uploadId).toBe('up-zip')
       expect(uploadsApi.initiateUpload).toHaveBeenCalledWith({
-        redirect: '/admin/guides/upload/checking',
+        redirect: '/admin/guides/upload/processing',
         s3Bucket: 'rpa-ai-guidance-hub-source-docs',
         callback: 'http://localhost:3001/guides/staging/batches/callback',
         mimeTypes: ['application/zip', 'application/x-zip-compressed'],
@@ -53,7 +53,7 @@ describe('bulk-upload service', () => {
     test('sends the configured size limit', async () => {
       config.set('cdpUploader.bulkMaxFileSize', 1000)
 
-      await bulkUploadService.startBulkUpload('/admin/guides/upload/checking')
+      await bulkUploadService.startBulkUpload('/admin/guides/upload/processing')
 
       expect(uploadsApi.initiateUpload).toHaveBeenCalledWith(
         expect.objectContaining({ maxFileSize: 1000 })
@@ -82,6 +82,7 @@ describe('bulk-upload service', () => {
     test('gives the reason a zip file was rejected', async () => {
       const form = {
         file: cdpUploaderFixtures.rejectedFile({
+          errorCode: 'FILE_INVALID_TYPE',
           errorMessage: 'The selected file must be a ZIP'
         })
       }
@@ -96,7 +97,8 @@ describe('bulk-upload service', () => {
 
       expect(await bulkUploadService.getScanProgress('up-zip')).toEqual({
         code: SCAN_OUTCOMES.REJECTED,
-        message: 'The selected file must be a ZIP'
+        message: 'The selected file must be a ZIP',
+        errorCode: 'FILE_INVALID_TYPE'
       })
     })
 

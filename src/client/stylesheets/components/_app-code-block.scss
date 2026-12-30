@@ -1,0 +1,12 @@
+@use '../variables/colours' as *;
+
+// Long lines wrap, so the block never needs to scroll.
+.app-code-block {
+  padding: 15px;
+  margin: 0;
+  background-color: $govuk-light-grey;
+  font-size: 16px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}

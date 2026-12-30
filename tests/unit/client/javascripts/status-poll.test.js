@@ -86,6 +86,44 @@ describe('initPolling', () => {
     expect(window.fetch).toHaveBeenCalledTimes(1)
   })
 
+  describe('while the status is unfinished', () => {
+    const THREE_MINUTES_MS = 3 * 60 * 1000
+
+    beforeEach(() => {
+      document.querySelector('[data-poll-url]').insertAdjacentHTML(
+        'beforeend',
+        '<p data-progress-timeout hidden>This is taking a while</p>'
+      )
+      answerStatus({
+        percentage: 50,
+        label: 'Checking documents',
+        isComplete: false,
+        isError: false
+      })
+    })
+
+    test('gives up after 2 minutes', async () => {
+      initPolling()
+      await vi.advanceTimersByTimeAsync(THREE_MINUTES_MS)
+
+      expect(document.querySelector('[data-progress-timeout]')).toBeVisible()
+    })
+
+    test('keeps to the limit on the page', async () => {
+      document.querySelector('[data-poll-url]').dataset.pollLimitMs = '240000'
+
+      initPolling()
+      await vi.advanceTimersByTimeAsync(THREE_MINUTES_MS)
+
+      expect(document.querySelector('[data-progress-timeout]'))
+        .not.toBeVisible()
+
+      await vi.advanceTimersByTimeAsync(THREE_MINUTES_MS)
+
+      expect(document.querySelector('[data-progress-timeout]')).toBeVisible()
+    })
+  })
+
   describe('when the page offers a retry', () => {
     beforeEach(() => {
       document.querySelector('[data-poll-url]').insertAdjacentHTML('beforeend', `

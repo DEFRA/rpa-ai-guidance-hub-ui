@@ -15,6 +15,11 @@ import {
 
 const ADMIN_ROUTES = [
   ['GET', '/admin/guides'],
+  ['GET', '/admin/guides/batches/{fileId}'],
+  ['GET', '/admin/guides/batches/{fileId}/status'],
+  ['GET', '/admin/guides/upload'],
+  ['GET', '/admin/guides/upload/processing'],
+  ['GET', '/admin/guides/upload/processing/status'],
   ['GET', '/admin/search-index'],
   ['GET', '/admin/search-index/rebuild'],
   ['POST', '/admin/search-index/rebuild'],

@@ -126,8 +126,24 @@ const PROBLEMS_PAGE_MESSAGES = Object.freeze({
   help: 'If you still need help, contact the support team.'
 })
 
+const CHECKING_MESSAGES = Object.freeze({
+  scanning: 'Scanning for viruses',
+  readingManifest: 'Checking the manifest',
+  checked: 'All documents checked',
+  problems: 'There are problems with this upload',
+  problemsLabel: 'Problems found',
+  rejectedLabel: 'File rejected',
+  notUploaded: 'The selected file could not be uploaded. Try again.',
+  noFile: 'Select a zip file to upload',
+  wrongType: 'The selected file must be a .zip file',
+  expired: 'We cannot find this upload',
+  expiredDetail: 'It may have expired. Upload the zip file again.',
+  expiredLabel: 'Upload not found'
+})
+
 export {
   BOOKMARK_MESSAGES,
+  CHECKING_MESSAGES,
   CONVERSION_MESSAGES,
   FAILURE_MESSAGES,
   HEADING_BOOKMARK_MESSAGES,
