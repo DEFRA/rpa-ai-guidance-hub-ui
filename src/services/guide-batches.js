@@ -81,7 +81,7 @@ import { toStatuses } from './staged-documents.js'
 /**
  * @typedef {Object} ConversionResult
  * @property {string} code - One of `RESULTS`
- * @property {GuideBatch} [batch] - Set once the conversion has started
+ * @property {GuideBatch} [batch] - Set unless it was not found or not ready
  * @property {RefusedGuide[]} [refused] - The API does not keep the reasons
  */
 
@@ -93,6 +93,7 @@ import { toStatuses } from './staged-documents.js'
 
 const RESULTS = Object.freeze({
   CONVERSION_STARTED: 'conversionStarted',
+  NOTHING_STARTED: 'nothingStarted', // every guide chosen was refused
   BATCH_NOT_FOUND: 'batchNotFound', // expired, or never uploaded
   BATCH_NOT_READY: 'batchNotReady'
 })
@@ -165,10 +166,14 @@ async function convertGuides (fileId, options) {
     return { code: RESULTS.BATCH_NOT_READY }
   }
 
+  const { batch, refused } = res.data
+  const refusedIds = refused.map((guide) => guide.fileId)
+  const isAnyStarted = fileIds.some((id) => !refusedIds.includes(id))
+
   return {
-    code: RESULTS.CONVERSION_STARTED,
-    batch: _toBatch(res.data.batch),
-    refused: res.data.refused
+    code: isAnyStarted ? RESULTS.CONVERSION_STARTED : RESULTS.NOTHING_STARTED,
+    batch: _toBatch(batch),
+    refused
   }
 }
 

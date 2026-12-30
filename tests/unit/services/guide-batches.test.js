@@ -203,6 +203,30 @@ describe('guide-batches service', () => {
       })
     })
 
+    test('reports when every guide is refused', async () => {
+      const refused = [
+        {
+          fileId: 'file-1',
+          reason: 'expired',
+          message: 'File file-1 is not staged'
+        }
+      ]
+      batchApi.convertGuideBatch.mockResolvedValue(
+        accepted(guidanceApiFixtures.batchConversionResponse({ refused }))
+      )
+
+      const result = await guideBatchesService.convertGuides('zip-1', {
+        fileIds: ['file-1'],
+        user
+      })
+
+      expect(result).toMatchObject({
+        code: guideBatchesService.RESULTS.NOTHING_STARTED,
+        batch: { fileId: 'zip-1' },
+        refused
+      })
+    })
+
     test.each([
       [
         'an unknown batch',
