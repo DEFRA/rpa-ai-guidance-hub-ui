@@ -32,6 +32,32 @@ import { toStatuses } from './staged-documents.js'
  * @property {Array<{code: string, message: string, file: string|null, field: string|null}>} problems
  */
 
+/**
+ * A batch as it is listed, without its guides.
+ *
+ * @typedef {Object} GuideBatchSummary
+ * @property {string} fileId - The zip file's
+ * @property {string} status - As a `GuideBatch` has it
+ * @property {string} createdAt
+ * @property {string} expiresAt
+ * @property {number} guideCount
+ * @property {number} problemCount
+ */
+
+/**
+ * @typedef {Object} ConversionResult
+ * @property {string} code - One of `RESULTS`
+ * @property {GuideBatch} [batch] - Set once the conversion has started
+ * @property {Array<{fileId: string, reason: string, message: string}>} [refused]
+ *   - The guides not converted. The API does not keep the reasons
+ */
+
+/**
+ * @typedef {Object} ProgressCounts
+ * @property {number} done
+ * @property {number} total
+ */
+
 const RESULTS = Object.freeze({
   CONVERSION_STARTED: 'conversionStarted',
   BATCH_NOT_FOUND: 'batchNotFound', // expired, or never uploaded
@@ -56,7 +82,7 @@ const CHECKED_STATUSES = new Set(['complete', 'failed'])
 /**
  * The batches that have not expired, newest first, without their guides.
  *
- * @returns {Promise<Array<{fileId: string, status: string, createdAt: string, expiresAt: string, guideCount: number, problemCount: number}>>}
+ * @returns {Promise<GuideBatchSummary[]>}
  * @throws {GuidanceApiError}
  */
 async function listBatches () {
@@ -90,8 +116,7 @@ async function getBatch (fileId) {
  * @param {string[]} options.fileIds - The chosen guides'
  * @param {{id: string, displayName: string}} options.user - The signed-in
  *   user's profile
- * @returns {Promise<{code: string, batch?: GuideBatch, refused?: Array<{fileId: string, reason: string, message: string}>}>}
- *   One of `RESULTS`. The API does not keep the reasons in `refused`
+ * @returns {Promise<ConversionResult>}
  * @throws {GuidanceApiError}
  */
 async function convertGuides (fileId, options) {
@@ -121,7 +146,7 @@ async function convertGuides (fileId, options) {
  * How many of a batch's documents have been checked.
  *
  * @param {GuideBatch} batch
- * @returns {{done: number, total: number}}
+ * @returns {ProgressCounts}
  */
 function checkingCountsOf (batch) {
   const checked = batch.guides.filter((guide) => CHECKED_STATUSES.has(guide.parsingStatus))
@@ -135,7 +160,7 @@ function checkingCountsOf (batch) {
  * @param {GuideBatch} batch
  * @param {string[]} fileIds - The chosen guides', without those refused: a
  *   refused guide may never finish
- * @returns {{done: number, total: number}}
+ * @returns {ProgressCounts}
  */
 function conversionCountsOf (batch, fileIds) {
   const chosen = batch.guides.filter((guide) => fileIds.includes(guide.fileId))
