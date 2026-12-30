@@ -20,6 +20,7 @@ const SCAN_OUTCOMES = Object.freeze({
  * @property {string} code - One of `SCAN_OUTCOMES`
  * @property {string} [fileId] - Set for a clean file
  * @property {string} [message] - cdp-uploader's reason for rejecting a file
+ * @property {string} [errorCode] - cdp-uploader's code for that reason
  */
 
 /**
@@ -48,7 +49,11 @@ function scanOutcomeOf (status) {
   }
 
   if (status.hasRejectedFiles) {
-    return { code: SCAN_OUTCOMES.REJECTED, message: file.error?.message }
+    return {
+      code: SCAN_OUTCOMES.REJECTED,
+      message: file.error?.message,
+      errorCode: file.error?.code
+    }
   }
 
   return { code: SCAN_OUTCOMES.CLEAN, fileId: file.fileId }

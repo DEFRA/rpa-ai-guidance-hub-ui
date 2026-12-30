@@ -60,7 +60,8 @@ test('gives the reason a file was rejected', () => {
 
   expect(uploadScan.scanOutcomeOf(status)).toEqual({
     code: uploadScan.SCAN_OUTCOMES.REJECTED,
-    message: 'The selected file contains a virus'
+    message: 'The selected file contains a virus',
+    errorCode: 'FILE_VIRUS'
   })
 })
 
@@ -72,7 +73,8 @@ test('reports a rejected file that has no reason', () => {
 
   expect(uploadScan.scanOutcomeOf(status)).toEqual({
     code: uploadScan.SCAN_OUTCOMES.REJECTED,
-    message: undefined
+    message: undefined,
+    errorCode: undefined
   })
 })
 

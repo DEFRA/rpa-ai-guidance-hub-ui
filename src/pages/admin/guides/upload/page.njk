@@ -1,0 +1,71 @@
+{% extends "common/layout.njk" %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/details/macro.njk" import govukDetails %}
+{% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
+{% from "govuk/components/file-upload/macro.njk" import govukFileUpload %}
+
+{% block beforeContent %}
+  <a class="govuk-back-link" href="/admin/guides">Back</a>
+{% endblock %}
+
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds app-content">
+      {% if errorList.length %}
+        {{ govukErrorSummary({
+          titleText: "There is a problem",
+          errorList: errorList
+        }) }}
+      {% endif %}
+
+      <h1 class="govuk-heading-l">Upload guides in bulk</h1>
+
+      <p class="govuk-body">Add or update many guides at once. Upload one zip file that holds the Word documents and a manifest of their details. Nothing is published until you have checked it.</p>
+
+      <form class="app-upload-panel" action="{{ formUrl }}" method="post" enctype="multipart/form-data">
+        {{ govukFileUpload({
+          id: fileFieldId,
+          name: "guidesZipFile",
+          label: {
+            text: "Upload a zip file",
+            classes: "govuk-label--m"
+          },
+          hint: {
+            text: "One .zip file with up to 100 guides in it, " + maxMegabytes + "MB in total. Each document can be up to 100MB."
+          },
+          errorMessage: { text: errorMessage } if errorMessage,
+          attributes: {
+            accept: ".zip,application/zip,application/x-zip-compressed"
+          },
+          javascript: true
+        }) }}
+
+        {{ govukButton({ text: "Upload", preventDoubleClick: true }) }}
+      </form>
+
+      {% set zipFileHtml %}
+        <ul class="govuk-list govuk-list--bullet">
+          <li>each guide as a Word document (.docx)</li>
+          <li>one file called manifest.json, which lists every document and its details</li>
+        </ul>
+        <p class="govuk-body">Details that guides share can be given once, as defaults. If a guide has the same SharePoint link as one in the hub, it becomes a new version of that guide.</p>
+        <p class="govuk-body govuk-!-font-weight-bold">Example manifest.json</p>
+        <pre class="app-code-block"><code>{{ exampleManifest }}</code></pre>
+      {% endset %}
+
+      {{ govukDetails({
+        summaryText: "What to put in the zip file",
+        html: zipFileHtml
+      }) }}
+
+      <h2 class="govuk-heading-m">What happens next</h2>
+
+      <ol class="govuk-list govuk-list--number">
+        <li>We scan the zip file for viruses.</li>
+        <li>We check the manifest and every document.</li>
+        <li>You review the guides and choose which to publish.</li>
+        <li>The guides you choose go live in the hub.</li>
+      </ol>
+    </div>
+  </div>
+{% endblock %}
