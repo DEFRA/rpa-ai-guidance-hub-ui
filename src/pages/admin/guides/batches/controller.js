@@ -7,7 +7,8 @@ import { checkImport } from './check-import.js'
 /** @import { Request, ResponseObject, ResponseToolkit } from '@hapi/hapi' */
 
 /**
- * Follow a scanned zip file while the API checks it.
+ * Follow a scanned zip file while the API checks it. One with problems leads
+ * on to them.
  *
  * @param {Request} request
  * @param {ResponseToolkit} h
@@ -19,6 +20,10 @@ async function getBatchPage (request, h) {
 
   if (isExpired) {
     return expiredPage(h)
+  }
+
+  if (progress.problemsUrl) {
+    return h.redirect(progress.problemsUrl)
   }
 
   return h

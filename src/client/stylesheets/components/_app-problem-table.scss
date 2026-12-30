@@ -1,0 +1,14 @@
+.app-problem-table {
+  .govuk-table__header,
+  .govuk-table__cell {
+    overflow-wrap: anywhere;
+  }
+
+  .govuk-table__body .govuk-table__header {
+    font-weight: 400;
+  }
+}
+
+.app-file-name {
+  overflow-wrap: anywhere;
+}

@@ -3,6 +3,7 @@ import { expiredProgress, importProgressOf } from '../checking/progress.js'
 import { isAwaitingPickUp } from '../session.js'
 
 /** @import { Request } from '@hapi/hapi' */
+/** @import { ImportProgress } from '../../../../services/bulk-upload.js' */
 /** @import { CheckingProgress } from '../checking/progress.js' */
 
 const { IMPORT_OUTCOMES } = bulkUploadService
@@ -10,6 +11,7 @@ const { IMPORT_OUTCOMES } = bulkUploadService
 /**
  * @typedef {Object} ImportCheck
  * @property {boolean} isExpired - Expired, or never uploaded
+ * @property {ImportProgress} imported
  * @property {CheckingProgress} progress
  */
 
@@ -27,10 +29,14 @@ async function checkImport (request, fileId) {
   const isMissing = imported.code === IMPORT_OUTCOMES.NOT_FOUND
 
   if (isMissing && !isAwaitingPickUp(request, fileId)) {
-    return { isExpired: true, progress: expiredProgress() }
+    return { isExpired: true, imported, progress: expiredProgress() }
   }
 
-  return { isExpired: false, progress: importProgressOf(fileId, imported) }
+  return {
+    isExpired: false,
+    imported,
+    progress: importProgressOf(fileId, imported)
+  }
 }
 
 export {

@@ -1,0 +1,17 @@
+{% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
+
+{% macro problemCard(params) %}
+  <section class="app-problem-card" aria-labelledby="{{ params.id }}-heading">
+    <svg class="app-problem-card__icon" viewBox="0 0 30 30" width="25" height="25" aria-hidden="true" focusable="false">
+      <path d="M9 1h12l8 8v12l-8 8H9l-8-8V9z" fill="currentColor"></path>
+      <path d="M10 10l10 10M20 10L10 20" stroke="#ffffff" stroke-width="3" stroke-linecap="round"></path>
+    </svg>
+    <div class="app-problem-card__content">
+      <h2 class="govuk-heading-s app-problem-card__heading" id="{{ params.id }}-heading">{{ params.heading }}</h2>
+      {{ govukSummaryList({
+        classes: "app-problem-card__rows",
+        rows: params.rows
+      }) }}
+    </div>
+  </section>
+{% endmacro %}

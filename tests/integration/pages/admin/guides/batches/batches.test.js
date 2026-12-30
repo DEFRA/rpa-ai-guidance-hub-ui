@@ -7,7 +7,7 @@ import { createServer } from '../../../../../../src/server/server.js'
 import * as guidanceApiFixtures from '../../../../../fixtures/guidance-api.js'
 import { CHECKING_MESSAGES } from '../../../../../fixtures/messages.js'
 import * as bulkUpload from '../../../../helpers/bulk-upload.js'
-import { errorSummaryOf, pageOf } from '../../../../helpers/page.js'
+import { pageOf } from '../../../../helpers/page.js'
 
 const BATCH_URL = `/admin/guides/batches/${bulkUpload.ZIP_FILE_ID}`
 const STATUS_URL = `${BATCH_URL}/status`
@@ -47,7 +47,7 @@ describe('Bulk upload checking page', () => {
     nock.cleanAll()
   })
 
-  test.each([BATCH_URL, STATUS_URL])(
+  test.each([BATCH_URL, STATUS_URL, PROBLEMS_URL])(
     '%s is not found with guide management off',
     async (url) => {
       config.set('featureFlags.guideManagement', false)
@@ -123,18 +123,10 @@ describe('Bulk upload checking page', () => {
       }))
     })
 
-    test('says so, with the problems disabled', async () => {
-      const page = await browser.getPage(BATCH_URL)
+    test('goes to the problems', async () => {
+      const response = await browser.get(BATCH_URL)
 
-      expect(errorSummaryOf(page).getByText(CHECKING_MESSAGES.problems))
-        .toBeInTheDocument()
-      expect(page.document.title).toMatch(/^Error: /)
-      expect(page.getByRole('button', { name: 'See what needs fixing' }))
-        .toBeDisabled()
-      expect(page.getByRole('link', { name: 'Upload a new zip file' }))
-        .toHaveAttribute('href', '/admin/guides/upload')
-      expect(page.queryByRole('button', { name: 'Review guides' }))
-        .not.toBeInTheDocument()
+      expect(response.headers.location).toBe(PROBLEMS_URL)
     })
 
     test('polls as an error with problems', async () => {
@@ -149,15 +141,18 @@ describe('Bulk upload checking page', () => {
     })
   })
 
-  test('asks for an expired zip file again', async () => {
-    bulkUpload.mockNoBatch()
+  test.each([BATCH_URL, PROBLEMS_URL])(
+    '%s asks for an expired zip file again',
+    async (url) => {
+      bulkUpload.mockNoBatch()
 
-    const response = await browser.get(BATCH_URL)
+      const response = await browser.get(url)
 
-    expect(response.statusCode).toBe(statusCodes.HTTP_STATUS_NOT_FOUND)
-    expect(pageOf(response.payload).getByRole('heading', { level: 1 }))
-      .toHaveTextContent('We cannot find this upload')
-  })
+      expect(response.statusCode).toBe(statusCodes.HTTP_STATUS_NOT_FOUND)
+      expect(pageOf(response.payload).getByRole('heading', { level: 1 }))
+        .toHaveTextContent('We cannot find this upload')
+    }
+  )
 
   test('is an error page when the API is down', async () => {
     nock(config.get('guidanceApi.baseUrl'))
