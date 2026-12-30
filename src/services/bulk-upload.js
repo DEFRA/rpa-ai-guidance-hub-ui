@@ -4,6 +4,9 @@ import { checkingCountsOf, getBatch } from './guide-batches.js'
 import { scanOutcomeOf } from './upload-scan.js'
 import { getUploadStatus, initiateUpload } from './uploader.js'
 
+/** @import { GuideBatch, ProgressCounts } from './guide-batches.js' */
+/** @import { ScanOutcome } from './upload-scan.js' */
+
 /**
  * Where the API has got to with importing a zip file of guides.
  *
@@ -20,9 +23,8 @@ const IMPORT_OUTCOMES = Object.freeze({
 /**
  * @typedef {Object} ImportProgress
  * @property {string} code - One of `IMPORT_OUTCOMES`
- * @property {import('./guide-batches.js').GuideBatch} [batch]
- * @property {import('./guide-batches.js').ProgressCounts} [counts] - Documents
- *   checked. The total is 0 until the manifest has been read
+ * @property {GuideBatch} [batch]
+ * @property {ProgressCounts} [counts] - Documents checked. The total is 0 until the manifest has been read
  */
 
 const OUTCOME_BY_STATUS = Object.freeze({
@@ -61,8 +63,8 @@ async function startBulkUpload (redirect) {
  * How far the virus scan of a zip file has got.
  *
  * @param {string} uploadId
- * @returns {Promise<import('./upload-scan.js').ScanOutcome>} A clean file's
- *   `fileId` is what its batch is known by
+ * @returns {Promise<ScanOutcome>} A clean file's `fileId` is what its batch is
+ *   known by
  * @throws {CdpUploaderError}
  */
 async function getScanProgress (uploadId) {
