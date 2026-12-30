@@ -10,6 +10,7 @@ const dirname = path.dirname(url.fileURLToPath(import.meta.url))
 const fourHoursMs = 14400000
 const eightHoursMs = 28800000
 const oneWeekMs = 604800000
+const fiveHundredMegabytes = 500000000
 
 const isProduction = process.env.NODE_ENV === 'production'
 const isTest = process.env.NODE_ENV === 'test'
@@ -363,7 +364,7 @@ const config = convict({
     bulkMaxFileSize: {
       doc: 'Largest zip file of guides, in bytes, that can be uploaded in bulk',
       format: 'nat',
-      default: 500 * 1000 * 1000,
+      default: fiveHundredMegabytes,
       env: 'CDP_UPLOADER_BULK_MAX_FILE_SIZE'
     }
   },
