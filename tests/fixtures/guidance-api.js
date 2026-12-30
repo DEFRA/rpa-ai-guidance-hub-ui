@@ -597,6 +597,7 @@ function batchGuideResponse (overrides = {}) {
     versionNumber: '2.0',
     sourceLink: 'https://example.sharepoint.com/Late%20claims.docx',
     metadata: {
+      schemeYear: 2026,
       schemes: ['Countryside Stewardship'],
       owner: 'owner@example.com',
       goal: 'Decide whether a late claim can be accepted',

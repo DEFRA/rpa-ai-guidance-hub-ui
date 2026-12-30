@@ -98,19 +98,6 @@ const RESULTS = Object.freeze({
   BATCH_NOT_READY: 'batchNotReady'
 })
 
-const NO_STATUSES = Object.freeze({
-  parsingStatus: null,
-  parsingError: null,
-  parsingErrorCode: null,
-  parsingProblems: [],
-  savingStatus: null,
-  saveStepsCompleted: null,
-  saveStepsTotal: null,
-  saveError: null,
-  saveErrorCode: null,
-  saveProblems: []
-})
-
 const CHECKED_STATUSES = new Set(['complete', 'failed'])
 
 /**
@@ -235,9 +222,29 @@ function _toBatch (data) {
  */
 function _toGuide (guide) {
   const { processing, ...details } = guide
-  const statuses = processing ? toStatuses(processing) : NO_STATUSES
+  const statuses = processing ? toStatuses(processing) : _noStatuses()
 
   return { ...details, ...statuses }
+}
+
+/**
+ * The statuses of a guide whose document is not staged.
+ *
+ * @private
+ */
+function _noStatuses () {
+  return {
+    parsingStatus: null,
+    parsingError: null,
+    parsingErrorCode: null,
+    parsingProblems: [],
+    savingStatus: null,
+    saveStepsCompleted: null,
+    saveStepsTotal: null,
+    saveError: null,
+    saveErrorCode: null,
+    saveProblems: []
+  }
 }
 
 export {

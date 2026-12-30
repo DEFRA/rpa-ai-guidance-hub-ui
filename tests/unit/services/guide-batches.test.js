@@ -182,7 +182,10 @@ describe('guide-batches service', () => {
         status: 'pending'
       })
       const batch = guidanceApiFixtures.guideBatchResponse({
-        guides: [guidanceApiFixtures.batchGuideResponse({ processing })]
+        guides: [
+          guidanceApiFixtures.batchGuideResponse({ processing }),
+          guidanceApiFixtures.batchGuideResponse({ fileId: 'file-2' })
+        ]
       })
       batchApi.convertGuideBatch.mockResolvedValue(
         accepted(
@@ -275,10 +278,15 @@ describe('guide-batches service', () => {
   })
 
   test('counts the chosen guides converted', async () => {
+    const saved = guidanceApiFixtures.processingResponse({
+      stage: 'save',
+      status: 'complete'
+    })
     const batch = await batchWith([
       guidanceApiFixtures.batchGuideResponse({
         fileId: 'live',
-        guideId: 'guide-1'
+        guideId: 'guide-1',
+        processing: saved
       }),
       guidanceApiFixtures.batchGuideResponse({
         fileId: 'failed',
@@ -296,7 +304,8 @@ describe('guide-batches service', () => {
       }),
       guidanceApiFixtures.batchGuideResponse({
         fileId: 'not-chosen',
-        guideId: 'guide-2'
+        guideId: 'guide-2',
+        processing: saved
       })
     ])
 
@@ -312,12 +321,14 @@ describe('guide-batches service', () => {
     })
   })
 
-  test('does not count a refused guide as converted', async () => {
+  test('counts a guide not started as unfinished', async () => {
     const batch = await batchWith([
-      guidanceApiFixtures.batchGuideResponse({ fileId: 'refused' })
+      guidanceApiFixtures.batchGuideResponse({ fileId: 'not-started' })
     ])
 
-    expect(guideBatchesService.conversionCountsOf(batch, ['refused'])).toEqual({
+    expect(
+      guideBatchesService.conversionCountsOf(batch, ['not-started'])
+    ).toEqual({
       done: 0,
       total: 1
     })
