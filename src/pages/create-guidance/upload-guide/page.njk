@@ -31,6 +31,7 @@
         action="{{ uploadUrl }}"
         method="post"
         enctype="multipart/form-data"
+        data-upload-form
       >
         {{ govukFileUpload({
           id: "guidanceDocumentUpload",
@@ -49,7 +50,7 @@
           javascript: true
         }) }}
 
-        <button class="govuk-button" data-module="govuk-button" type="submit">
+        <button class="govuk-button" data-module="govuk-button" data-prevent-double-click="true" type="submit">
           Upload
         </button>
       </form>

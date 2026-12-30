@@ -15,11 +15,13 @@ import { initReorder } from './side-nav-reorder.js'
 import { initResizeHandles } from './resize-handle.js'
 import { initSearchAllGuides } from './search-shortcuts.js'
 import { initPolling } from './status-poll.js'
+import { initUploadProgress } from './upload-progress.js'
 import { initCookieBanner, initCookiesPage } from './cookie-consent.js'
 
 govukFrontend.initAll()
 
 initPolling()
+initUploadProgress()
 initRailTooltips()
 initGuideImages()
 initGuidePages()
