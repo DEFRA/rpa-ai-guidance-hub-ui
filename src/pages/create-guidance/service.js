@@ -39,7 +39,8 @@ const RESULTS = {
  * @property {string} code - One of `RESULTS`
  * @property {string} [fileId] - Set once the file has scanned clean
  * @property {UploadFailure} [failure] - Set when the upload failed
- * @property {UploadStatusModel} [status] - The cdp-uploader status it came from
+ * @property {UploadStatusModel|null} [status] - Null when cdp-uploader does
+ *   not know the upload
  */
 
 const FAILED_STATUS_BY_SCAN = Object.freeze({
