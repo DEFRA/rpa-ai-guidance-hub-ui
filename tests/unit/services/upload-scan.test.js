@@ -1,7 +1,4 @@
-import {
-  SCAN_OUTCOMES,
-  scanOutcomeOf
-} from '../../../src/services/upload-scan.js'
+import * as uploadScan from '../../../src/services/upload-scan.js'
 
 function uploadStatus (overrides = {}) {
   return {
@@ -14,7 +11,9 @@ function uploadStatus (overrides = {}) {
 }
 
 test('reports an unknown upload as missing', () => {
-  expect(scanOutcomeOf(null)).toEqual({ code: SCAN_OUTCOMES.MISSING })
+  expect(uploadScan.scanOutcomeOf(null)).toEqual({
+    code: uploadScan.SCAN_OUTCOMES.MISSING
+  })
 })
 
 test('reports an unsent form as awaiting its file', () => {
@@ -24,19 +23,25 @@ test('reports an unsent form as awaiting its file', () => {
     files: []
   })
 
-  expect(scanOutcomeOf(status)).toEqual({ code: SCAN_OUTCOMES.AWAITING_FILE })
+  expect(uploadScan.scanOutcomeOf(status)).toEqual({
+    code: uploadScan.SCAN_OUTCOMES.AWAITING_FILE
+  })
 })
 
 test('reports a scan in progress', () => {
   const status = uploadStatus({ uploadStatus: 'pending', isReady: false })
 
-  expect(scanOutcomeOf(status)).toEqual({ code: SCAN_OUTCOMES.SCANNING })
+  expect(uploadScan.scanOutcomeOf(status)).toEqual({
+    code: uploadScan.SCAN_OUTCOMES.SCANNING
+  })
 })
 
 test('reports a form sent with no file', () => {
   const status = uploadStatus({ files: [] })
 
-  expect(scanOutcomeOf(status)).toEqual({ code: SCAN_OUTCOMES.NO_FILE })
+  expect(uploadScan.scanOutcomeOf(status)).toEqual({
+    code: uploadScan.SCAN_OUTCOMES.NO_FILE
+  })
 })
 
 test('gives the reason a file was rejected', () => {
@@ -53,8 +58,8 @@ test('gives the reason a file was rejected', () => {
     ]
   })
 
-  expect(scanOutcomeOf(status)).toEqual({
-    code: SCAN_OUTCOMES.REJECTED,
+  expect(uploadScan.scanOutcomeOf(status)).toEqual({
+    code: uploadScan.SCAN_OUTCOMES.REJECTED,
     message: 'The selected file contains a virus'
   })
 })
@@ -65,15 +70,15 @@ test('reports a rejected file that has no reason', () => {
     files: [{ fileStatus: 'rejected' }]
   })
 
-  expect(scanOutcomeOf(status)).toEqual({
-    code: SCAN_OUTCOMES.REJECTED,
+  expect(uploadScan.scanOutcomeOf(status)).toEqual({
+    code: uploadScan.SCAN_OUTCOMES.REJECTED,
     message: undefined
   })
 })
 
 test('gives the id of a clean file', () => {
-  expect(scanOutcomeOf(uploadStatus())).toEqual({
-    code: SCAN_OUTCOMES.CLEAN,
+  expect(uploadScan.scanOutcomeOf(uploadStatus())).toEqual({
+    code: uploadScan.SCAN_OUTCOMES.CLEAN,
     fileId: 'file-1'
   })
 })
