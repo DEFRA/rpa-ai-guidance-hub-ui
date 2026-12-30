@@ -80,7 +80,7 @@ describe('guide-batches infra', () => {
     expect(res).toMatchObject({ ok: false, status, data: null })
   })
 
-  test('allows 30 seconds to start a conversion', async () => {
+  test('allows 10 seconds to start a conversion', async () => {
     const timeout = vi.spyOn(AbortSignal, 'timeout')
     nock(GUIDANCE_API)
       .post(`${BATCHES_PATH}/zip-1/conversions`)
@@ -88,6 +88,6 @@ describe('guide-batches infra', () => {
 
     await batchApi.convertGuideBatch('zip-1', conversion)
 
-    expect(timeout).toHaveBeenCalledWith(30000)
+    expect(timeout).toHaveBeenCalledWith(10000)
   })
 })

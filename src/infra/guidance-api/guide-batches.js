@@ -1,8 +1,7 @@
 import { statusCodes } from '../../constants/status-codes.js'
 import { guidanceApiClient } from './client.js'
 
-// The API starts a few guides at a time before it answers.
-const CONVERSION_TIMEOUT_MS = 30000
+const CONVERSION_REQUEST_TIMEOUT_MS = 10000
 
 /**
  * @typedef {Object} Person
@@ -60,7 +59,7 @@ async function convertGuideBatch (fileId, conversion) {
       statusCodes.HTTP_STATUS_NOT_FOUND,
       statusCodes.HTTP_STATUS_CONFLICT
     ],
-    timeout: CONVERSION_TIMEOUT_MS
+    timeout: CONVERSION_REQUEST_TIMEOUT_MS
   })
 }
 
