@@ -2,6 +2,8 @@ import { statusCodes } from '../constants/status-codes.js'
 import * as guideBatchesApi from '../infra/guidance-api/guide-batches.js'
 import { toStatuses } from './staged-documents.js'
 
+/** @import { Person } from '../infra/guidance-api/guide-batches.js' */
+
 /**
  * The guide a batch's guide is a new version of.
  *
@@ -74,12 +76,6 @@ import { toStatuses } from './staged-documents.js'
  * @typedef {Object} ConversionOptions
  * @property {string[]} fileIds - The chosen guides'
  * @property {Person} user - The signed-in user's profile
- */
-
-/**
- * @typedef {Object} Person
- * @property {string} id
- * @property {string} displayName
  */
 
 /**
@@ -183,7 +179,9 @@ async function convertGuides (fileId, options) {
  * @returns {ProgressCounts}
  */
 function checkingCountsOf (batch) {
-  const checked = batch.guides.filter((guide) => CHECKED_STATUSES.has(guide.parsingStatus))
+  const checked = batch.guides.filter((guide) =>
+    CHECKED_STATUSES.has(guide.parsingStatus)
+  )
 
   return { done: checked.length, total: batch.guides.length }
 }

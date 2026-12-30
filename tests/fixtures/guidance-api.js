@@ -1,3 +1,6 @@
+/** @import { BatchProblem } from '../../src/services/guide-batches.js' */
+/** @import { RefusedGuide } from '../../src/services/guide-batches.js' */
+
 /**
  * guidance API response bodies.
  *
@@ -616,7 +619,7 @@ function batchGuideResponse (overrides = {}) {
  * `docs/openapi.json` on 2026-12-30 (hub-api #120, not yet merged).
  *
  * @param {Object} [overrides]
- * @returns {{code: string, message: string, file: string|null, field: string|null}}
+ * @returns {BatchProblem}
  */
 function batchProblemResponse (overrides = {}) {
   return {
@@ -673,13 +676,19 @@ function guideBatchesResponse (overrides = {}) {
 }
 
 /**
+ * @typedef {Object} BatchConversionResponse
+ * @property {Object} batch
+ * @property {RefusedGuide[]} refused
+ */
+
+/**
  * Body of `POST /guides/staging/batches/{fileId}/conversions` on 202.
  *
  * Verified against `ConvertResponse` in the API's `docs/openapi.json` on
  * 2026-12-30 (hub-api #120, not yet merged).
  *
  * @param {Object} [overrides]
- * @returns {{batch: Object, refused: Array<{fileId: string, reason: string, message: string}>}}
+ * @returns {BatchConversionResponse}
  */
 function batchConversionResponse (overrides = {}) {
   return {

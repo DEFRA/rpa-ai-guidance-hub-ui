@@ -5,6 +5,18 @@ import { guidanceApiClient } from './client.js'
 const CONVERSION_TIMEOUT_MS = 30000
 
 /**
+ * @typedef {Object} Person
+ * @property {string} id
+ * @property {string} displayName
+ */
+
+/**
+ * @typedef {Object} GuideConversion
+ * @property {string[]} fileIds - The chosen guides'
+ * @property {Person} convertedBy
+ */
+
+/**
  * List the batches of guides that have not expired, newest first.
  *
  * @returns {Promise<{ok: boolean, status: number, data: any}>} - data is
@@ -34,9 +46,7 @@ async function getGuideBatch (fileId) {
  * saves a guide twice.
  *
  * @param {string} fileId - The zip file's
- * @param {Object} conversion
- * @param {string[]} conversion.fileIds - The chosen guides'
- * @param {{id: string, displayName: string}} conversion.convertedBy
+ * @param {GuideConversion} conversion
  * @returns {Promise<{ok: boolean, status: number, data: any}>} - data is
  *   `{ batch, refused }`; not ok with 404 when there is no such batch, or 409
  *   when it is not ready
