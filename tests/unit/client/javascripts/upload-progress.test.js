@@ -67,42 +67,24 @@ describe('initUploadProgress', () => {
     expect(isSentAgain).toBe(false)
   })
 
-  describe('when the page is shown again', () => {
-    let reload
+  test('resets when the browser restores the page', () => {
+    const form = render()
 
-    beforeEach(() => {
-      reload = vi.fn()
-      vi.stubGlobal('location', { reload })
-    })
+    fireEvent.submit(form)
+    showPage(true)
 
-    afterEach(() => vi.unstubAllGlobals())
+    expect(screen.getByRole('button', { name: 'Upload' })).not.toHaveAttribute('aria-disabled')
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+    expect(fireEvent.submit(form)).toBe(true)
+  })
 
-    test('reloads a used form', () => {
-      const form = render()
+  test('keeps uploading when the page first finishes loading', () => {
+    const form = render()
 
-      fireEvent.submit(form)
-      showPage(true)
+    fireEvent.submit(form)
+    showPage(false)
 
-      expect(reload).toHaveBeenCalledTimes(1)
-    })
-
-    test('keeps an unused form', () => {
-      render()
-
-      showPage(true)
-
-      expect(reload).not.toHaveBeenCalled()
-    })
-
-    test('keeps uploading when the page was not restored', () => {
-      const form = render()
-
-      fireEvent.submit(form)
-      showPage(false)
-
-      expect(reload).not.toHaveBeenCalled()
-      expect(screen.getByRole('button', { name: 'Uploading…' })).toBeInTheDocument()
-    })
+    expect(screen.getByRole('button', { name: 'Uploading…' })).toBeInTheDocument()
   })
 
   test('leaves other forms alone', () => {
