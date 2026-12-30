@@ -10,7 +10,9 @@ const MIME_TYPES = Object.freeze({
   JSON_PATCH: 'application/json-patch+json',
   MERGE_PATCH: 'application/merge-patch+json',
   PNG: 'image/png',
-  WEBP: 'image/webp'
+  WEBP: 'image/webp',
+  ZIP: 'application/zip',
+  ZIP_COMPRESSED: 'application/x-zip-compressed'
 })
 
 export { MIME_TYPES }
