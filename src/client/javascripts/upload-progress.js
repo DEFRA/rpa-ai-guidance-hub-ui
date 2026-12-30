@@ -5,6 +5,7 @@
  * would start the upload again. Without this script the form still works.
  */
 
+const UPLOADING_BUTTON = 'form[data-upload-form] button[aria-disabled="true"]'
 const UPLOADING_LABEL = 'Uploading…'
 const UPLOADING_MESSAGE = 'Uploading your file. Do not close this page.'
 
@@ -37,35 +38,36 @@ function _setupForm (form) {
   }
 
   const status = _addStatus(form)
-  const label = button.textContent
-  let isUploading = false
 
   form.addEventListener('submit', (event) => {
-    if (isUploading) {
+    if (button.matches(UPLOADING_BUTTON)) {
       event.preventDefault()
       return
     }
-
-    isUploading = true
 
     // Not `disabled`, which can lose the user's focus.
     button.setAttribute('aria-disabled', 'true')
     button.textContent = UPLOADING_LABEL
     status.textContent = UPLOADING_MESSAGE
   })
+}
 
-  // The Back button can bring the page back as it was left.
-  window.addEventListener('pageshow', (event) => {
-    if (!event.persisted) {
-      return
-    }
+/**
+ * Reloads a form the Back button restores after it was sent, as cdp-uploader
+ * refuses a used one.
+ *
+ * @private
+ * @param {PageTransitionEvent} event
+ * @returns {void}
+ */
+function _reloadUsedForm (event) {
+  if (!event.persisted) {
+    return
+  }
 
-    isUploading = false
-
-    button.removeAttribute('aria-disabled')
-    button.textContent = label
-    status.textContent = ''
-  })
+  if (document.querySelector(UPLOADING_BUTTON)) {
+    window.location.reload()
+  }
 }
 
 /**
@@ -73,6 +75,8 @@ function _setupForm (form) {
  */
 function initUploadProgress () {
   document.querySelectorAll('form[data-upload-form]').forEach(_setupForm)
+
+  window.addEventListener('pageshow', _reloadUsedForm)
 }
 
 export { initUploadProgress }
