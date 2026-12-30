@@ -1,3 +1,5 @@
+/** @import { UploadStatusModel } from './uploader.js' */
+
 /**
  * Where an upload of one file has got to with cdp-uploader.
  *
@@ -23,7 +25,7 @@ const SCAN_OUTCOMES = Object.freeze({
 /**
  * Classify the cdp-uploader status of an upload that takes exactly one file.
  *
- * @param {import('./uploader.js').UploadStatusModel|null} status
+ * @param {UploadStatusModel|null} status
  * @returns {ScanOutcome}
  */
 function scanOutcomeOf (status) {

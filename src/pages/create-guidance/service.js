@@ -11,6 +11,8 @@ import { SCAN_OUTCOMES, scanOutcomeOf } from '../../services/upload-scan.js'
 import { getUploadStatus, initiateUpload } from '../../services/uploader.js'
 import { ProgressTracker } from '../../services/progress-tracker.js'
 
+/** @import { UploadStatusModel } from '../../services/uploader.js' */
+
 /**
  * Result codes returned by guide upload and migration helpers
  *
@@ -27,10 +29,17 @@ const RESULTS = {
 }
 
 /**
+ * @typedef {Object} UploadFailure
+ * @property {string} statusId
+ * @property {string} [message] - cdp-uploader's reason
+ */
+
+/**
  * @typedef {Object} UploadOutcome
  * @property {string} code - One of `RESULTS`
  * @property {string} [fileId] - Set once the file has scanned clean
- * @property {{statusId: string, message?: string}} [failure] - Why it failed
+ * @property {UploadFailure} [failure] - Set when the upload failed
+ * @property {UploadStatusModel} [status] - The cdp-uploader status it came from
  */
 
 const FAILED_STATUS_BY_SCAN = Object.freeze({
@@ -169,7 +178,7 @@ async function _isFileSpent (upload, fileId) {
  * Report where the session's active upload has got to with cdp-uploader.
  *
  * @param {import('@hapi/hapi').Request} request
- * @returns {Promise<UploadOutcome & {status?: import('../../services/uploader.js').UploadStatusModel|null}>}
+ * @returns {Promise<UploadOutcome>}
  *   `status` is the cdp-uploader status just fetched, so callers can hand it
  *   to `getGuideUploadProgress` rather than fetching it twice.
  */
@@ -300,7 +309,7 @@ async function _initiateGuideUpload () {
  * Classify a cdp-uploader status for this journey, where a missing upload or
  * an empty form is a failure.
  *
- * @param {import('../../services/uploader.js').UploadStatusModel|null} status
+ * @param {UploadStatusModel|null} status
  * @returns {UploadOutcome}
  */
 function _evaluateUploadStatus (status) {
