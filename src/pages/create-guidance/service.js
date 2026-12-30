@@ -7,6 +7,7 @@ import { problemCardsOf } from './upload-guide/problems/problem-cards.js'
 import * as steps from './upload-guide/steps.js'
 
 import { getStagedDocumentById } from '../../services/staged-documents.js'
+import { SCAN_OUTCOMES, scanOutcomeOf } from '../../services/upload-scan.js'
 import { getUploadStatus, initiateUpload } from '../../services/uploader.js'
 import { ProgressTracker } from '../../services/progress-tracker.js'
 
@@ -24,6 +25,12 @@ const RESULTS = {
   UPLOAD_COMPLETE: 'uploadComplete', // scanned clean and delivered
   UPLOAD_FAILED: 'uploadFailed' // rejected, empty, or unknown to cdp-uploader
 }
+
+const FAILED_STATUS_BY_SCAN = Object.freeze({
+  [SCAN_OUTCOMES.MISSING]: steps.STATUS_IDS.UPLOADER_MISSING,
+  [SCAN_OUTCOMES.NO_FILE]: steps.STATUS_IDS.UPLOADER_NO_FILE,
+  [SCAN_OUTCOMES.REJECTED]: steps.STATUS_IDS.UPLOADER_REJECTED
+})
 
 const ALLOWED_MIME_TYPES = [
   MIME_TYPES.DOCX
@@ -283,53 +290,32 @@ async function _initiateGuideUpload () {
 
 /**
  * @private
- * Classify a cdp-uploader status for this journey, which expects exactly one
- * clean file.
- *
- * cdp-uploader marks an upload `ready` with no files when the form was
- * submitted empty, and forgets uploads after a while (404, projected as
- * null) - both are failures here, not successes.
+ * Classify a cdp-uploader status for this journey, where a missing upload or
+ * an empty form is a failure.
  *
  * @param {import('../../services/uploader.js').UploadStatusModel|null} status
- * @returns {{code: string, failure?: {statusId: string, message?: string}}}
+ * @returns {{code: string, fileId?: string, failure?: {statusId: string, message?: string}}}
  */
 function _evaluateUploadStatus (status) {
-  if (!status) {
-    return _failed(steps.STATUS_IDS.UPLOADER_MISSING)
+  const outcome = scanOutcomeOf(status)
+  const failedStatusId = FAILED_STATUS_BY_SCAN[outcome.code]
+
+  if (failedStatusId) {
+    return {
+      code: RESULTS.UPLOAD_FAILED,
+      failure: { statusId: failedStatusId, message: outcome.message }
+    }
   }
 
-  if (status.uploadStatus === 'initiated') {
+  if (outcome.code === SCAN_OUTCOMES.CLEAN) {
+    return { code: RESULTS.UPLOAD_COMPLETE, fileId: outcome.fileId }
+  }
+
+  if (outcome.code === SCAN_OUTCOMES.AWAITING_FILE) {
     return { code: RESULTS.UPLOAD_AVAILABLE }
   }
 
-  if (!status.isReady) {
-    return { code: RESULTS.UPLOAD_PENDING }
-  }
-
-  const [file] = status.files
-
-  if (!file) {
-    return _failed(steps.STATUS_IDS.UPLOADER_NO_FILE)
-  }
-
-  if (status.hasRejectedFiles) {
-    return _failed(steps.STATUS_IDS.UPLOADER_REJECTED, file.error?.message)
-  }
-
-  return { code: RESULTS.UPLOAD_COMPLETE, fileId: file.fileId }
-}
-
-/**
- * @private
- * @param {string} statusId
- * @param {string} [message] - User-facing reason, when the source supplies one
- * @returns {{code: string, failure: {statusId: string, message?: string}}}
- */
-function _failed (statusId, message) {
-  return {
-    code: RESULTS.UPLOAD_FAILED,
-    failure: { statusId, message }
-  }
+  return { code: RESULTS.UPLOAD_PENDING }
 }
 
 /**

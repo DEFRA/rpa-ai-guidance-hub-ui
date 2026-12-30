@@ -1,0 +1,53 @@
+/**
+ * Where an upload of one file has got to with cdp-uploader.
+ *
+ * @readonly
+ * @enum {string}
+ */
+const SCAN_OUTCOMES = Object.freeze({
+  MISSING: 'missing', // cdp-uploader does not know the upload, or forgot it
+  AWAITING_FILE: 'awaitingFile', // the upload form can still be used
+  SCANNING: 'scanning',
+  NO_FILE: 'noFile', // the form was sent empty
+  REJECTED: 'rejected',
+  CLEAN: 'clean' // scanned and delivered
+})
+
+/**
+ * Classify the cdp-uploader status of an upload that takes exactly one file.
+ *
+ * @param {import('./uploader.js').UploadStatusModel|null} status
+ * @returns {{code: string, fileId?: string, message?: string}} One of
+ *   `SCAN_OUTCOMES`, with the `fileId` of a clean file, or cdp-uploader's
+ *   `message` for a rejected one
+ */
+function scanOutcomeOf (status) {
+  if (!status) {
+    return { code: SCAN_OUTCOMES.MISSING }
+  }
+
+  if (status.uploadStatus === 'initiated') {
+    return { code: SCAN_OUTCOMES.AWAITING_FILE }
+  }
+
+  if (!status.isReady) {
+    return { code: SCAN_OUTCOMES.SCANNING }
+  }
+
+  const [file] = status.files
+
+  if (!file) {
+    return { code: SCAN_OUTCOMES.NO_FILE }
+  }
+
+  if (status.hasRejectedFiles) {
+    return { code: SCAN_OUTCOMES.REJECTED, message: file.error?.message }
+  }
+
+  return { code: SCAN_OUTCOMES.CLEAN, fileId: file.fileId }
+}
+
+export {
+  SCAN_OUTCOMES,
+  scanOutcomeOf
+}
