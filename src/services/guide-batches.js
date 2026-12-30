@@ -16,8 +16,8 @@ import { toStatuses } from './staged-documents.js'
 
 /**
  * A guide in a batch, with the parse and save statuses of a
- * `StagedDocumentStatusModel`. The statuses are null until its document is
- * staged, and once that has expired.
+ * `StagedDocumentStatusModel`. The statuses are null, and the problems empty,
+ * until its document is staged, and once that has expired.
  *
  * @typedef {Object} BatchGuide
  * @property {string} fileId - Names the guide in its batch
@@ -29,6 +29,18 @@ import { toStatuses } from './staged-documents.js'
  * @property {string} action - 'new' | 'update' | 'already_held'
  * @property {ReplacedGuide|null} replaces - Null for a new guide
  * @property {string|null} guideId - The guide it was saved as, once it is live
+ * @property {string|null} parsingStatus - 'pending' | 'in_progress' |
+ *   'complete' | 'failed'
+ * @property {string|null} parsingError - For logs, never for users
+ * @property {string|null} parsingErrorCode
+ * @property {Object[]} parsingProblems
+ * @property {string|null} savingStatus - As `parsingStatus`; null until the
+ *   guide reaches the save stage
+ * @property {number|null} saveStepsCompleted
+ * @property {number|null} saveStepsTotal - Null until the API knows
+ * @property {string|null} saveError - For logs, never for users
+ * @property {string|null} saveErrorCode
+ * @property {Object[]} saveProblems
  */
 
 /**

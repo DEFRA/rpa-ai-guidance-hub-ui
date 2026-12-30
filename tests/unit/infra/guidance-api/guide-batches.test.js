@@ -1,6 +1,7 @@
 import nock from 'nock'
 
 import { config } from '../../../../src/config/config.js'
+import { guidanceApiClient } from '../../../../src/infra/guidance-api/client.js'
 import * as batchApi from '../../../../src/infra/guidance-api/guide-batches.js'
 import * as guidanceApiFixtures from '../../../fixtures/guidance-api.js'
 
@@ -81,13 +82,16 @@ describe('guide-batches infra', () => {
   })
 
   test('allows 10 seconds to start a conversion', async () => {
-    const timeout = vi.spyOn(AbortSignal, 'timeout')
+    const request = vi.spyOn(guidanceApiClient, 'request')
     nock(GUIDANCE_API)
       .post(`${BATCHES_PATH}/zip-1/conversions`)
       .reply(202, guidanceApiFixtures.batchConversionResponse())
 
     await batchApi.convertGuideBatch('zip-1', conversion)
 
-    expect(timeout).toHaveBeenCalledWith(10000)
+    expect(request).toHaveBeenCalledWith(
+      `${BATCHES_PATH}/zip-1/conversions`,
+      expect.objectContaining({ timeout: 10000 })
+    )
   })
 })
