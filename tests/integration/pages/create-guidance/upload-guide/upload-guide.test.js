@@ -244,6 +244,26 @@ describe('#uploadGuideController', () => {
       nock.cleanAll()
     })
 
+    test('redirects to the processing page while a staged file is parsed', async () => {
+      const { uploadId, cookie } = await startMigration(server, await loginAsDevUser(server))
+      const visit = (url, visitCookie) => server.inject({ method: 'GET', url, headers: { cookie: visitCookie } })
+
+      // Once only: a later call to cdp-uploader fails the test.
+      nock(CDP_UPLOADER_URL).get(`/status/${uploadId}`).reply(statusCodes.HTTP_STATUS_OK, uploadStatusResponse({ uploadStatus: 'ready' }))
+      nock(GUIDANCE_API_URL).persist().get('/guides/staging/file-1').reply(statusCodes.HTTP_STATUS_OK, stagedDocumentResponse({ processing: processingResponse({ status: 'in_progress' }) }))
+
+      const scanned = await visit('/create-guidance/upload-guide/processing/status', cookie)
+      const scannedCookie = mergeCookies(cookie, scanned.headers['set-cookie'])
+
+      const staged = await visit('/create-guidance/upload-guide/processing/status', scannedCookie)
+      const stagedCookie = mergeCookies(scannedCookie, staged.headers['set-cookie'])
+
+      const { statusCode, headers } = await visit('/create-guidance/upload-guide', stagedCookie)
+
+      expect(statusCode).toBe(statusCodes.HTTP_STATUS_FOUND)
+      expect(headers.location).toBe('/create-guidance/upload-guide/processing')
+    })
+
     test('shows a notification on the new-or-update page, once only', async () => {
       const { uploadId, cookie } = await startMigration(server, await loginAsDevUser(server))
 

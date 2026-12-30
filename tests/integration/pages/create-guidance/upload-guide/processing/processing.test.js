@@ -203,14 +203,6 @@ describe('upload guide processing page', () => {
       expect(failed.getByRole('alert')).toHaveTextContent(UPLOAD_STEP_MESSAGES.cannotOpenDetail)
       expect(failed.getByRole('button', { name: 'Upload your document again' })).toBeInTheDocument()
 
-      // cdp-uploader still reports this file as scanned clean - only the
-      // guidance API knows it failed - so both have to be checked before the
-      // retry link is allowed to reuse the same dead upload.
-      nock(CDP_UPLOADER_URL).get(`/status/${uploadId}`)
-        .reply(statusCodes.HTTP_STATUS_OK, uploadStatusResponse({
-          uploadStatus: 'ready'
-        }))
-
       nock(GUIDANCE_API_URL)
         .get('/guides/staging/file-1').reply(statusCodes.HTTP_STATUS_OK, stagedDocumentResponse({
           processing: processingResponse({ status: 'failed' }),

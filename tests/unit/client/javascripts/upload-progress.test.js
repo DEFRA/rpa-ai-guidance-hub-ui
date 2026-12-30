@@ -19,14 +19,6 @@ function render (attributes = 'data-upload-form') {
   return document.querySelector('form')
 }
 
-/**
- * @param {boolean} persisted - Whether the browser kept the page as it was left
- * @returns {void}
- */
-function showPage (persisted) {
-  window.dispatchEvent(new window.PageTransitionEvent('pageshow', { persisted }))
-}
-
 describe('initUploadProgress', () => {
   afterEach(() => {
     document.body.innerHTML = ''
@@ -65,26 +57,6 @@ describe('initUploadProgress', () => {
     const isSentAgain = fireEvent.submit(form)
 
     expect(isSentAgain).toBe(false)
-  })
-
-  test('resets when the browser restores the page', () => {
-    const form = render()
-
-    fireEvent.submit(form)
-    showPage(true)
-
-    expect(screen.getByRole('button', { name: 'Upload' })).not.toHaveAttribute('aria-disabled')
-    expect(screen.getByRole('status')).toBeEmptyDOMElement()
-    expect(fireEvent.submit(form)).toBe(true)
-  })
-
-  test('keeps uploading when the page first finishes loading', () => {
-    const form = render()
-
-    fireEvent.submit(form)
-    showPage(false)
-
-    expect(screen.getByRole('button', { name: 'Uploading…' })).toBeInTheDocument()
   })
 
   test('leaves other forms alone', () => {

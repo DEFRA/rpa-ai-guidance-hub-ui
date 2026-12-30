@@ -37,7 +37,6 @@ function _setupForm (form) {
   }
 
   const status = _addStatus(form)
-  const label = button.textContent
   let isUploading = false
 
   form.addEventListener('submit', (event) => {
@@ -52,19 +51,6 @@ function _setupForm (form) {
     button.setAttribute('aria-disabled', 'true')
     button.textContent = UPLOADING_LABEL
     status.textContent = UPLOADING_MESSAGE
-  })
-
-  // The Back button can bring the page back as it was left.
-  window.addEventListener('pageshow', (event) => {
-    if (!event.persisted) {
-      return
-    }
-
-    isUploading = false
-
-    button.removeAttribute('aria-disabled')
-    button.textContent = label
-    status.textContent = ''
   })
 }
 

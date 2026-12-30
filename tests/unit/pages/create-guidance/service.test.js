@@ -132,14 +132,25 @@ describe('create-guidance service', () => {
     })
 
     test('initiates a fresh upload when a staged file has expired', async () => {
-      const upload = { hasUpload: () => true, activeUploadId: 'u-1', wasStaged: true }
-      getUploadStatus.mockResolvedValue(complete)
+      const upload = { hasUpload: () => true, activeUploadId: 'u-1', fileId: 'file-1', wasStaged: true }
       getStagedDocumentById.mockResolvedValue(null)
       initiateUpload.mockResolvedValue({ uploadId: 'u-2' })
 
       const result = await startMigration(upload)
 
       expect(result).toEqual({ code: RESULTS.MIGRATION_STARTED, uploadId: 'u-2' })
+    })
+
+    test('asks only the guidance API about a staged file', async () => {
+      const upload = { hasUpload: () => true, activeUploadId: 'u-1', fileId: 'file-1', wasStaged: true }
+      getStagedDocumentById.mockResolvedValue({ fileId: 'file-1', parsingStatus: 'in_progress' })
+
+      const result = await startMigration(upload)
+
+      expect(result).toEqual({ code: RESULTS.UPLOAD_COMPLETE })
+      expect(getStagedDocumentById).toHaveBeenCalledWith('file-1')
+      expect(getUploadStatus).not.toHaveBeenCalled()
+      expect(initiateUpload).not.toHaveBeenCalled()
     })
 
     test('preserves the existing upload when the guidance API lookup errors transiently', async () => {

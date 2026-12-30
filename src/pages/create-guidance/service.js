@@ -110,25 +110,10 @@ const tracker = new ProgressTracker(STEP_CHECKS)
  * @returns {Promise<{code: string, uploadId?: string, failedStatusId?: string}>}
  */
 async function startMigration (upload) {
-  let failedStatusId
+  const { code, failure } = await _existingOutcomeOf(upload)
 
-  if (upload.hasUpload()) {
-    const status = await getUploadStatus(upload.activeUploadId)
-    const { code, fileId, failure } = _evaluateUploadStatus(status)
-
-    if (code !== RESULTS.UPLOAD_FAILED && code !== RESULTS.UPLOAD_COMPLETE) {
-      return { code }
-    }
-
-    if (code === RESULTS.UPLOAD_COMPLETE) {
-      const isSpent = await _isFileSpent(upload, fileId)
-
-      if (!isSpent) {
-        return { code }
-      }
-    }
-
-    failedStatusId = failure?.statusId
+  if (code !== RESULTS.NO_UPLOAD && code !== RESULTS.UPLOAD_FAILED) {
+    return { code }
   }
 
   const uploadId = await _initiateGuideUpload()
@@ -136,8 +121,47 @@ async function startMigration (upload) {
   return {
     code: RESULTS.MIGRATION_STARTED,
     uploadId,
-    failedStatusId
+    failedStatusId: failure?.statusId
   }
+}
+
+/**
+ * Where the session's upload has got to. The guidance API is asked first once
+ * it has had the file, and cdp-uploader before then: only cdp-uploader can
+ * give the file id the API knows it by.
+ *
+ * @private
+ * @param {import('./session.js').GuideUpload} upload
+ * @returns {Promise<UploadOutcome>}
+ */
+async function _existingOutcomeOf (upload) {
+  if (!upload.hasUpload()) {
+    return { code: RESULTS.NO_UPLOAD }
+  }
+
+  if (upload.wasStaged) {
+    return _stagedOutcomeOf(upload, upload.fileId)
+  }
+
+  const outcome = _evaluateUploadStatus(await getUploadStatus(upload.activeUploadId))
+
+  if (outcome.code !== RESULTS.UPLOAD_COMPLETE) {
+    return outcome
+  }
+
+  return _stagedOutcomeOf(upload, outcome.fileId)
+}
+
+/**
+ * @private
+ * @param {import('./session.js').GuideUpload} upload
+ * @param {string} fileId
+ * @returns {Promise<UploadOutcome>}
+ */
+async function _stagedOutcomeOf (upload, fileId) {
+  const isSpent = await _isFileSpent(upload, fileId)
+
+  return { code: isSpent ? RESULTS.UPLOAD_FAILED : RESULTS.UPLOAD_COMPLETE }
 }
 
 /**
