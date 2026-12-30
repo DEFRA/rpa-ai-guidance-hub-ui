@@ -15,4 +15,19 @@
   .govuk-button {
     margin-bottom: 0;
   }
+
+  .govuk-button[aria-disabled='true'] {
+    background-color: $govuk-mid-grey;
+    box-shadow: none;
+    color: $govuk-black;
+    cursor: progress;
+  }
+}
+
+.app-upload-panel__status {
+  margin-bottom: 0;
+
+  &:not(:empty) {
+    margin-top: govuk.govuk-spacing(3);
+  }
 }

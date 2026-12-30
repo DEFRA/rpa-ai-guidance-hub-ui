@@ -99,6 +99,7 @@ describe('#uploadGuideController', () => {
       expect(statusCode).toBe(statusCodes.HTTP_STATUS_OK)
       expect(page.getByRole('heading', { level: 1, name: 'Upload guidance' })).toBeInTheDocument()
       expect(file.form).toHaveAttribute('action', `/upload-and-scan/${uploadId}`)
+      expect(file.form).toHaveAttribute('data-upload-form')
       expect(file).toHaveAttribute('type', 'file')
       expect(file).toHaveAttribute('accept', '.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document')
       expect(page.queryByRole('alert')).not.toBeInTheDocument()
