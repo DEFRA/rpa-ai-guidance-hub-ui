@@ -168,7 +168,7 @@ describe('Bulk upload review', () => {
       expect(held.getByRole('cell', { name: '1.3' })).toBeInTheDocument()
     })
 
-    test('expire 24 hours after upload', async () => {
+    test('show the 24-hour expiry notice', async () => {
       mockGuides(guideWith())
 
       const page = await browser.getPage(REVIEW_URL)
