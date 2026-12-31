@@ -1,0 +1,71 @@
+{% extends "common/layout.njk" %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-full app-content app-content--wide">
+      <h1 class="govuk-heading-l">{{ pageTitle }}</h1>
+
+      {% if unpublished.length %}
+        <table class="govuk-table">
+          <caption class="govuk-table__caption govuk-table__caption--m">Not published ({{ unpublished.length }})</caption>
+          <thead class="govuk-table__head">
+            <tr class="govuk-table__row">
+              <th scope="col" class="govuk-table__header govuk-!-width-one-third">Guide</th>
+              <th scope="col" class="govuk-table__header govuk-!-width-one-third">Why</th>
+              <th scope="col" class="govuk-table__header">What to do</th>
+            </tr>
+          </thead>
+          <tbody class="govuk-table__body">
+            {% for guide in unpublished %}
+              <tr class="govuk-table__row">
+                <th scope="row" class="govuk-table__header govuk-!-font-weight-regular app-break-anywhere">
+                  {{ guide.title }}
+                  <div class="govuk-hint govuk-!-font-size-16 govuk-!-margin-bottom-0">{{ guide.file }}</div>
+                </th>
+                <td class="govuk-table__cell">{{ guide.why }}</td>
+                <td class="govuk-table__cell">{{ guide.whatToDo }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+
+        {% if retryCount %}
+          <form method="post">
+            {% include "common/csrf-field.njk" %}
+            {{ govukButton({
+              text: "Try again for " + retryCount + (" guide" if retryCount == 1 else " guides"),
+              preventDoubleClick: true
+            }) }}
+          </form>
+        {% endif %}
+      {% endif %}
+
+      {% if published.length %}
+        <table class="govuk-table">
+          <caption class="govuk-table__caption govuk-table__caption--m">Published ({{ published.length }})</caption>
+          <thead class="govuk-table__head">
+            <tr class="govuk-table__row">
+              <th scope="col" class="govuk-table__header govuk-!-width-one-half">Guide</th>
+              <th scope="col" class="govuk-table__header">Version</th>
+              <th scope="col" class="govuk-table__header">What changed</th>
+            </tr>
+          </thead>
+          <tbody class="govuk-table__body">
+            {% for guide in published %}
+              <tr class="govuk-table__row">
+                <th scope="row" class="govuk-table__header govuk-!-font-weight-regular app-break-anywhere"><a class="govuk-link" href="{{ guide.url }}">{{ guide.title }}</a></th>
+                <td class="govuk-table__cell">{{ guide.version }}</td>
+                <td class="govuk-table__cell">{{ guide.change }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+
+        <p class="govuk-body">Published guides can take a few minutes to appear in search results.</p>
+      {% endif %}
+
+      <p class="govuk-body"><a class="govuk-link" href="{{ guideManagementUrl }}">Back to guide management</a></p>
+    </div>
+  </div>
+{% endblock %}

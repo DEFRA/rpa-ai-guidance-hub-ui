@@ -1,0 +1,24 @@
+.app-guide-selection {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  align-items: center;
+  margin-bottom: 20px;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+// Lines the checkbox, which is taller than a line of text, up with its row.
+.app-guide-selection__checkbox {
+  margin-top: -10px;
+
+  .govuk-checkboxes__item {
+    margin-bottom: 0;
+  }
+}
+
+.app-guide-selection__column {
+  width: 8%;
+}

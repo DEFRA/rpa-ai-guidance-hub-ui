@@ -6,6 +6,7 @@ import { config } from '../../../src/config/config.js'
 import * as cdpUploaderFixtures from '../../fixtures/cdp-uploader.js'
 import { findTheUserInTheApi } from './admin-api.js'
 import { mergeCookies } from './cookies.js'
+import { postWithCrumb } from './crumb.js'
 import { loginAsDevUser } from './login.js'
 import { pageOf } from './page.js'
 
@@ -37,6 +38,23 @@ class AdminBrowser {
     const response = await this.#server.inject({
       method: 'GET',
       url,
+      headers: { cookie: this.#cookie }
+    })
+
+    this.#cookie = mergeCookies(this.#cookie, response.headers['set-cookie'])
+
+    return response
+  }
+
+  /**
+   * @param {string} url
+   * @param {Object|string} [payload]
+   * @returns {Promise<import('@hapi/shot').ResponseObject>}
+   */
+  async post (url, payload = {}) {
+    const response = await postWithCrumb(this.#server, {
+      url,
+      payload,
       headers: { cookie: this.#cookie }
     })
 

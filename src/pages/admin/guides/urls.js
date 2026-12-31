@@ -1,4 +1,5 @@
-const UPLOAD_URL = '/admin/guides/upload'
+const GUIDE_MANAGEMENT_URL = '/admin/guides'
+const UPLOAD_URL = `${GUIDE_MANAGEMENT_URL}/upload`
 const PROCESSING_URL = `${UPLOAD_URL}/processing`
 
 /**
@@ -6,7 +7,7 @@ const PROCESSING_URL = `${UPLOAD_URL}/processing`
  * @returns {string} Where a zip file is followed once it is scanned
  */
 function batchUrlOf (fileId) {
-  return `/admin/guides/batches/${encodeURIComponent(fileId)}`
+  return `${GUIDE_MANAGEMENT_URL}/batches/${encodeURIComponent(fileId)}`
 }
 
 /**
@@ -27,6 +28,22 @@ function reviewUrlOf (fileId) {
 
 /**
  * @param {string} fileId - The zip file's
+ * @returns {string}
+ */
+function publishingUrlOf (fileId) {
+  return `${batchUrlOf(fileId)}/publishing`
+}
+
+/**
+ * @param {string} fileId - The zip file's
+ * @returns {string}
+ */
+function resultsUrlOf (fileId) {
+  return `${batchUrlOf(fileId)}/results`
+}
+
+/**
+ * @param {string} fileId - The zip file's
  * @param {string} guideFileId
  * @returns {string}
  */
@@ -35,10 +52,13 @@ function guideDetailsUrlOf (fileId, guideFileId) {
 }
 
 export {
+  GUIDE_MANAGEMENT_URL,
   PROCESSING_URL,
   UPLOAD_URL,
   batchUrlOf,
   guideDetailsUrlOf,
   problemsUrlOf,
+  publishingUrlOf,
+  resultsUrlOf,
   reviewUrlOf
 }

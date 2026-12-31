@@ -22,7 +22,7 @@
 
       <p class="govuk-body">Add or update many guides at once. You can check them before anything is published.</p>
 
-      <form class="app-upload-panel" action="{{ formUrl }}" method="post" enctype="multipart/form-data">
+      <form class="app-upload-panel" action="{{ formUrl }}" method="post" enctype="multipart/form-data" data-upload-form>
         {{ govukFileUpload({
           id: fileFieldId,
           name: "guidesZipFile",

@@ -107,7 +107,7 @@ function scanProgressOf (scan) {
   const fileError = fileErrorOf(scan)
 
   if (fileError) {
-    return _progress({
+    return progressOf({
       percentage: SCANNING_PERCENT,
       label: CHECKING_MESSAGES.rejectedLabel,
       isError: true,
@@ -116,7 +116,7 @@ function scanProgressOf (scan) {
     })
   }
 
-  return _progress({
+  return progressOf({
     percentage: SCANNING_PERCENT,
     label: CHECKING_MESSAGES.scanning
   })
@@ -130,7 +130,7 @@ function scanProgressOf (scan) {
  */
 function importProgressOf (fileId, progress) {
   if (progress.code === IMPORT_OUTCOMES.READY) {
-    return _progress({
+    return progressOf({
       percentage: PERCENT,
       label: CHECKING_MESSAGES.checked,
       passed: _stepsPassed(progress.counts),
@@ -139,7 +139,7 @@ function importProgressOf (fileId, progress) {
   }
 
   if (progress.code === IMPORT_OUTCOMES.FAILED) {
-    return _progress({
+    return progressOf({
       percentage: PERCENT,
       label: CHECKING_MESSAGES.problemsLabel,
       passed: _stepsPassed(progress.counts),
@@ -150,10 +150,10 @@ function importProgressOf (fileId, progress) {
   }
 
   if (!progress.counts?.total) {
-    return _progress(_manifestStep())
+    return progressOf(_manifestStep())
   }
 
-  return _progress({
+  return progressOf({
     ..._documentsStep(progress.counts),
     passed: _stepsPassed(progress.counts)
   })
@@ -167,7 +167,7 @@ function importProgressOf (fileId, progress) {
 function _stepsPassed (counts) {
   return [
     _manifestStep(),
-    ..._countsPassed(counts).map(_documentsStep)
+    ...countsPassed(counts).map(_documentsStep)
   ]
 }
 
@@ -200,11 +200,10 @@ function _documentsStep (counts) {
 /**
  * A few counts, evenly spread, up to the one given.
  *
- * @private
  * @param {ProgressCounts} counts
  * @returns {ProgressCounts[]}
  */
-function _countsPassed (counts) {
+function countsPassed (counts) {
   const { done, total } = counts
 
   const passed = new Set(
@@ -223,7 +222,7 @@ function _countsPassed (counts) {
  * @returns {CheckingProgress}
  */
 function expiredProgress () {
-  return _progress({
+  return progressOf({
     percentage: SCANNING_PERCENT,
     label: CHECKING_MESSAGES.expiredLabel,
     isError: true,
@@ -234,11 +233,10 @@ function expiredProgress () {
 }
 
 /**
- * @private
  * @param {Partial<CheckingProgress>} options
  * @returns {CheckingProgress}
  */
-function _progress (options) {
+function progressOf (options) {
   return {
     percentage: 0,
     passed: [],
@@ -254,8 +252,10 @@ function _progress (options) {
 
 export {
   CHECKING_MESSAGES,
+  countsPassed,
   expiredProgress,
   fileErrorOf,
   importProgressOf,
+  progressOf,
   scanProgressOf
 }
