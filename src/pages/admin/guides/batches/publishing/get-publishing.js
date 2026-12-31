@@ -91,14 +91,14 @@ function _failureOf (guide, record) {
     return null
   }
 
+  if (guide.savingStatus === 'failed') {
+    return saveFailureOf(guide.saveErrorCode)
+  }
+
   const refusal = record.refused.find(({ fileId }) => fileId === guide.fileId)
 
   if (refusal) {
     return refusalOf(guide, refusal.reason)
-  }
-
-  if (guide.savingStatus === 'failed') {
-    return saveFailureOf(guide.saveErrorCode)
   }
 
   return null

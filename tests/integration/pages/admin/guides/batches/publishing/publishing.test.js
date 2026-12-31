@@ -154,6 +154,17 @@ describe('Bulk upload publishing', () => {
       expect(response.headers.location).toBe(BATCH_URL)
     })
 
+    test.each([
+      ['none', {}],
+      ['one', { guides: 'claim' }]
+    ])('goes to publishing with %s once all are published', async (_name, payload) => {
+      mockGuides({ ...CLAIM, guideId: 'guide-1' })
+
+      const response = await browser.post(REVIEW_URL, payload)
+
+      expect(response.headers.location).toBe(PUBLISHING_URL)
+    })
+
     test('goes back when the API says it is not ready', async () => {
       mockGuides(CLAIM)
       conversions().reply(statusCodes.HTTP_STATUS_CONFLICT)
@@ -314,6 +325,33 @@ describe('Bulk upload publishing', () => {
       expect(page.getByRole('row', { name: /Record a visit/ }))
         .toHaveTextContent(PUBLISHING_MESSAGES.guideAdded)
       expect(page.queryByRole('button', { name: /^Try again/ }))
+        .not.toBeInTheDocument()
+    })
+  })
+
+  describe('a refused guide', () => {
+    const notStarted = {
+      fileId: 'claim',
+      reason: 'not_started',
+      message: 'Not started'
+    }
+
+    test('shows a later failure from another session', async () => {
+      await publish([CLAIM], [notStarted])
+      mockGuides({ ...CLAIM, processing: SAVING })
+
+      const publishing = await browser.getPage(PUBLISHING_URL)
+
+      expect(publishing.getByRole('status'))
+        .toHaveTextContent('Publishing guides: 0 of 1 done')
+
+      mockGuides({ ...CLAIM, processing: saveFailedWith('source_missing') })
+
+      const results = await browser.getPage(RESULTS_URL)
+
+      expect(results.getByRole('row', { name: /Assess a claim/ }))
+        .toHaveTextContent(PUBLISHING_MESSAGES.uploadAgain)
+      expect(results.queryByRole('button', { name: /^Try again/ }))
         .not.toBeInTheDocument()
     })
   })

@@ -7,6 +7,7 @@ import { publish } from '../publishing/publish.js'
 import { ReviewViewModel } from './view-models.js'
 
 /** @import { Request, ResponseObject, ResponseToolkit } from '@hapi/hapi' */
+/** @import { GuideBatch } from '../../../../../services/guide-batches.js' */
 
 const REVIEW_VIEW = 'admin/guides/batches/review/page.njk'
 
@@ -30,7 +31,7 @@ async function getBatchReview (request, h) {
     return h.redirect(batchUrlOf(fileId))
   }
 
-  if (imported.batch.guides.every((guide) => guide.guideId)) {
+  if (_isAllPublished(imported.batch)) {
     return h.redirect(publishingUrlOf(fileId))
   }
 
@@ -59,6 +60,11 @@ async function postBatchReview (request, h) {
   }
 
   const { batch } = imported
+
+  if (_isAllPublished(batch)) {
+    return h.redirect(publishingUrlOf(fileId))
+  }
+
   const selected = normalizeSelection(request.payload?.guides)
 
   const chosen = batch.guides
@@ -72,6 +78,15 @@ async function postBatchReview (request, h) {
   }
 
   return publish(request, h, chosen)
+}
+
+/**
+ * @private
+ * @param {GuideBatch} batch
+ * @returns {boolean}
+ */
+function _isAllPublished (batch) {
+  return batch.guides.every((guide) => guide.guideId)
 }
 
 export {
