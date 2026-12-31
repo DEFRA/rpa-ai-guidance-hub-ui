@@ -20,7 +20,7 @@
 
       <h1 class="govuk-heading-l">Upload guides in bulk</h1>
 
-      <p class="govuk-body">Add or update many guides at once. Upload one zip file that holds the Word documents and a manifest of their details. Nothing is published until you have checked it.</p>
+      <p class="govuk-body">Add or update many guides at once. You can check them before anything is published.</p>
 
       <form class="app-upload-panel" action="{{ formUrl }}" method="post" enctype="multipart/form-data">
         {{ govukFileUpload({
@@ -31,7 +31,7 @@
             classes: "govuk-label--m"
           },
           hint: {
-            text: "One .zip file with up to 100 guides in it, " + maxMegabytes + "MB in total. Each document can be up to 100MB."
+            text: "One .zip file, with up to 500 files in it. Each file can be up to 100MB."
           },
           errorMessage: { text: errorMessage } if errorMessage,
           attributes: {

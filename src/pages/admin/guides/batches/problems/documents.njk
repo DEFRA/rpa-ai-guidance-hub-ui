@@ -7,7 +7,7 @@
     <div class="govuk-grid-column-two-thirds app-content">
       <h1 class="govuk-heading-l">Some documents need changing</h1>
 
-      <p class="govuk-body">The manifest is correct, but {{ problemCount }} of {{ documentCount }} documents cannot be converted. Nothing in this upload can be published until they are fixed.</p>
+      <p class="govuk-body">You need to fix {% if documentCount == 1 %}your document{% else %}{{ problemCount }} of your {{ documentCount }} documents{% endif %} before you can publish any guides.</p>
 
       {% for card in cards %}
         {% set documentsHtml %}

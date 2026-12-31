@@ -1,16 +1,17 @@
 import { UPLOAD_URL } from '../../urls.js'
+import { CODES, problemMessageOf } from './problem-messages.js'
 
 /** @import { BatchProblem } from '../../../../../services/guide-batches.js' */
 
-const INVALID_DETAILS = 'invalid_details'
-const INVALID_ZIP = 'invalid_zip'
-const UNEXPECTED = 'unexpected'
+const MANIFEST = 'manifest.json'
 
 const FIELD_LABELS = Object.freeze({
   audience: 'Audience',
+  defaults: 'Defaults',
   file: 'File',
   goal: 'Goal',
   guideId: 'Guide ID',
+  guides: 'Guides',
   guideTitle: 'Guide title',
   owner: 'Owner',
   requirements: 'Requirements',
@@ -56,11 +57,11 @@ class ManifestProblemsViewModel {
  * @private
  */
 function _headingOf (problems) {
-  if (problems.every((problem) => problem.code === UNEXPECTED)) {
+  if (problems.every((problem) => problem.code === CODES.UNEXPECTED)) {
     return HEADINGS.unexpected
   }
 
-  if (problems.every((problem) => problem.code === INVALID_ZIP)) {
+  if (problems.every((problem) => problem.code === CODES.INVALID_ZIP)) {
     return HEADINGS.zipFile
   }
 
@@ -76,34 +77,34 @@ function _rowOf (problem) {
   return {
     file: _fileOf(problem),
     detail: FIELD_LABELS[problem.field] ?? problem.field,
-    message: _messageOf(problem)
+    message: problemMessageOf(problem)
   }
 }
 
 /**
+ * The file a problem is in, or where in the manifest when the guide's file is
+ * not known.
+ *
  * @private
+ * @param {BatchProblem} problem
+ * @returns {string}
  */
 function _fileOf (problem) {
-  if (problem.file) {
+  if (problem.message.startsWith('defaults: ')) {
+    return 'Defaults in manifest.json'
+  }
+
+  if (problem.file && problem.file !== MANIFEST) {
     return problem.file
   }
 
-  return problem.code === INVALID_DETAILS ? 'manifest.json' : 'Zip file'
-}
+  const [guide] = problem.message.match(/^Guide \d+/) ?? []
 
-/**
- * The API's message, without the guide's number where its file names it.
- *
- * @private
- */
-function _messageOf (problem) {
-  if (!problem.file) {
-    return problem.message
+  if (guide) {
+    return `${guide} in manifest.json`
   }
 
-  const message = problem.message.replace(/^Guide \d+: /, '')
-
-  return `${message.charAt(0).toUpperCase()}${message.slice(1)}`
+  return problem.file ?? 'Zip file'
 }
 
 export {

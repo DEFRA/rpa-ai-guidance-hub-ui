@@ -12,13 +12,7 @@
 
         {{ govukButton({ text: "Upload the zip file again", href: uploadUrl }) }}
       {% else %}
-        <p class="govuk-body">
-          {% if rows.length == 1 %}
-            We found 1 problem. Nothing in this upload can be published until it is fixed.
-          {% else %}
-            We found {{ rows.length }} problems. Nothing in this upload can be published until they are all fixed.
-          {% endif %}
-        </p>
+        <p class="govuk-body">You need to fix {{ rows.length }} {{ "problem" if rows.length == 1 else "problems" }} before you can publish any guides.</p>
 
         <table class="govuk-table app-problem-table">
           <caption class="govuk-table__caption govuk-table__caption--m">Problems to fix</caption>
@@ -42,7 +36,7 @@
           </tbody>
         </table>
 
-        <p class="govuk-body">Some checks only run once these are fixed, so we may find more problems next time.</p>
+        <p class="govuk-body">We may find more problems once these are fixed.</p>
 
         <h2 class="govuk-heading-m">What to do next</h2>
 

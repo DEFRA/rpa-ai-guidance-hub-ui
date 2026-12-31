@@ -2,7 +2,7 @@ import { ManifestProblemsViewModel } from '../../../../../../../src/pages/admin/
 import { batchProblemResponse } from '../../../../../../fixtures/guidance-api.js'
 
 describe('ManifestProblemsViewModel', () => {
-  test('drops the guide number where a file is named', () => {
+  test('names the file, the detail and what is wrong', () => {
     const problem = batchProblemResponse({
       message: 'Guide 12: must be an email address'
     })
@@ -16,27 +16,18 @@ describe('ManifestProblemsViewModel', () => {
     }])
   })
 
-  test('keeps the guide number where no file is named', () => {
-    const problem = batchProblemResponse({
-      message: 'Guide 12: Field required',
-      file: null,
-      field: 'file'
-    })
-
-    const { rows } = new ManifestProblemsViewModel([problem])
-
-    expect(rows[0].message).toBe('Guide 12: Field required')
-  })
-
   test.each([
-    ['invalid_details', 'manifest.json'],
-    ['invalid_zip', 'Zip file']
-  ])('says where %s is with no file named', (code, file) => {
-    const problem = batchProblemResponse({ code, file: null, field: null })
+    ['Guide 12: Field required', null, 'Guide 12 in manifest.json'],
+    ['Guide 12 must be an object', 'manifest.json', 'Guide 12 in manifest.json'],
+    ['defaults: Field required', 'manifest.json', 'Defaults in manifest.json'],
+    ['Field required', 'manifest.json', 'manifest.json'],
+    ['The file is not a zip file, or is damaged', null, 'Zip file']
+  ])('says where "%s" is', (message, file, expected) => {
+    const problem = batchProblemResponse({ message, file })
 
     const { rows } = new ManifestProblemsViewModel([problem])
 
-    expect(rows[0].file).toBe(file)
+    expect(rows[0].file).toBe(expected)
   })
 
   test('names a detail it does not know as given', () => {
