@@ -95,7 +95,7 @@ const NOT_IN_LIST = /^(.+?) is not one of: /s
  *
  * @typedef {Object} Cause
  * @property {RegExp} pattern
- * @property {(match: RegExpExecArray) => string} say
+ * @property {(match: RegExpExecArray) => string} toMessage
  */
 
 /**
@@ -108,74 +108,74 @@ const CAUSES = Object.freeze({
   [CODES.INVALID_ZIP]: [
     {
       pattern: /^In the zip file more than once: (.+)$/s,
-      say: ([, files]) => `The zip file has these files more than once: ${files}`
+      toMessage: ([, files]) => `The zip file has these files more than once: ${files}`
     },
     {
       pattern: /^The zip file has \d+ files, more than/,
-      say: () => 'The zip file must have 500 files or fewer'
+      toMessage: () => 'The zip file must have 500 files or fewer'
     },
     {
       pattern: /^The zip file lists too many files/,
-      say: () => 'The zip file has too many files, or their names are too long'
+      toMessage: () => 'The zip file has too many files, or their names are too long'
     },
     {
       pattern: /^Larger than \d+MB: (.+)$/s,
-      say: ([, files]) => `Each file must be 100MB or smaller. These are larger: ${files}`
+      toMessage: ([, files]) => `Each file must be 100MB or smaller. These are larger: ${files}`
     },
     {
       pattern: /^The zip file unpacks to more than/,
-      say: () => 'The files in the zip file must be 1GB or smaller in total'
+      toMessage: () => 'The files in the zip file must be 1GB or smaller in total'
     },
     {
       pattern: /^The zip file is larger than/,
-      say: () => 'The zip file must be 1GB or smaller'
+      toMessage: () => 'The zip file must be 1GB or smaller'
     }
   ],
   [CODES.INVALID_MANIFEST]: [
     {
       pattern: /is not valid JSON.* line (\d+)/s,
-      say: ([, line]) => `The file is not valid JSON. Check the commas, quotes and brackets near line ${line}`
+      toMessage: ([, line]) => `The file is not valid JSON. Check the commas, quotes and brackets near line ${line}`
     },
     {
       pattern: /is not valid JSON/,
-      say: () => 'The file is not valid JSON'
+      toMessage: () => 'The file is not valid JSON'
     },
-    { pattern: /^Guide \d+ must be an object/, say: () => NOT_DETAILS },
+    { pattern: /^Guide \d+ must be an object/, toMessage: () => NOT_DETAILS },
     {
       pattern: /^The zip file must have one manifest\.json, not 0/,
-      say: () => 'There is no manifest.json in the zip file'
+      toMessage: () => 'There is no manifest.json in the zip file'
     },
     {
       pattern: /^The zip file must have one manifest\.json/,
-      say: () => 'There is more than one manifest.json in the zip file'
+      toMessage: () => 'There is more than one manifest.json in the zip file'
     },
     {
       pattern: /^manifest\.json is larger than/,
-      say: () => 'manifest.json must be 5MB or smaller'
+      toMessage: () => 'manifest.json must be 5MB or smaller'
     },
     {
       pattern: /^manifest\.json cannot be read/,
-      say: () => 'manifest.json is damaged or has a password'
+      toMessage: () => 'manifest.json is damaged or has a password'
     },
     {
       pattern: /^Only the first/,
-      say: () => 'There are more problems than we can show. Fix these first'
+      toMessage: () => 'There are more problems than we can show. Fix these first'
     }
   ],
   [CODES.FILE_NOT_LISTED]: [
     {
       pattern: /^The document is outside the folder/,
-      say: () => 'Move the document into the folder that manifest.json is in'
+      toMessage: () => 'Move the document into the folder that manifest.json is in'
     }
   ],
   [CODES.DUPLICATE_GUIDE]: [
     {
       pattern: /^Another batch is converting/,
-      say: () => 'This guide is being published from another upload. Upload the zip file again when that has finished'
+      toMessage: () => 'This guide is being published from another upload. Upload the zip file again when that has finished'
     },
     {
       pattern: /^More than one guide has this document/,
-      say: () => 'The manifest lists this document more than once'
+      toMessage: () => 'The manifest lists this document more than once'
     }
   ]
 })
@@ -210,11 +210,11 @@ function problemMessageOf (problem) {
     return _detailMessageOf(field, message)
   }
 
-  for (const { pattern, say } of CAUSES[code] ?? []) {
+  for (const { pattern, toMessage } of CAUSES[code] ?? []) {
     const match = pattern.exec(message)
 
     if (match) {
-      return say(match)
+      return toMessage(match)
     }
   }
 
