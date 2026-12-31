@@ -66,6 +66,7 @@ describe('Bulk upload form', () => {
       'action',
       `/upload-and-scan/${bulkUpload.UPLOAD_ID}`
     )
+    expect(field.form).toHaveAttribute('data-upload-form')
     expect(field).not.toHaveAttribute('multiple')
     expect(field).toHaveAccessibleDescription(
       'One .zip file of up to 500MB, with up to 100 guides and 500 files in it. ' +
