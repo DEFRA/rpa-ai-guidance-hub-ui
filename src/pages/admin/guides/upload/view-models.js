@@ -1,5 +1,7 @@
+import { config } from '../../../../config/config.js'
 import { CDP_UPLOADER_BROWSER_URL } from '../../../../constants/uploader.js'
 
+const BYTES_IN_A_MEGABYTE = 1000000
 const FILE_FIELD_ID = 'guidesZipFile'
 
 const EXAMPLE_MANIFEST = `{
@@ -29,7 +31,10 @@ class BulkUploadViewModel {
    * @param {string|null} errorMessage - What was wrong with the last file sent
    */
   constructor (uploadId, errorMessage) {
+    const maxBytes = config.get('cdpUploader.bulkMaxFileSize')
+
     this.formUrl = `${CDP_UPLOADER_BROWSER_URL}/${uploadId}`
+    this.maxMegabytes = Math.floor(maxBytes / BYTES_IN_A_MEGABYTE)
     this.errorMessage = errorMessage
 
     if (errorMessage) {

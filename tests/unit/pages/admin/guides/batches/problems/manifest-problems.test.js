@@ -30,12 +30,17 @@ describe('ManifestProblemsViewModel', () => {
     expect(rows[0].file).toBe(expected)
   })
 
-  test('names a detail it does not know as given', () => {
-    const problem = batchProblemResponse({ field: 'colour' })
+  test.each([
+    'colour',
+    'constructor',
+    'toString',
+    '__proto__'
+  ])('names an unknown detail "%s" as given', (field) => {
+    const problem = batchProblemResponse({ field })
 
     const { rows } = new ManifestProblemsViewModel([problem])
 
-    expect(rows[0].detail).toBe('colour')
+    expect(rows[0].detail).toBe(field)
   })
 
   test.each([

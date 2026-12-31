@@ -76,9 +76,22 @@ function _headingOf (problems) {
 function _rowOf (problem) {
   return {
     file: _fileOf(problem),
-    detail: FIELD_LABELS[problem.field] ?? problem.field,
+    detail: _detailOf(problem.field),
     message: problemMessageOf(problem)
   }
+}
+
+/**
+ * @private
+ * @param {string|null} field
+ * @returns {string|null}
+ */
+function _detailOf (field) {
+  if (Object.hasOwn(FIELD_LABELS, field)) {
+    return FIELD_LABELS[field]
+  }
+
+  return field
 }
 
 /**
