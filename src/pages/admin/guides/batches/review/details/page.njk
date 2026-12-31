@@ -1,0 +1,28 @@
+{% extends "common/layout.njk" %}
+{% from "govuk/components/back-link/macro.njk" import govukBackLink %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
+
+{% block beforeContent %}
+  {{ govukBackLink({ href: reviewUrl }) }}
+{% endblock %}
+
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds app-content app-break-anywhere">
+      <h1 class="govuk-heading-l">{{ pageTitle }}</h1>
+
+      {% for card in cards %}
+        {{ govukSummaryList({ card: card, rows: card.rows }) }}
+      {% endfor %}
+
+      <p class="govuk-body">To change these details, edit manifest.json and upload the zip file again.</p>
+
+      {{ govukButton({
+        text: "Back to all guides",
+        href: reviewUrl,
+        classes: "govuk-button--secondary"
+      }) }}
+    </div>
+  </div>
+{% endblock %}

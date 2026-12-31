@@ -20,12 +20,11 @@ function _valueOrNotProvided (value) {
  * added where the reference options have it. A label with no matching
  * option (e.g. since retired) is shown as stored.
  *
- * @private
  * @param {string[]} [labels]
  * @param {Array<{label: string, shortLabel?: string}>} [options]
  * @returns {string}
  */
-function _labelsOrNotProvided (labels = [], options = []) {
+function labelsOrNotProvided (labels = [], options = []) {
   const optionsByLabel = new Map(options.map((option) => [option.label, option]))
   const shown = labels.map((label) => displayLabel(optionsByLabel.get(label) ?? { label }))
 
@@ -66,7 +65,7 @@ function buildGuideDetailsCard ({
         _valueOrNotProvided(formatStagedDocumentDate(stagedDocument?.lastModified))
       ),
       buildSummaryRow('Scheme year', String(SCHEME_YEAR)),
-      buildSummaryRow('Scheme', _labelsOrNotProvided(metadata.schemes, referenceOptions.schemes))
+      buildSummaryRow('Scheme', labelsOrNotProvided(metadata.schemes, referenceOptions.schemes))
     ]
   })
 }
@@ -100,10 +99,10 @@ function buildOwnerPurposeCard ({
         'Required knowledge and training',
         _valueOrNotProvided(metadata.requirements)
       ),
-      buildSummaryRow('Systems', _labelsOrNotProvided(metadata.systems, referenceOptions.systems)),
+      buildSummaryRow('Systems', labelsOrNotProvided(metadata.systems, referenceOptions.systems)),
       buildSummaryRow(
         'Who is this guidance for?',
-        _labelsOrNotProvided(metadata.audience, referenceOptions.audience)
+        labelsOrNotProvided(metadata.audience, referenceOptions.audience)
       )
     ]
   })
@@ -158,5 +157,6 @@ export {
   buildGuideDetailsCard,
   buildNewOrUpdateCard,
   buildOwnerPurposeCard,
-  buildGuideSummaryCards
+  buildGuideSummaryCards,
+  labelsOrNotProvided
 }

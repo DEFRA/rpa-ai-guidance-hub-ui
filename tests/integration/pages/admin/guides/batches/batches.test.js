@@ -103,16 +103,23 @@ describe('Bulk upload checking page', () => {
       .toHaveTextContent(CHECKING_MESSAGES.readingManifest)
   })
 
-  test('has the review disabled once checked', async () => {
+  test('goes to the review once checked', async () => {
     bulkUpload.mockBatch(guidanceApiFixtures.guideBatchResponse())
 
-    const page = await browser.getPage(BATCH_URL)
+    const response = await browser.get(BATCH_URL)
 
-    expect(page.getByRole('status'))
-      .toHaveTextContent(CHECKING_MESSAGES.checked)
-    expect(page.getByRole('button', { name: 'Review guides' })).toBeDisabled()
-    expect(page.queryByRole('link', { name: 'check progress' }))
-      .not.toBeInTheDocument()
+    expect(response.headers.location).toBe(`${BATCH_URL}/review`)
+  })
+
+  test('polls as complete once checked', async () => {
+    bulkUpload.mockBatch(guidanceApiFixtures.guideBatchResponse())
+
+    const response = await browser.get(STATUS_URL)
+
+    expect(response.result).toMatchObject({
+      label: CHECKING_MESSAGES.checked,
+      isComplete: true
+    })
   })
 
   describe('when the batch failed', () => {

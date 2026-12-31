@@ -8,8 +8,8 @@ const CHECKING_VIEW = 'admin/guides/checking/page.njk'
 const POLL_LIMIT_MS = 1800000
 
 /**
- * View model for the "Checking your upload" page. It is only shown for an
- * upload with no error: polling adds one that comes later.
+ * View model for the "Checking your upload" page. It is only shown while
+ * an upload is checked: polling adds how that ends.
  */
 class CheckingViewModel {
   /**
@@ -24,7 +24,6 @@ class CheckingViewModel {
 
     this.label = progress.label
     this.percentage = progress.percentage
-    this.isComplete = progress.isComplete
   }
 
   pageTitle = 'Checking your upload'

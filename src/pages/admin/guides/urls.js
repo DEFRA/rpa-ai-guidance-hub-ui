@@ -17,9 +17,28 @@ function problemsUrlOf (fileId) {
   return `${batchUrlOf(fileId)}/problems`
 }
 
+/**
+ * @param {string} fileId - The zip file's
+ * @returns {string}
+ */
+function reviewUrlOf (fileId) {
+  return `${batchUrlOf(fileId)}/review`
+}
+
+/**
+ * @param {string} fileId - The zip file's
+ * @param {string} guideFileId
+ * @returns {string}
+ */
+function guideDetailsUrlOf (fileId, guideFileId) {
+  return `${batchUrlOf(fileId)}/guides/${encodeURIComponent(guideFileId)}`
+}
+
 export {
   PROCESSING_URL,
   UPLOAD_URL,
   batchUrlOf,
-  problemsUrlOf
+  guideDetailsUrlOf,
+  problemsUrlOf,
+  reviewUrlOf
 }
