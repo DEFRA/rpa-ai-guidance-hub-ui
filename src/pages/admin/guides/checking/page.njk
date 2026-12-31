@@ -14,7 +14,7 @@
 {% block content %}
   <div class="govuk-grid-row">
     <div class="govuk-grid-column-two-thirds app-content">
-      <div data-module="app-progress" data-poll-url="{{ pollUrl }}" data-poll-limit-ms="{{ pollLimitMs }}">
+      <div data-module="app-progress" data-poll-url="{{ pollUrl }}" data-poll-limit-ms="{{ pollLimitMs }}" data-poll-interval-ms="{{ pollIntervalMs }}">
 
         <div data-progress-error hidden>
           {% set errorSummaryHtml %}
@@ -40,7 +40,7 @@
         </div>
 
         {# The link is for when the page cannot update itself, as without JavaScript. #}
-        <p class="govuk-body" data-progress-waiting{% if isComplete %} hidden{% endif %}>
+        <p class="govuk-body" data-progress-waiting>
           You can leave this page and come back to it at the same address. If nothing happens, <a class="govuk-link" href="{{ checkUrl }}">check progress</a>.
         </p>
 
@@ -53,9 +53,9 @@
           {{ govukButton({ text: "Upload a new zip file", href: uploadUrl }) }}
         </div>
 
-        {# Disabled until the review page is built. #}
-        <div data-progress-complete{% if not isComplete %} hidden{% endif %}>
-          {{ govukButton({ text: "Review guides", disabled: true }) }}
+        {# As above, on to the review. #}
+        <div data-progress-complete hidden>
+          {{ govukButton({ text: "Review guides", href: checkUrl }) }}
         </div>
 
         <p class="govuk-body" data-progress-timeout hidden>

@@ -1,14 +1,14 @@
 import { statusCodes } from '../../../../constants/status-codes.js'
 import { CHECKING_VIEW, CheckingViewModel } from '../checking/view-models.js'
 import { expiredPage } from '../expired/view.js'
-import { batchUrlOf } from '../urls.js'
+import { batchUrlOf, reviewUrlOf } from '../urls.js'
 import { checkImport } from './check-import.js'
 
 /** @import { Request, ResponseObject, ResponseToolkit } from '@hapi/hapi' */
 
 /**
  * Follow a scanned zip file while the API checks it. One with problems leads
- * on to them.
+ * on to them, and one without to its guides.
  *
  * @param {Request} request
  * @param {ResponseToolkit} h
@@ -24,6 +24,10 @@ async function getBatchPage (request, h) {
 
   if (progress.problemsUrl) {
     return h.redirect(progress.problemsUrl)
+  }
+
+  if (progress.isComplete) {
+    return h.redirect(reviewUrlOf(fileId))
   }
 
   return h

@@ -95,17 +95,20 @@ describe('Bulk upload processing page', () => {
       bulkUpload.mockScan({ uploadStatus: 'pending' })
     })
 
-    test('says so, and polls for half an hour', async () => {
+    test('says so, and polls every second for half an hour', async () => {
       const page = await browser.getPage(PROCESSING_URL)
 
       expect(page.getByRole('status'))
         .toHaveTextContent(CHECKING_MESSAGES.scanning)
+      expect(page.getByRole('progressbar'))
+        .toHaveAttribute('aria-valuenow', '25')
       expect(page.getByRole('link', { name: 'check progress' }))
         .toHaveAttribute('href', PROCESSING_URL)
 
       const panel = page.document.querySelector('[data-poll-url]')
       expect(panel).toHaveAttribute('data-poll-url', STATUS_URL)
       expect(panel).toHaveAttribute('data-poll-limit-ms', '1800000')
+      expect(panel).toHaveAttribute('data-poll-interval-ms', '1000')
     })
 
     test('polls as unfinished', async () => {
@@ -149,6 +152,7 @@ describe('Bulk upload processing page', () => {
       const response = await browser.get(STATUS_URL)
 
       expect(response.result).toMatchObject({
+        percentage: 50,
         label: CHECKING_MESSAGES.readingManifest,
         isError: false
       })
@@ -241,6 +245,7 @@ describe('Bulk upload processing page', () => {
       const response = await browser.get(STATUS_URL)
 
       expect(response.result).toMatchObject({
+        percentage: 25,
         label: CHECKING_MESSAGES.rejectedLabel,
         message: CHECKING_MESSAGES.virus,
         isError: true,

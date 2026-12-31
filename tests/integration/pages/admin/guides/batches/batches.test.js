@@ -86,7 +86,7 @@ describe('Bulk upload checking page', () => {
     expect(page.getByRole('status'))
       .toHaveTextContent('Checking documents: 2 of 3 done')
     expect(page.getByRole('progressbar'))
-      .toHaveAttribute('aria-valuenow', '66')
+      .toHaveAttribute('aria-valuenow', '83.3')
     expect(page.queryByRole('button', { name: 'Review guides' }))
       .not.toBeInTheDocument()
   })
@@ -103,16 +103,52 @@ describe('Bulk upload checking page', () => {
       .toHaveTextContent(CHECKING_MESSAGES.readingManifest)
   })
 
-  test('has the review disabled once checked', async () => {
+  test('goes to the review once checked', async () => {
     bulkUpload.mockBatch(guidanceApiFixtures.guideBatchResponse())
 
-    const page = await browser.getPage(BATCH_URL)
+    const response = await browser.get(BATCH_URL)
 
-    expect(page.getByRole('status'))
-      .toHaveTextContent(CHECKING_MESSAGES.checked)
-    expect(page.getByRole('button', { name: 'Review guides' })).toBeDisabled()
-    expect(page.queryByRole('link', { name: 'check progress' }))
-      .not.toBeInTheDocument()
+    expect(response.headers.location).toBe(`${BATCH_URL}/review`)
+  })
+
+  test('polls as complete once checked', async () => {
+    bulkUpload.mockBatch(guidanceApiFixtures.guideBatchResponse())
+
+    const response = await browser.get(STATUS_URL)
+
+    expect(response.result).toMatchObject({
+      label: CHECKING_MESSAGES.checked,
+      isComplete: true
+    })
+  })
+
+  test('polls with the steps passed', async () => {
+    bulkUpload.mockBatch(guidanceApiFixtures.guideBatchResponse({
+      guides: Array.from({ length: 10 }, () => guideWith('complete'))
+    }))
+
+    const response = await browser.get(STATUS_URL)
+
+    expect(response.result.passed).toEqual([
+      { percentage: 50, label: CHECKING_MESSAGES.readingManifest },
+      { percentage: 65, label: 'Checking documents: 3 of 10 done' },
+      { percentage: 75, label: 'Checking documents: 5 of 10 done' },
+      { percentage: 90, label: 'Checking documents: 8 of 10 done' },
+      { percentage: 100, label: 'Checking documents: 10 of 10 done' }
+    ])
+  })
+
+  test('polls with only the manifest passed when it has problems', async () => {
+    bulkUpload.mockBatch(guidanceApiFixtures.guideBatchResponse({
+      status: 'failed',
+      guides: []
+    }))
+
+    const response = await browser.get(STATUS_URL)
+
+    expect(response.result.passed).toEqual([
+      { percentage: 50, label: CHECKING_MESSAGES.readingManifest }
+    ])
   })
 
   describe('when the batch failed', () => {
