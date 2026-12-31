@@ -191,31 +191,6 @@ function checkingCountsOf (batch) {
 }
 
 /**
- * How many of the guides being converted have finished, live or failed.
- *
- * @param {GuideBatch} batch
- * @param {string[]} fileIds - The chosen guides', without those refused: a
- *   refused guide may never finish
- * @returns {ProgressCounts}
- */
-function conversionCountsOf (batch, fileIds) {
-  const chosen = batch.guides.filter((guide) => fileIds.includes(guide.fileId))
-
-  return { done: chosen.filter(_isConverted).length, total: chosen.length }
-}
-
-/**
- * @private
- */
-function _isConverted (guide) {
-  if (guide.guideId) {
-    return true
-  }
-
-  return guide.savingStatus === 'failed'
-}
-
-/**
  * @private
  */
 function _toBatch (data) {
@@ -262,7 +237,6 @@ function _noStatuses () {
 export {
   RESULTS,
   checkingCountsOf,
-  conversionCountsOf,
   convertGuides,
   getBatch,
   listBatches

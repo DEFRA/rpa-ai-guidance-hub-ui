@@ -206,13 +206,36 @@ describe('Bulk upload review', () => {
         .toBeInTheDocument()
     })
 
-    test('cannot be published yet', async () => {
-      mockGuides(guideWith())
+    test('are selected unless the hub has them', async () => {
+      mockGuides(
+        guideWith(),
+        guideWith({ fileId: 'held', title: 'Held', action: 'already_held', replaces: REPLACED })
+      )
 
       const page = await browser.getPage(REVIEW_URL)
 
-      expect(page.getByRole('button', { name: 'Publish selected guides' }))
-        .toBeDisabled()
+      expect(page.getByRole('checkbox', { name: 'Publish Assess a late claim' }))
+        .toBeChecked()
+      expect(page.getByRole('checkbox', { name: 'Publish Held' }))
+        .not.toBeChecked()
+    })
+
+    test('cannot be selected once published', async () => {
+      mockGuides(guideWith(), guideWith({ title: 'Live', guideId: 'guide-2' }))
+
+      const page = await browser.getPage(REVIEW_URL)
+
+      expect(page.getAllByRole('checkbox')).toHaveLength(1)
+      expect(page.getByRole('row', { name: /Live/ }))
+        .toHaveTextContent('Published')
+    })
+
+    test('go to publishing once all are published', async () => {
+      mockGuides(guideWith({ guideId: 'guide-2' }))
+
+      const response = await browser.get(REVIEW_URL)
+
+      expect(response.headers.location).toBe(`${BATCH_URL}/publishing`)
     })
   })
 

@@ -144,6 +144,24 @@ const CHECKING_MESSAGES = Object.freeze({
   expiredLabel: 'Upload not found'
 })
 
+const REVIEW_MESSAGES = Object.freeze({
+  noneSelected: 'Select at least one guide to publish'
+})
+
+const PUBLISHING_MESSAGES = Object.freeze({
+  guideChanged: 'Someone changed this guide in the hub after you uploaded the zip file',
+  guideAdded: 'Someone added a guide with this SharePoint link to the hub after you uploaded the zip file',
+  checkGuide: 'Check the guide in the hub, then upload it again',
+  expired: 'The uploaded document has expired',
+  uploadAgain: 'Upload it again',
+  notStarted: 'Publishing could not be started',
+  tryAgain: 'Try again now',
+  notSaved: 'The guide could not be saved',
+  tryAgainOrHelp: 'Try again now. If this keeps happening, contact the support team',
+  notConverted: 'The document could not be converted',
+  uploadAgainOrHelp: 'Upload it again. If this keeps happening, contact the support team'
+})
+
 export {
   BOOKMARK_MESSAGES,
   CHECKING_MESSAGES,
@@ -155,8 +173,10 @@ export {
   PIN_MESSAGES,
   PROBLEM_MESSAGES,
   PROBLEMS_PAGE_MESSAGES,
+  PUBLISHING_MESSAGES,
   PURPOSE_MESSAGES,
   REFUSAL_MESSAGES,
+  REVIEW_MESSAGES,
   SIDE_NAV_MESSAGES,
   UPLOAD_MESSAGES,
   UPLOAD_STEP_MESSAGES

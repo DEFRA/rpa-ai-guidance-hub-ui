@@ -36,5 +36,7 @@ class CheckingViewModel {
 
 export {
   CHECKING_VIEW,
-  CheckingViewModel
+  CheckingViewModel,
+  POLL_INTERVAL_MS,
+  POLL_LIMIT_MS
 }
