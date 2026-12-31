@@ -23,7 +23,7 @@ describe('problemMessageOf', () => {
     ['goal', 'String should have at most 200 characters', TOO_LONG],
     ['sourceLink', 'Not a source link: not-sharepoint', 'Must be a SharePoint link to the Word document'],
     ['guideId', 'Input should be a valid UUID, invalid length: found 0', 'Must be the ID of a guide in the hub'],
-    ['sha256', 'must be a SHA-256 hash, as 64 hexadecimal digits', 'Does not match the document'],
+    ['sha256', 'must be a SHA-256 hash, as 64 hexadecimal digits', 'The SHA-256 hash does not match the document. Correct sha256 in manifest.json, or remove it'],
     ['systems', 'Siti is not one of: CRM, SITI Agri', '‘Siti’ is not one of the hub’s systems'],
     ['systems', 'Siti, B is not one of: CRM, SITI Agri', 'These are not the hub’s systems: Siti, B'],
     ['audience', 'must not have the same value twice', 'Must be a list of the hub’s audiences, with none repeated'],
@@ -38,7 +38,7 @@ describe('problemMessageOf', () => {
     const message = 'The document has changed since the manifest was made'
 
     expect(messageOf('invalid_details', message, 'sha256'))
-      .toBe('Does not match the document')
+      .toBe('The SHA-256 hash does not match the document. Correct sha256 in manifest.json, or remove it')
   })
 
   test.each([

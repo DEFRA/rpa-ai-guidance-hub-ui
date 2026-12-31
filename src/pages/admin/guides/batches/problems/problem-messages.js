@@ -65,7 +65,9 @@ const FIELD_MESSAGES = Object.freeze({
     invalid: 'Must be a list of the hub’s schemes, with none repeated',
     values: 'schemes'
   },
-  sha256: { invalid: 'Does not match the document' },
+  sha256: {
+    invalid: 'The SHA-256 hash does not match the document. Correct sha256 in manifest.json, or remove it'
+  },
   sourceLink: {
     missing: 'Enter a SharePoint link',
     invalid: 'Must be a SharePoint link to the Word document'
