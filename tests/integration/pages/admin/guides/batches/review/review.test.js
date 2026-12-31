@@ -112,6 +112,24 @@ describe('Bulk upload review', () => {
     }
   )
 
+  test.each([
+    ['batch', 'not-a-uuid', GUIDE_FILE_ID],
+    ['guide', bulkUpload.ZIP_FILE_ID, 'not-a-uuid']
+  ])('does not look up a %s id that is not a uuid', async (_name, fileId, guideFileId) => {
+    const lookup = nock(config.get('guidanceApi.baseUrl'))
+      .get(`/guides/staging/batches/${fileId}`)
+      .reply(statusCodes.HTTP_STATUS_NOT_FOUND)
+
+    const response = await browser.get(
+      `/admin/guides/batches/${fileId}/guides/${guideFileId}`
+    )
+
+    expect(response.statusCode).toBe(statusCodes.HTTP_STATUS_NOT_FOUND)
+    expect(pageOf(response.payload).getByText('Page not found'))
+      .toBeInTheDocument()
+    expect(lookup.isDone()).toBe(false)
+  })
+
   describe('guides', () => {
     test('are grouped by what publishing does', async () => {
       mockGuides(
@@ -148,6 +166,15 @@ describe('Bulk upload review', () => {
       expect(updated.getByRole('cell', { name: '1.3 to 2.0' }))
         .toBeInTheDocument()
       expect(held.getByRole('cell', { name: '1.3' })).toBeInTheDocument()
+    })
+
+    test('expire 24 hours after upload', async () => {
+      mockGuides(guideWith())
+
+      const page = await browser.getPage(REVIEW_URL)
+
+      expect(page.getByText(/^You have 24 hours from uploading the zip file/))
+        .toBeInTheDocument()
     })
 
     test('leave out an empty group', async () => {
