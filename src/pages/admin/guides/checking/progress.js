@@ -12,7 +12,7 @@ const SCANNING_PERCENT = 25
 // The documents take the rest of the bar.
 const MANIFEST_PERCENT = 50
 // Parts of the way to a count, so that a large upload takes no longer to show.
-const COUNT_SHARES = [0.25, 0.5, 0.75, 1]
+const COUNT_STEPS = 4
 
 const CHECKING_MESSAGES = Object.freeze({
   scanning: 'Scanning for viruses',
@@ -208,7 +208,10 @@ function _countsPassed (counts) {
   const { done, total } = counts
 
   const passed = new Set(
-    COUNT_SHARES.map((share) => Math.round(done * share))
+    Array.from(
+      { length: COUNT_STEPS },
+      (_, step) => Math.round(done * (step + 1) / COUNT_STEPS)
+    )
   )
 
   return [...passed]
