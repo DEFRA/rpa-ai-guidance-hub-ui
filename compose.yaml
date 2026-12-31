@@ -22,7 +22,7 @@ services:
     extra_hosts:
       # aice-entra-stub, run by rpa-ai-guidance-hub-dev on the host: the
       # browser and this container must reach it at one URL.
-      - 'entra-stub.localhost:host-gateway'
+      - 'aice-entra-stub.localhost:host-gateway'
     networks:
       - rpa-ai-guidance-hub-ui
 

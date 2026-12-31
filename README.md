@@ -131,7 +131,7 @@ Each audience has its own cached token. `WEB_IDENTITY_TOKEN_DURATION_SECONDS` an
 
 [aice-entra-stub](https://github.com/DEFRA/aice-entra-stub) stands in for Entra ID, so the app runs its real Entra sign-in without a real account. The sign-in page lists made-up users, each with different roles, and asks for no password. Only configuration changes: `ENTRA_AUTHORITY_HOST` points at the stub.
 
-- **Locally** it is the default: `.env.example` points at the stub [rpa-ai-guidance-hub-dev](https://github.com/DEFRA/rpa-ai-guidance-hub-dev) runs at `http://entra-stub.localhost:3010`, with the made-up secret in its clients file. There, `docker compose up -d aice-entra-stub` starts the stub alone.
+- **Locally** it is the default: `.env.example` points at the stub [rpa-ai-guidance-hub-dev](https://github.com/DEFRA/rpa-ai-guidance-hub-dev) runs at `http://aice-entra-stub.localhost:3010`, with the made-up secret in its clients file. There, `docker compose up -d aice-entra-stub` starts the stub alone.
 - **On CDP** keep `ENTRA_CLIENT_AUTH=federated`. Set `ENTRA_FEDERATED_AUDIENCE=aice-entra-stub` first, then `ENTRA_AUTHORITY_HOST` to the stub's URL with no trailing slash, so the stub is never sent a token real Entra would accept. People can't sign in with their own accounts in an environment that uses the stub.
 
 Anyone who can reach the stub can sign in as any of its users, so the app refuses to start on `prod` or `ext-test` unless `ENTRA_AUTHORITY_HOST` is `https://login.microsoftonline.com`.
