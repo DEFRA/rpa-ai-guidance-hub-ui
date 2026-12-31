@@ -6,9 +6,15 @@
     <div class="govuk-grid-column-full app-content app-content--wide">
       <h1 class="govuk-heading-l">{{ pageTitle }}</h1>
 
-      <p class="govuk-body">We checked {{ guideCount }} {{ "guide" if guideCount == 1 else "guides" }} and found no problems: {{ summary }}. Select a guide’s name to check its details.</p>
+      <p class="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-2">{{ guideCount }} {{ "guide" if guideCount == 1 else "guides" }} checked, no problems found</p>
 
-      <p class="govuk-body">We keep this upload for 24 hours. After that you need to upload the zip file again.</p>
+      <ul class="govuk-list govuk-list--bullet">
+        {% for group in groups %}
+          <li>{{ group.summary }}</li>
+        {% endfor %}
+      </ul>
+
+      <p class="govuk-body">You have 24 hours to publish before you need to upload the zip file again.</p>
 
       {% for group in groups %}
         <table class="govuk-table">
@@ -33,7 +39,7 @@
         </table>
       {% endfor %}
 
-      <p class="govuk-body">The guides you publish go live in the hub as soon as each one is saved. Everyone who uses the hub can see them.</p>
+      <p class="govuk-body">Guides go live as soon as they are published. Everyone who uses the hub can see them.</p>
 
       {# Disabled until publishing is built. #}
       {{ govukButton({ text: "Publish selected guides", disabled: true }) }}

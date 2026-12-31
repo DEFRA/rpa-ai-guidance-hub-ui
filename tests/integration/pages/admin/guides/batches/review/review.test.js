@@ -135,10 +135,12 @@ describe('Bulk upload review', () => {
         name: 'Already in the hub at the same version (1)'
       }))
 
-      expect(page.getByText(/^We checked/)).toHaveTextContent(
-        'We checked 4 guides and found no problems: 2 are new, ' +
-        '1 is a new version and 1 is in the hub already.'
-      )
+      expect(page.getByText('4 guides checked, no problems found'))
+        .toBeInTheDocument()
+      expect(page.getByText('2 new guides')).toBeInTheDocument()
+      expect(page.getByText('1 new version')).toBeInTheDocument()
+      expect(page.getByText('1 already in the hub at the same version'))
+        .toBeInTheDocument()
       expect(created.getByRole('row', { name: /Record a site visit/ }))
         .toHaveTextContent('1.0')
       expect(created.getByRole('link', { name: 'Escalate a complaint' }))
@@ -154,9 +156,9 @@ describe('Bulk upload review', () => {
       const page = await browser.getPage(REVIEW_URL)
 
       expect(page.getAllByRole('table')).toHaveLength(1)
-      expect(page.getByText(/^We checked/)).toHaveTextContent(
-        'We checked 1 guide and found no problems: 1 is new.'
-      )
+      expect(page.getByText('1 guide checked, no problems found'))
+        .toBeInTheDocument()
+      expect(page.getByText('1 new guide')).toBeInTheDocument()
     })
 
     test('link to their details', async () => {
