@@ -329,6 +329,47 @@ describe('#config', () => {
     })
   })
 
+  describe('#auth.entra.authorityHost', () => {
+    const REAL_ENTRA = 'https://login.microsoftonline.com'
+    const STUB = 'https://aice-entra-stub.example.test'
+
+    afterEach(() => {
+      vi.unstubAllEnvs()
+      vi.resetModules()
+    })
+
+    async function loadConfig () {
+      vi.resetModules()
+
+      return (await import('../../../src/config/config.js')).config
+    }
+
+    test.each(['prod', 'ext-test'])('refuses an Entra stub on %s', async (environment) => {
+      vi.stubEnv('CDP_ENVIRONMENT', environment)
+      vi.stubEnv('ENTRA_AUTHORITY_HOST', STUB)
+
+      await expect(loadConfig()).rejects.toThrow(`ENTRA_AUTHORITY_HOST must be ${REAL_ENTRA} when CDP_ENVIRONMENT is "${environment}"`)
+    })
+
+    test.each(['prod', 'ext-test'])('defaults to real Entra on %s', async (environment) => {
+      vi.stubEnv('CDP_ENVIRONMENT', environment)
+      vi.stubEnv('ENTRA_AUTHORITY_HOST', undefined)
+
+      const config = await loadConfig()
+
+      expect(config.get('auth.entra.authorityHost')).toBe(REAL_ENTRA)
+    })
+
+    test.each(['local', 'dev', 'test', 'perf-test'])('allows an Entra stub on %s', async (environment) => {
+      vi.stubEnv('CDP_ENVIRONMENT', environment)
+      vi.stubEnv('ENTRA_AUTHORITY_HOST', STUB)
+
+      const config = await loadConfig()
+
+      expect(config.get('auth.entra.authorityHost')).toBe(STUB)
+    })
+  })
+
   describe('#auth.perfTest', () => {
     afterEach(() => {
       vi.unstubAllEnvs()

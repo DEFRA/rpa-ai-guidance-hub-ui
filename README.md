@@ -61,8 +61,9 @@ npm install
 # Set SESSION_COOKIE_PASSWORD to a random string of at least 32 characters
 cp .env.example .env
 
-# 3. (Optional) Edit .env to use local auth if needed
-# Set: AUTH_PROVIDER=local
+# 3. Start the Entra ID stub, from a clone of rpa-ai-guidance-hub-dev
+# (or set AUTH_PROVIDER=local in .env to sign in without it)
+docker compose up -d aice-entra-stub
 
 # 4. Start the dev server
 npm run dev
@@ -126,9 +127,18 @@ Entra is only used for user sign-in. Requests to the guidance API are authentica
 
 Each audience has its own cached token. `WEB_IDENTITY_TOKEN_DURATION_SECONDS` and `WEB_IDENTITY_TOKEN_EARLY_REFRESH_MS` apply to all of them.
 
+#### Entra ID stub
+
+[aice-entra-stub](https://github.com/DEFRA/aice-entra-stub) stands in for Entra ID, so the app runs its real Entra sign-in without a real account. The sign-in page lists made-up users, each with different roles, and asks for no password. Only configuration changes: `ENTRA_AUTHORITY_HOST` points at the stub.
+
+- **Locally** it is the default: `.env.example` points at the stub [rpa-ai-guidance-hub-dev](https://github.com/DEFRA/rpa-ai-guidance-hub-dev) runs at `http://entra-stub.localhost:3010`, with the made-up secret in its clients file. There, `docker compose up -d aice-entra-stub` starts the stub alone.
+- **On CDP** keep `ENTRA_CLIENT_AUTH=federated`. Set `ENTRA_FEDERATED_AUDIENCE=aice-entra-stub` first, then `ENTRA_AUTHORITY_HOST` to the stub's URL with no trailing slash, so the stub is never sent a token real Entra would accept. People can't sign in with their own accounts in an environment that uses the stub.
+
+Anyone who can reach the stub can sign in as any of its users, so the app refuses to start on `prod` or `ext-test` unless `ENTRA_AUTHORITY_HOST` is `https://login.microsoftonline.com`.
+
 ### Perf test sign-in
 
-The k6 suite ([rpa-ai-guidance-hub-perf-tests](https://github.com/DEFRA/rpa-ai-guidance-hub-perf-tests)) can't complete an Entra sign-in, so on CDP it signs in with a shared secret instead. This is a stopgap until there is an Entra stub.
+The k6 suite ([rpa-ai-guidance-hub-perf-tests](https://github.com/DEFRA/rpa-ai-guidance-hub-perf-tests)) can't complete a real Entra sign-in. It signs in through the [Entra ID stub](#entra-id-stub) where the app uses it. Where the app uses real Entra on CDP, it signs in with a shared secret instead. This is a stopgap until every environment that runs the suite uses the stub.
 
 With `AUTH_PROVIDER=entra`, `GET /login` signs in a fixed perf test user (`perf-test-user`, with `Hub.Viewer`, `Hub.Editor` and `Hub.Admin`) when all of these are true:
 
@@ -159,7 +169,7 @@ When using local authentication:
 
 #### When to Use
 
-- Local development without access to Entra ID credentials
+- Local development without the [Entra ID stub](#entra-id-stub)
 - Running tests that don't require external authentication
 - CI/CD environments where Entra configuration is not available
 
@@ -179,7 +189,7 @@ When using local authentication:
 | `WEB_IDENTITY_TOKEN_EARLY_REFRESH_MS` | No | `60000` | Fetch a new STS web identity token this long before the cached one expires |
 | `GUIDANCE_API_AUTH` | No | `none` | `none` or `web-identity` - see [Calling the guidance API](#calling-the-guidance-api) |
 | `GUIDANCE_API_AUDIENCE` | No | `rpa_ai_guidance_hub_api` | Audience requested for the STS web identity token sent to the guidance API |
-| `ENTRA_AUTHORITY_HOST` | No | `https://login.microsoftonline.com` | Entra authority host used to build authorization endpoints |
+| `ENTRA_AUTHORITY_HOST` | No | `https://login.microsoftonline.com` | Entra authority host used to build authorization endpoints. Can be an [Entra ID stub](#entra-id-stub), except on `prod` and `ext-test`, where the app refuses to start |
 | `ENTRA_REDIRECT_HOST` | Yes* | `null` | Base URL for the OIDC redirect URI `<host>/login/callback`, which must match the app registration (e.g., `http://localhost:3000` for dev, `https://your-domain.gov.uk` for prod) |
 | `ENTRA_USE_REFRESH_TOKENS` | No | `false` | Refresh the Entra access token when it expires (about an hour), so a session lasts until `SESSION_AUTH_COOKIE_TTL`. When false, users are signed out at access token expiry |
 | `ENTRA_REFRESH_TOKEN_ACQUISITION_TIMEOUT` | No | `5000` | Timeout in milliseconds for requests to the Entra token endpoint |

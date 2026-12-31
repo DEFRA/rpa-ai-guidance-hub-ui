@@ -18,6 +18,9 @@ const isDevelopment = process.env.NODE_ENV === 'development'
 
 const PERF_TEST_SIGN_IN_ENVIRONMENTS = new Set(['dev', 'test', 'perf-test'])
 
+const REAL_ENTRA_AUTHORITY_HOST = 'https://login.microsoftonline.com'
+const REAL_ENTRA_ONLY_ENVIRONMENTS = new Set(['prod', 'ext-test'])
+
 const isLocalAuth = process.env.AUTH_PROVIDER === 'local'
 const isFederatedAuth = process.env.ENTRA_CLIENT_AUTH === 'federated'
 
@@ -449,9 +452,9 @@ const config = convict({
         env: 'ENTRA_FEDERATED_AUDIENCE'
       },
       authorityHost: {
-        doc: 'Entra authority host used to build the authorize/token/JWKS/end-session endpoints',
+        doc: 'Entra authority host used to build the authorize/token/JWKS/end-session endpoints. Point it at aice-entra-stub to sign in without real Entra; the app refuses to start if it is not real Entra on prod or ext-test',
         format: String,
-        default: 'https://login.microsoftonline.com',
+        default: REAL_ENTRA_AUTHORITY_HOST,
         env: 'ENTRA_AUTHORITY_HOST'
       },
       redirectHost: {
@@ -499,6 +502,7 @@ const config = convict({
 config.validate({ allowed: 'strict' })
 
 _assertPerfTestSignInAllowed()
+_assertRealEntraWhereRequired()
 
 /**
  * @private
@@ -534,6 +538,24 @@ function _perfTestSignInConfigured () {
   }
 
   return Boolean(config.get('auth.perfTest.secret'))
+}
+
+/**
+ * @private
+ * Refuses to start when prod or ext-test would sign in through anything but
+ * real Entra. An Entra stub there would let whoever reaches it sign in as
+ * anyone.
+ */
+function _assertRealEntraWhereRequired () {
+  const environment = config.get('cdpEnvironment')
+
+  if (!REAL_ENTRA_ONLY_ENVIRONMENTS.has(environment)) {
+    return
+  }
+
+  if (config.get('auth.entra.authorityHost') !== REAL_ENTRA_AUTHORITY_HOST) {
+    throw new Error(`ENTRA_AUTHORITY_HOST must be ${REAL_ENTRA_AUTHORITY_HOST} when CDP_ENVIRONMENT is "${environment}"`)
+  }
 }
 
 export { config }
