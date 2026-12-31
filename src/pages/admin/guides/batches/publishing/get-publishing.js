@@ -15,6 +15,8 @@ import { refusalOf, saveFailureOf } from './failures.js'
  * @property {PublishingFailure} failure
  */
 
+const UNFINISHED_STATUSES = Object.freeze(['pending', 'in_progress'])
+
 /**
  * How far publishing guides from a zip file has got.
  *
@@ -84,6 +86,11 @@ function _isAskedFor (guide, record) {
  * @returns {PublishingFailure|null} Null while it is still being published
  */
 function _failureOf (guide, record) {
+  // Another session may have started a guide that this one was refused.
+  if (UNFINISHED_STATUSES.includes(guide.savingStatus)) {
+    return null
+  }
+
   const refusal = record.refused.find(({ fileId }) => fileId === guide.fileId)
 
   if (refusal) {

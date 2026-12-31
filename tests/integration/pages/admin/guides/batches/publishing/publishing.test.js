@@ -139,6 +139,8 @@ describe('Bulk upload publishing', () => {
       expect(page.document.querySelector(link.getAttribute('href')))
         .toBe(page.getByRole('checkbox', { name: 'Publish Assess a claim' }))
       expect(page.queryAllByRole('checkbox', { checked: true })).toEqual([])
+      expect(page.getByRole('group', { name: 'Choose the guides to publish' }))
+        .toHaveAccessibleDescription(`Error: ${REVIEW_MESSAGES.noneSelected}`)
     })
 
     test.each([
@@ -213,6 +215,18 @@ describe('Bulk upload publishing', () => {
 
     test('is found in another session', async () => {
       mockGuides({ ...CLAIM, processing: SAVING }, VISIT)
+
+      const page = await browser.getPage(PUBLISHING_URL)
+
+      expect(page.getByRole('status'))
+        .toHaveTextContent('Publishing guides: 0 of 1 done')
+    })
+
+    test.each(['pending', 'in_progress'])('follows a refused guide now %s', async (status) => {
+      await publish([CLAIM], [
+        { fileId: 'claim', reason: 'not_started', message: 'Not started' }
+      ])
+      mockGuides({ ...CLAIM, processing: { stage: 'save', status } })
 
       const page = await browser.getPage(PUBLISHING_URL)
 

@@ -14,7 +14,7 @@
         }) }}
       {% endif %}
 
-      <h1 class="govuk-heading-l">{{ heading }}</h1>
+      <h1 class="govuk-heading-l" id="guides-heading">{{ heading }}</h1>
 
       <p class="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-2">{{ guideCount }} {{ "guide" if guideCount == 1 else "guides" }} checked, no problems found</p>
 
@@ -29,9 +29,9 @@
       <form method="post" data-guide-selection>
         {% include "common/csrf-field.njk" %}
 
-        <div class="govuk-form-group{{ " govuk-form-group--error" if errorMessage }}">
+        <div class="govuk-form-group{{ " govuk-form-group--error" if errorMessage }}" role="group" aria-labelledby="guides-heading"{% if errorMessage %} aria-describedby="guides-error"{% endif %}>
           {% if errorMessage %}
-            {{ govukErrorMessage({ text: errorMessage }) }}
+            {{ govukErrorMessage({ id: "guides-error", text: errorMessage }) }}
           {% endif %}
 
           {# Shown by the script that makes them work. #}
