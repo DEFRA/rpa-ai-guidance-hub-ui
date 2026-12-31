@@ -4,8 +4,12 @@
  * Periodically fetches the panel's `data-poll-url` and updates the progress
  * bar, label and messages until the server reports completion or an error,
  * or the poll has run for longer than the panel's `data-poll-limit-ms`, or
- * DEFAULT_POLL_LIMIT_MS without one. Uses chained `setTimeout` calls so
+ * DEFAULT_POLL_LIMIT_MS without one. It waits `data-poll-interval-ms` between
+ * requests, or DEFAULT_POLL_INTERVAL_MS without one. Uses chained `setTimeout` calls so
  * requests never overlap.
+ *
+ * A state can list the steps `passed` on the way to it. Those the page has not
+ * reached are shown first, one at a time, so that quick work can be followed.
  *
  * The page never moves on by itself: once the server reports completion it
  * shows the panel's link, for the user to follow in their own time.
@@ -14,7 +18,9 @@
 import { MIME_TYPES } from '../../constants/mime-types.js'
 
 const START_DELAY_MS = 1000
-const POLL_INTERVAL_MS = 5000
+const DEFAULT_POLL_INTERVAL_MS = 5000
+// How long each passed step is shown: as long as the bar takes to move.
+const STEP_MS = 800
 const DEFAULT_POLL_LIMIT_MS = 2 * 60 * 1000
 // The polling limit is only checked between requests, so a request that hangs
 // is given up after this, and polled again.
@@ -85,6 +91,7 @@ async function _poll (panel, deadline) {
   const state = await _fetchState(panel.dataset.pollUrl)
 
   if (state) {
+    await _showPassed(panel, state)
     _render(panel, state)
   }
 
@@ -99,7 +106,10 @@ async function _poll (panel, deadline) {
     return
   }
 
-  setTimeout(() => _poll(panel, deadline), POLL_INTERVAL_MS)
+  const interval =
+    Number(panel.dataset.pollIntervalMs) || DEFAULT_POLL_INTERVAL_MS
+
+  setTimeout(() => _poll(panel, deadline), interval)
 }
 
 /**
@@ -120,12 +130,46 @@ async function _fetchState (pollUrl) {
 }
 
 /**
+ * Show each step the page has yet to reach, in turn.
+ *
+ * @param {HTMLElement} panel
+ * @param {{passed?: Array<{percentage: number, label: string}>}} state
+ */
+async function _showPassed (panel, state) {
+  const track = panel.querySelector(SELECTORS.track)
+  const shown = Number(track?.getAttribute('aria-valuenow'))
+  const steps = (state.passed ?? []).filter((step) => step.percentage > shown)
+
+  for (const step of steps) {
+    _renderProgress(panel, { ...step, isError: false })
+    await new Promise((resolve) => setTimeout(resolve, STEP_MS))
+  }
+}
+
+/**
  * Update the panel to reflect a state returned by the poll endpoint.
  *
  * @param {HTMLElement} panel
  * @param {{percentage: number, label: string, message?: string|null, detail?: string|null, isComplete: boolean, isError: boolean, problemsUrl?: string|null, uploadAgain?: boolean}} state
  */
 function _render (panel, state) {
+  _renderProgress(panel, state)
+
+  if (state.isError) {
+    _renderError(panel, state)
+  }
+
+  if (state.isComplete) {
+    _show(panel, SELECTORS.complete)
+    _hide(panel, SELECTORS.waiting)
+  }
+}
+
+/**
+ * @param {HTMLElement} panel
+ * @param {{percentage: number, label: string, isError: boolean}} state
+ */
+function _renderProgress (panel, state) {
   const bar = panel.querySelector(SELECTORS.bar)
   const label = panel.querySelector(SELECTORS.label)
   const track = panel.querySelector(SELECTORS.track)
@@ -139,20 +183,12 @@ function _render (panel, state) {
     track.setAttribute('aria-valuenow', String(state.percentage))
   }
 
-  if (label) {
+  // Left alone when unchanged, as screen readers may announce it again.
+  if (label && label.textContent !== state.label) {
     label.textContent = state.label
   }
 
   panel.querySelector(SELECTORS.panel)?.classList.toggle(ERROR_CLASS, state.isError)
-
-  if (state.isError) {
-    _renderError(panel, state)
-  }
-
-  if (state.isComplete) {
-    _show(panel, SELECTORS.complete)
-    _hide(panel, SELECTORS.waiting)
-  }
 }
 
 /**

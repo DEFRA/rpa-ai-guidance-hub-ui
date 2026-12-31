@@ -86,6 +86,49 @@ describe('initPolling', () => {
     expect(window.fetch).toHaveBeenCalledTimes(1)
   })
 
+  describe('with steps passed since the last poll', () => {
+    const label = () => document.querySelector('[data-progress-label]')
+
+    beforeEach(() => {
+      document.querySelector('[data-poll-url]').insertAdjacentHTML(
+        'beforeend',
+        '<div role="progressbar" aria-valuenow="50"></div>'
+      )
+      answerStatus({
+        percentage: 100,
+        label: 'Finished',
+        passed: [
+          { percentage: 25, label: '1 of 4 done' },
+          { percentage: 50, label: 'Checking the manifest' },
+          { percentage: 75, label: '3 of 4 done' },
+          { percentage: 100, label: '4 of 4 done' }
+        ],
+        isComplete: true,
+        isError: false
+      })
+    })
+
+    test('shows those further on in turn', async () => {
+      initPolling()
+      await vi.advanceTimersByTimeAsync(1000)
+
+      expect(label()).toHaveTextContent('3 of 4 done')
+      expect(document.querySelector('[role="progressbar"]'))
+        .toHaveAttribute('aria-valuenow', '75')
+
+      await vi.advanceTimersByTimeAsync(800)
+
+      expect(label()).toHaveTextContent('4 of 4 done')
+      expect(document.querySelector('[data-progress-complete]'))
+        .not.toBeVisible()
+
+      await vi.advanceTimersByTimeAsync(800)
+
+      expect(label()).toHaveTextContent('Finished')
+      expect(document.querySelector('[data-progress-complete]')).toBeVisible()
+    })
+  })
+
   describe('while the status is unfinished', () => {
     const THREE_MINUTES_MS = 3 * 60 * 1000
 
@@ -107,6 +150,34 @@ describe('initPolling', () => {
       await vi.advanceTimersByTimeAsync(THREE_MINUTES_MS)
 
       expect(document.querySelector('[data-progress-timeout]')).toBeVisible()
+    })
+
+    test('polls every 5 seconds', async () => {
+      initPolling()
+      await vi.advanceTimersByTimeAsync(1000 + 5000)
+
+      expect(window.fetch).toHaveBeenCalledTimes(2)
+    })
+
+    test('keeps to the interval on the page', async () => {
+      document.querySelector('[data-poll-url]').dataset.pollIntervalMs = '1000'
+
+      initPolling()
+      await vi.advanceTimersByTimeAsync(1000 + 5000)
+
+      expect(window.fetch).toHaveBeenCalledTimes(6)
+    })
+
+    test('leaves an unchanged label alone', async () => {
+      const label = document.querySelector('[data-progress-label]')
+
+      initPolling()
+      await vi.advanceTimersByTimeAsync(1000)
+      const text = label.firstChild
+      await vi.advanceTimersByTimeAsync(5000)
+
+      expect(label).toHaveTextContent('Checking documents')
+      expect(label.firstChild).toBe(text)
     })
 
     test('keeps to the limit on the page', async () => {

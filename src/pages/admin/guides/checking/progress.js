@@ -4,9 +4,15 @@ import { SCAN_OUTCOMES } from '../../../../services/upload-scan.js'
 import { problemsUrlOf } from '../urls.js'
 
 /** @import { ImportProgress } from '../../../../services/bulk-upload.js' */
+/** @import { ProgressCounts } from '../../../../services/guide-batches.js' */
 /** @import { ScanOutcome } from '../../../../services/upload-scan.js' */
 
 const PERCENT = 100
+const SCANNING_PERCENT = 25
+// The documents take the rest of the bar.
+const MANIFEST_PERCENT = 50
+// Parts of the way to a count, so that a large upload takes no longer to show.
+const COUNT_SHARES = [0.25, 0.5, 0.75, 1]
 
 const CHECKING_MESSAGES = Object.freeze({
   scanning: 'Scanning for viruses',
@@ -38,11 +44,19 @@ const FILE_ERRORS = Object.freeze({
 const FILE_TOO_LARGE = 'FILE_TOO_LARGE'
 
 /**
+ * @typedef {Object} ProgressStep
+ * @property {number} percentage
+ * @property {string} label
+ */
+
+/**
  * How far an upload has got, as the checking page shows it and polls for it.
  *
  * @typedef {Object} CheckingProgress
  * @property {number} percentage
  * @property {string} label
+ * @property {ProgressStep[]} passed - What came before, for the page to show
+ *   first if it was too quick to be seen
  * @property {boolean} isComplete
  * @property {boolean} isError
  * @property {string|null} message - What went wrong
@@ -94,6 +108,7 @@ function scanProgressOf (scan) {
 
   if (fileError) {
     return _progress({
+      percentage: SCANNING_PERCENT,
       label: CHECKING_MESSAGES.rejectedLabel,
       isError: true,
       message: fileError,
@@ -101,7 +116,10 @@ function scanProgressOf (scan) {
     })
   }
 
-  return _progress({ label: CHECKING_MESSAGES.scanning })
+  return _progress({
+    percentage: SCANNING_PERCENT,
+    label: CHECKING_MESSAGES.scanning
+  })
 }
 
 /**
@@ -115,6 +133,7 @@ function importProgressOf (fileId, progress) {
     return _progress({
       percentage: PERCENT,
       label: CHECKING_MESSAGES.checked,
+      passed: _stepsPassed(progress.counts),
       isComplete: true
     })
   }
@@ -123,6 +142,7 @@ function importProgressOf (fileId, progress) {
     return _progress({
       percentage: PERCENT,
       label: CHECKING_MESSAGES.problemsLabel,
+      passed: _stepsPassed(progress.counts),
       isError: true,
       message: CHECKING_MESSAGES.problems,
       problemsUrl: problemsUrlOf(fileId)
@@ -130,15 +150,70 @@ function importProgressOf (fileId, progress) {
   }
 
   if (!progress.counts?.total) {
-    return _progress({ label: CHECKING_MESSAGES.readingManifest })
+    return _progress(_manifestStep())
   }
 
-  const { done, total } = progress.counts
-
   return _progress({
-    percentage: Math.floor((done / total) * PERCENT),
-    label: `Checking documents: ${done} of ${total} done`
+    ..._documentsStep(progress.counts),
+    passed: _stepsPassed(progress.counts)
   })
+}
+
+/**
+ * @private
+ * @param {ProgressCounts} counts
+ * @returns {ProgressStep[]}
+ */
+function _stepsPassed (counts) {
+  return [
+    _manifestStep(),
+    ..._countsPassed(counts).map(_documentsStep)
+  ]
+}
+
+/**
+ * @private
+ * @returns {ProgressStep}
+ */
+function _manifestStep () {
+  return {
+    percentage: MANIFEST_PERCENT,
+    label: CHECKING_MESSAGES.readingManifest
+  }
+}
+
+/**
+ * @private
+ * @param {ProgressCounts} counts
+ * @returns {ProgressStep}
+ */
+function _documentsStep (counts) {
+  const { done, total } = counts
+  const documentsShare = (done / total) * (PERCENT - MANIFEST_PERCENT)
+
+  return {
+    percentage: Number((MANIFEST_PERCENT + documentsShare).toFixed(1)),
+    label: `Checking documents: ${done} of ${total} done`
+  }
+}
+
+/**
+ * A few counts, evenly spread, up to the one given.
+ *
+ * @private
+ * @param {ProgressCounts} counts
+ * @returns {ProgressCounts[]}
+ */
+function _countsPassed (counts) {
+  const { done, total } = counts
+
+  const passed = new Set(
+    COUNT_SHARES.map((share) => Math.round(done * share))
+  )
+
+  return [...passed]
+    .filter((count) => count > 0)
+    .map((count) => ({ done: count, total }))
 }
 
 /**
@@ -146,6 +221,7 @@ function importProgressOf (fileId, progress) {
  */
 function expiredProgress () {
   return _progress({
+    percentage: SCANNING_PERCENT,
     label: CHECKING_MESSAGES.expiredLabel,
     isError: true,
     message: CHECKING_MESSAGES.expired,
@@ -156,10 +232,13 @@ function expiredProgress () {
 
 /**
  * @private
+ * @param {Partial<CheckingProgress>} options
+ * @returns {CheckingProgress}
  */
 function _progress (options) {
   return {
     percentage: 0,
+    passed: [],
     isComplete: false,
     isError: false,
     message: null,
