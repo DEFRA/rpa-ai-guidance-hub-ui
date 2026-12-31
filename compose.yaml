@@ -19,6 +19,10 @@ services:
       REDIS_HOST: redis
       FLOCI_ENDPOINT: http://floci:4566
       USE_SINGLE_INSTANCE_CACHE: true
+    extra_hosts:
+      # aice-entra-stub, run by rpa-ai-guidance-hub-dev on the host: the
+      # browser and this container must reach it at one URL.
+      - 'aice-entra-stub.localhost:host-gateway'
     networks:
       - rpa-ai-guidance-hub-ui
 
