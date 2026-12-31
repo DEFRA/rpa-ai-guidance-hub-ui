@@ -16,9 +16,9 @@
     <div class="govuk-grid-column-two-thirds app-content">
       <div data-module="app-progress" data-poll-url="{{ pollUrl }}" data-poll-limit-ms="{{ pollLimitMs }}">
 
-        <div data-progress-error{% if not isError %} hidden{% endif %}>
+        <div data-progress-error hidden>
           {% set errorSummaryHtml %}
-            <span data-progress-error-message>{{ errorMessage }}</span><br>
+            <span data-progress-error-message></span><br>
             <span data-progress-error-detail hidden></span>
           {% endset %}
 
@@ -30,26 +30,24 @@
 
         <h1 class="govuk-heading-l">Checking your upload</h1>
 
-        <p class="govuk-body" data-progress-intro{% if isError %} hidden{% endif %}>We scan the zip file for viruses, then check the manifest and each document. A large upload can take several minutes.</p>
+        <p class="govuk-body" data-progress-intro>We scan the zip file for viruses, then check the manifest and each document. A large upload can take several minutes.</p>
 
-        <div class="app-progress{{ ' app-progress--error' if isError }}">
+        <div class="app-progress">
           <p class="app-progress__status" id="checking-status-label" data-progress-label role="status">{{ label }}</p>
           <div class="app-progress__track" role="progressbar" aria-labelledby="checking-status-label" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ percentage }}">
-            <div id="checking-progress-bar" class="app-progress__bar{{ ' app-progress__bar--error' if isError }}" data-progress-bar></div>
+            <div id="checking-progress-bar" class="app-progress__bar" data-progress-bar></div>
           </div>
         </div>
 
         {# The link is for when the page cannot update itself, as without JavaScript. #}
-        <p class="govuk-body" data-progress-waiting{% if isComplete or isError %} hidden{% endif %}>
+        <p class="govuk-body" data-progress-waiting{% if isComplete %} hidden{% endif %}>
           You can leave this page and come back to it at the same address. If nothing happens, <a class="govuk-link" href="{{ checkUrl }}">check progress</a>.
         </p>
 
-        {# Disabled until the problems pages are built. #}
-        <div data-progress-problems{% if not isError %} hidden{% endif %}>
-          <p class="govuk-body">Nothing in this upload can be published until they are fixed.</p>
-          {{ govukButton({ text: "See what needs fixing", disabled: true }) }}
-          <p class="govuk-body"><a class="govuk-link" href="{{ uploadUrl }}">Upload a new zip file</a></p>
-        </div>
+        {# This page's own address leads on to the problems. #}
+        <p class="govuk-body" data-progress-problems hidden>
+          Nothing in this upload can be published until they are fixed. <a class="govuk-link" href="{{ checkUrl }}">See what needs fixing</a>.
+        </p>
 
         <div data-progress-upload-again hidden>
           {{ govukButton({ text: "Upload a new zip file", href: uploadUrl }) }}

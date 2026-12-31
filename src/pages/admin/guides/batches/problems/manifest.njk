@@ -1,0 +1,53 @@
+{% extends "common/layout.njk" %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds app-content">
+      <h1 class="govuk-heading-l">{{ heading }}</h1>
+
+      {% if isUnexpected %}
+        <p class="govuk-body">Something went wrong before we finished checking it. Nothing has been published.</p>
+        <p class="govuk-body">Upload the zip file again. If this keeps happening, contact the support team.</p>
+
+        {{ govukButton({ text: "Upload the zip file again", href: uploadUrl }) }}
+      {% else %}
+        <p class="govuk-body">You need to fix {{ rows.length }} {{ "problem" if rows.length == 1 else "problems" }} before you can publish any guides.</p>
+
+        <table class="govuk-table app-problem-table">
+          <caption class="govuk-table__caption govuk-table__caption--m">Problems to fix</caption>
+          <thead class="govuk-table__head">
+            <tr class="govuk-table__row">
+              <th scope="col" class="govuk-table__header govuk-!-width-one-third">File</th>
+              <th scope="col" class="govuk-table__header">Detail</th>
+              <th scope="col" class="govuk-table__header govuk-!-width-one-half">Problem</th>
+            </tr>
+          </thead>
+          <tbody class="govuk-table__body">
+            {% for row in rows %}
+              <tr class="govuk-table__row">
+                <th scope="row" class="govuk-table__header">{{ row.file }}</th>
+                <td class="govuk-table__cell">
+                  {% if row.detail %}{{ row.detail }}{% else %}<span class="govuk-visually-hidden">Whole file</span><span aria-hidden="true">–</span>{% endif %}
+                </td>
+                <td class="govuk-table__cell">{{ row.message }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+
+        <p class="govuk-body">We may find more problems once these are fixed.</p>
+
+        <h2 class="govuk-heading-m">What to do next</h2>
+
+        <ol class="govuk-list govuk-list--number">
+          <li>Fix the details in manifest.json, and add any missing documents.</li>
+          <li>Make a new zip file with all the guides in it.</li>
+          <li>Upload the new zip file.</li>
+        </ol>
+
+        {{ govukButton({ text: "Upload a new zip file", href: uploadUrl }) }}
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

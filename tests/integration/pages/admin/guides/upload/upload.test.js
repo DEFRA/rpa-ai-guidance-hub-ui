@@ -68,8 +68,8 @@ describe('Bulk upload form', () => {
     )
     expect(field).not.toHaveAttribute('multiple')
     expect(field).toHaveAccessibleDescription(
-      'One .zip file with up to 100 guides in it, 500MB in total. ' +
-      'Each document can be up to 100MB.'
+      'One .zip file of up to 500MB, with up to 100 guides and 500 files in it. ' +
+      'Each file can be up to 100MB.'
     )
     expect(response.headers['cache-control']).toBe('no-store')
   })

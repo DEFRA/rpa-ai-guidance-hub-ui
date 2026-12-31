@@ -186,9 +186,24 @@ describe('Bulk upload processing page', () => {
         'with a virus',
         rejectedScan({
           errorCode: 'FILE_VIRUS',
-          errorMessage: 'The selected file contains a virus'
+          errorMessage: 'Raw uploader text'
         }),
-        'The selected file contains a virus'
+        CHECKING_MESSAGES.virus
+      ],
+      [
+        'with nothing in it',
+        rejectedScan({ errorCode: 'FILE_EMPTY', errorMessage: 'Raw' }),
+        CHECKING_MESSAGES.empty
+      ],
+      [
+        'that is too large',
+        rejectedScan({ errorCode: 'FILE_TOO_LARGE', errorMessage: 'Raw' }),
+        CHECKING_MESSAGES.tooLarge
+      ],
+      [
+        'that could not be scanned',
+        rejectedScan({ errorCode: 'FILE_UPLOAD_FAILED', errorMessage: 'Raw' }),
+        CHECKING_MESSAGES.notUploaded
       ],
       [
         'for no given reason',
@@ -220,14 +235,14 @@ describe('Bulk upload processing page', () => {
     test('polling says so, and offers a new upload', async () => {
       bulkUpload.mockScan(rejectedScan({
         errorCode: 'FILE_VIRUS',
-        errorMessage: 'The selected file contains a virus'
+        errorMessage: 'Raw uploader text'
       }))
 
       const response = await browser.get(STATUS_URL)
 
       expect(response.result).toMatchObject({
         label: CHECKING_MESSAGES.rejectedLabel,
-        message: 'The selected file contains a virus',
+        message: CHECKING_MESSAGES.virus,
         isError: true,
         uploadAgain: true
       })

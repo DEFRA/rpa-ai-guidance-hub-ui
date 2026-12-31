@@ -136,6 +136,9 @@ const CHECKING_MESSAGES = Object.freeze({
   notUploaded: 'The selected file could not be uploaded. Try again.',
   noFile: 'Select a zip file to upload',
   wrongType: 'The selected file must be a .zip file',
+  virus: 'The selected file contains a virus',
+  empty: 'The selected file is empty',
+  tooLarge: 'The selected file must be 500MB or smaller',
   expired: 'We cannot find this upload',
   expiredDetail: 'It may have expired. Upload the zip file again.',
   expiredLabel: 'Upload not found'

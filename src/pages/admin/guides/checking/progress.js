@@ -1,3 +1,4 @@
+import { config } from '../../../../config/config.js'
 import { IMPORT_OUTCOMES } from '../../../../services/bulk-upload.js'
 import { SCAN_OUTCOMES } from '../../../../services/upload-scan.js'
 import { problemsUrlOf } from '../urls.js'
@@ -6,7 +7,6 @@ import { problemsUrlOf } from '../urls.js'
 /** @import { ScanOutcome } from '../../../../services/upload-scan.js' */
 
 const PERCENT = 100
-const WRONG_TYPE = 'FILE_INVALID_TYPE'
 
 const CHECKING_MESSAGES = Object.freeze({
   scanning: 'Scanning for viruses',
@@ -18,10 +18,24 @@ const CHECKING_MESSAGES = Object.freeze({
   notUploaded: 'The selected file could not be uploaded. Try again.',
   noFile: 'Select a zip file to upload',
   wrongType: 'The selected file must be a .zip file',
+  virus: 'The selected file contains a virus',
+  empty: 'The selected file is empty',
+  tooLarge: (megabytes) => `The selected file must be ${megabytes}MB or smaller`,
   expired: 'We cannot find this upload',
   expiredDetail: 'It may have expired. Upload the zip file again.',
   expiredLabel: 'Upload not found'
 })
+
+const BYTES_IN_A_MEGABYTE = 1000000
+
+// By cdp-uploader's code. Its own words are never shown.
+const FILE_ERRORS = Object.freeze({
+  FILE_INVALID_TYPE: CHECKING_MESSAGES.wrongType,
+  FILE_VIRUS: CHECKING_MESSAGES.virus,
+  FILE_EMPTY: CHECKING_MESSAGES.empty
+})
+
+const FILE_TOO_LARGE = 'FILE_TOO_LARGE'
 
 /**
  * How far an upload has got, as the checking page shows it and polls for it.
@@ -50,11 +64,21 @@ function fileErrorOf (scan) {
     return null
   }
 
-  if (scan.errorCode === WRONG_TYPE) {
-    return CHECKING_MESSAGES.wrongType
+  if (scan.errorCode === FILE_TOO_LARGE) {
+    return _tooLargeMessage()
   }
 
-  return scan.message ?? CHECKING_MESSAGES.notUploaded
+  return FILE_ERRORS[scan.errorCode] ?? CHECKING_MESSAGES.notUploaded
+}
+
+/**
+ * @private
+ * @returns {string}
+ */
+function _tooLargeMessage () {
+  const maxBytes = config.get('cdpUploader.bulkMaxFileSize')
+
+  return CHECKING_MESSAGES.tooLarge(Math.floor(maxBytes / BYTES_IN_A_MEGABYTE))
 }
 
 /**
