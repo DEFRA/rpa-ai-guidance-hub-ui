@@ -30,17 +30,12 @@ const BYTES_IN_A_MEGABYTE = 1000000
 
 // By cdp-uploader's code. Its own words are never shown.
 const FILE_ERRORS = Object.freeze({
-  FILE_INVALID_TYPE: () => CHECKING_MESSAGES.wrongType,
-  FILE_VIRUS: () => CHECKING_MESSAGES.virus,
-  FILE_EMPTY: () => CHECKING_MESSAGES.empty,
-  FILE_TOO_LARGE: () => {
-    const maxBytes = config.get('cdpUploader.bulkMaxFileSize')
-
-    return CHECKING_MESSAGES.tooLarge(
-      Math.floor(maxBytes / BYTES_IN_A_MEGABYTE)
-    )
-  }
+  FILE_INVALID_TYPE: CHECKING_MESSAGES.wrongType,
+  FILE_VIRUS: CHECKING_MESSAGES.virus,
+  FILE_EMPTY: CHECKING_MESSAGES.empty
 })
+
+const FILE_TOO_LARGE = 'FILE_TOO_LARGE'
 
 /**
  * How far an upload has got, as the checking page shows it and polls for it.
@@ -69,7 +64,21 @@ function fileErrorOf (scan) {
     return null
   }
 
-  return FILE_ERRORS[scan.errorCode]?.() ?? CHECKING_MESSAGES.notUploaded
+  if (scan.errorCode === FILE_TOO_LARGE) {
+    return _tooLargeMessage()
+  }
+
+  return FILE_ERRORS[scan.errorCode] ?? CHECKING_MESSAGES.notUploaded
+}
+
+/**
+ * @private
+ * @returns {string}
+ */
+function _tooLargeMessage () {
+  const maxBytes = config.get('cdpUploader.bulkMaxFileSize')
+
+  return CHECKING_MESSAGES.tooLarge(Math.floor(maxBytes / BYTES_IN_A_MEGABYTE))
 }
 
 /**

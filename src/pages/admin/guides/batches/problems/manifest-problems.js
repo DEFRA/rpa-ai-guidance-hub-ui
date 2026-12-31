@@ -98,7 +98,7 @@ function _fileOf (problem) {
     return problem.file
   }
 
-  const [guide] = problem.message.match(/^Guide \d+/) ?? []
+  const [guide] = /^Guide \d+/.exec(problem.message) ?? []
 
   if (guide) {
     return `${guide} in manifest.json`

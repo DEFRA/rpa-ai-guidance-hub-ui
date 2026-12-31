@@ -81,10 +81,10 @@ const FIELD_MESSAGES = Object.freeze({
   }
 })
 
-const DEFAULTS = /^defaults: /
+const DEFAULTS = 'defaults: '
 const LOCATION = /^(?:Guide \d+|defaults): /
 const MISSING = /^(?:Field required|must not be blank|(?:String|List) should have at least 1 )/
-const NOT_ALLOWED = /^Extra inputs/
+const NOT_ALLOWED = 'Extra inputs'
 const NOT_IN_LIST = /^(.+?) is not one of: /s
 
 /**
@@ -93,7 +93,7 @@ const NOT_IN_LIST = /^(.+?) is not one of: /s
  *
  * @typedef {Object} Cause
  * @property {RegExp} pattern
- * @property {(match: RegExpMatchArray) => string} say
+ * @property {(match: RegExpExecArray) => string} say
  */
 
 /**
@@ -209,7 +209,7 @@ function problemMessageOf (problem) {
   }
 
   for (const { pattern, say } of CAUSES[code] ?? []) {
-    const match = message.match(pattern)
+    const match = pattern.exec(message)
 
     if (match) {
       return say(match)
@@ -236,15 +236,15 @@ function _detailMessageOf (field, message) {
 
   const reason = message.replace(LOCATION, '')
 
-  if (NOT_ALLOWED.test(reason)) {
-    return DEFAULTS.test(message) ? NOT_A_DEFAULT : NOT_USED
+  if (reason.startsWith(NOT_ALLOWED)) {
+    return message.startsWith(DEFAULTS) ? NOT_A_DEFAULT : NOT_USED
   }
 
   if (MISSING.test(reason)) {
     return fieldMessages.missing ?? fieldMessages.invalid
   }
 
-  const [, given] = reason.match(NOT_IN_LIST) ?? []
+  const [, given] = NOT_IN_LIST.exec(reason) ?? []
 
   if (given && fieldMessages.values) {
     return _notInListMessageOf(given, fieldMessages.values)
